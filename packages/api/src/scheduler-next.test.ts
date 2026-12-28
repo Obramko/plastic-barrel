@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ForecastRunner } from './forecast-runner.ts';
 import { playLocation } from './player-forecast.ts';
 import type { PlayerSnapshot } from './player-input.ts';
+import type { ConfirmDetails } from './player-runtime.ts';
 import { schedulerNext } from './scheduler-next.ts';
 
 // The cat room on the evening of 24 November: people leave at 21:00. Whiskers prints until 20:42;
@@ -188,5 +189,29 @@ describe('what each printer in auto takes next (rethink spec 14.4)', () => {
     // It prints, so its answer is the forecast's again, from when a visit clears it.
     expect(answer?.decision).not.toBe(wait);
     expect(answer?.clearedAt).not.toBeNull();
+  });
+
+  it('explains only the planned starts that wait for a person', async () => {
+    const snapshot = evening();
+    snapshot.auto = [{ ...whiskers, confirms: () => ['filament_unmapped'] }, mittens];
+    const explained: ConfirmDetails = {
+      loadedSpool: null,
+      loadedTools: [],
+      unmappedSlots: [
+        {
+          slot: 0,
+          tool: null,
+          filamentProfileId: 'tabby',
+          filamentProfileName: 'Tabby PETG 20 December',
+          suggestion: null,
+        },
+      ],
+      notLinkedSlots: [],
+    };
+    const details = vi.fn(async () => explained);
+    const next = await schedulerNext({ ...deps(snapshot), details }, ['whiskers', 'mittens']);
+    expect(next.map((one) => one.details)).toEqual([explained, null]);
+    expect(details).toHaveBeenCalledTimes(1);
+    expect(details).toHaveBeenCalledWith(next[0]?.decision);
   });
 });

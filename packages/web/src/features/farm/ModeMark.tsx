@@ -1,7 +1,13 @@
 import { Automatic, Tools } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { PrinterView } from '../../app/api.ts';
-import { useConfirmationShort, useNothingWhy } from '../scheduler/decisionText.tsx';
+import {
+  needsLinks,
+  useConfirmationFix,
+  useConfirmationShort,
+  useNothingWhy,
+} from '../scheduler/decisionText.tsx';
+import { LinkFilamentsLink } from '../scheduler/LinkFilamentsGroup.tsx';
 import {
   type Decision,
   type SchedulerModeState,
@@ -61,11 +67,17 @@ export function useFarmStartsNext(printer: PrinterView): boolean {
   return starter === 'farm' || starter === 'farm_later';
 }
 
-/** Who starts the printer's next print, and the words that say it with the player's reason. */
-function useStarter(printer: PrinterView): { starter: Starter; words: string } | null {
+/**
+ * Who starts the printer's next print, and the words that say it with the player's reason; `links`
+ * when linking filaments to the plate's profile is what the start needs.
+ */
+function useStarter(
+  printer: PrinterView,
+): { starter: Starter; words: string; links: boolean } | null {
   const { t } = useLingui();
   const nothingWhy = useNothingWhy();
   const confirmShort = useConfirmationShort();
+  const confirmFix = useConfirmationFix();
   const scheduler = useSchedulerMode().data?.mode;
   const answer = useSchedulerNext().data;
   const next = answer?.find((decision) => decision.printerId === printer.id);
@@ -83,7 +95,9 @@ function useStarter(printer: PrinterView): { starter: Starter; words: string } |
     farm_later: () => t`Auto: the farm starts the next print here once a queue’s conditions allow`,
     confirm: () => {
       const reason = start === null ? '' : confirmShort(start);
-      return t`A person confirms the next start here: ${reason}`;
+      const fix = start === null ? null : confirmFix(start);
+      const why = t`A person confirms the next start here: ${reason}`;
+      return fix === null ? why : `${why}. ${fix}`;
     },
     // The player's reason is a sentence of its own, shared with the printer page's panel.
     nothing: () =>
@@ -93,7 +107,8 @@ function useStarter(printer: PrinterView): { starter: Starter; words: string } |
     manual: () => t`Manual: a person starts the prints here`,
     off: () => t`Auto starts are off: a person starts the prints here`,
   };
-  return { starter, words: words[starter]() };
+  const links = starter === 'confirm' && start !== null && needsLinks(start);
+  return { starter, words: words[starter](), links };
 }
 
 /** The farm's mark in `done`, a person's in `check` (the owner's colours, 16 November). */
@@ -131,16 +146,20 @@ export function ModeMark({ printer, size = 16, className = '' }: ModeMarkProps) 
 
 /**
  * The same answer in words under the printer page's mode, where there is room for them, the switch
- * of auto starts included, since the printer page does not show it.
+ * of auto starts included, since the printer page does not show it. A start that waits for links has
+ * the way to them, for a person who may link filaments.
  */
 export function NextStarterLine({ printer }: { printer: PrinterView }) {
   const said = useStarter(printer);
   if (said === null) return null;
   const { icon: Icon, tone } = looks(said.starter);
   return (
-    <p className="m-0 inline-flex max-w-full items-start gap-1.5 text-meta text-muted desk:max-w-sm">
+    <div className="flex max-w-full items-start gap-1.5 text-meta text-muted desk:max-w-sm">
       <Icon size={14} aria-hidden="true" className={`mt-0.5 shrink-0 ${tone}`} />
-      <span>{said.words}</span>
-    </p>
+      <div className="flex min-w-0 flex-col items-start">
+        <p className="m-0">{said.words}</p>
+        {said.links && <LinkFilamentsLink />}
+      </div>
+    </div>
   );
 }

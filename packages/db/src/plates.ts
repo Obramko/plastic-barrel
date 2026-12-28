@@ -208,6 +208,36 @@ export class PlateRepository {
     return new Map(rows.map((row) => [row.id, row.name]));
   }
 
+  /**
+   * How many plates in use print with each of these filament profiles, by profile id: active plates
+   * the scheduler may pick, by the version new work prints. A profile no such plate needs is absent.
+   */
+  async usingProfiles(profileIds: readonly string[]): Promise<Map<string, number>> {
+    if (profileIds.length === 0) return new Map();
+    const rows = await this.#db
+      .selectFrom('plates')
+      .selectAll()
+      .where('archived_at', 'is', null)
+      .where('service', '=', false)
+      .where('id', 'in', (eb) =>
+        eb
+          .selectFrom('plate_versions')
+          .innerJoin('plate_version_slots', 'plate_version_slots.version_id', 'plate_versions.id')
+          .select('plate_versions.plate_id')
+          .where('plate_version_slots.filament_profile_id', 'in', [...profileIds]),
+      )
+      .execute();
+    const asked = new Set(profileIds);
+    const counts = new Map<string, number>();
+    for (const plate of await this.#withVersions(this.#db, rows)) {
+      const slots = currentVersion(plate, plate.versions)?.slots ?? [];
+      for (const id of new Set(slots.map((slot) => slot.filamentProfileId))) {
+        if (asked.has(id)) counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }
+
   /** Refuses a printer profile that does not exist with `unknown_printer_profile`. */
   async create(input: NewPlate, within?: Transaction<Database>): Promise<PlateWithVersions> {
     return this.#transaction(within, async (trx) => {

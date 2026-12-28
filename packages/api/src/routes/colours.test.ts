@@ -1,4 +1,6 @@
+import { Readable } from 'node:stream';
 import { rectangleBed, type SpoolmanFilament } from '@plastic-barrel/core';
+import { GCODE_KIND } from '@plastic-barrel/db';
 import { SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -262,6 +264,54 @@ describe('filament profiles', () => {
       },
     ]);
     for (const id of ids) await send('DELETE', `/api/filament-profiles/${id}`, admin);
+  });
+
+  it('names the profiles without links that plates in use print with', async () => {
+    const add = async (name: string) =>
+      (
+        await send('POST', '/api/filament-profiles', admin, {
+          name,
+          printerProfileId: luna,
+          material: 'PETG',
+        })
+      ).json().id as string;
+    const old = await add('Purr PETG 31 July');
+    const fresh = await add('Purr PETG 20 December');
+    const handle = await t.parts.create('Wand handle');
+    const plate = await t.plates.create({
+      name: 'Wand handles x2',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    const slice = async (filamentProfileId: string) => {
+      const version = await t.plates.addVersion(plate.id, {
+        yields: { [handle.id]: 2 },
+        slots: [{ slot: 0, filamentProfileId, grams: 10 }],
+        durationS: 3600,
+        bedTempC: 70,
+      });
+      const stored = await t.files.put(
+        Readable.from([Buffer.from(`G1 X${version.number}\n`)]),
+        GCODE_KIND,
+      );
+      await t.database.db
+        .transaction()
+        .execute((trx) => t.plateFiles.attach(trx, version.id, 'marked', stored.sha256));
+    };
+    const unlinked = async () =>
+      (await send('GET', '/api/filament-profiles/unlinked', operator)).json();
+    await slice(old);
+    expect(await unlinked()).toEqual([{ id: old, name: 'Purr PETG 31 July', plates: 1 }]);
+    // The plate prints its newest version, so the profile of the one before it is not needed.
+    await slice(fresh);
+    expect(await unlinked()).toEqual([{ id: fresh, name: 'Purr PETG 20 December', plates: 1 }]);
+    await t.plates.update(plate.id, { archived: true });
+    expect(await unlinked()).toEqual([]);
+    await t.plates.update(plate.id, { archived: false });
+    await send('POST', `/api/filament-profiles/${fresh}/filaments`, operator, {
+      filamentIds: ['3'],
+    });
+    expect(await unlinked()).toEqual([]);
   });
 
   it('links several filaments at once and says whether one is compatible', async () => {

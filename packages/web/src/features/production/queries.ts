@@ -45,6 +45,7 @@ export const NAMED_COLOURS_KEY = ['named-colours'] as const;
 export const FILAMENT_EFFECTS_KEY = ['filament-effects'] as const;
 export const FILAMENT_PROFILES_KEY = ['filament-profiles'] as const;
 /** Under the profiles, since any change of their links moves the proposals. */
+export const UNLINKED_PROFILES_KEY = [...FILAMENT_PROFILES_KEY, 'unlinked'] as const;
 export const LINK_SUGGESTIONS_KEY = [...FILAMENT_PROFILES_KEY, 'link-suggestions'] as const;
 export const SPOOLMAN_FILAMENTS_KEY = ['spoolman-filaments'] as const;
 export const FILAMENT_DENSITY_KEY = ['filament-density'] as const;
@@ -192,6 +193,15 @@ export function filamentProfilesQuery(api: Api) {
   return queryOptions({
     queryKey: FILAMENT_PROFILES_KEY,
     queryFn: () => read('GET /api/filament-profiles', api.GET('/api/filament-profiles')),
+  });
+}
+
+/** The filament profiles without links that plates in use print with, which hold those plates up. */
+export function unlinkedProfilesQuery(api: Api) {
+  return queryOptions({
+    queryKey: UNLINKED_PROFILES_KEY,
+    queryFn: () =>
+      read('GET /api/filament-profiles/unlinked', api.GET('/api/filament-profiles/unlinked')),
   });
 }
 

@@ -38,6 +38,7 @@ import {
   type Plate,
   partsQuery,
   platesQuery,
+  UNLINKED_PROFILES_KEY,
 } from './queries.ts';
 import { RenamePlateDialog } from './RenamePlateDialog.tsx';
 import { VersionSettingsButton } from './VersionSettings.tsx';
@@ -79,6 +80,8 @@ export function PlateDetail({ plateId }: { plateId: string }) {
     queryClient.setQueryData<Plate[]>(PLATES_KEY, (list) =>
       list?.map((candidate) => (candidate.id === next.id ? next : candidate)),
     );
+    // An archived plate no longer waits for its filament profile's links.
+    void queryClient.invalidateQueries({ queryKey: UNLINKED_PROFILES_KEY });
   }
 
   async function patch(body: {
@@ -714,6 +717,8 @@ function VersionActions({ plate, version }: { plate: Plate; version: Version }) 
 
   async function settle(response: Response, error: unknown, fallback: string) {
     if (!response.ok) return errorMessage(error) ?? fallback;
+    // The version new work prints may name another filament profile.
+    void client.invalidateQueries({ queryKey: UNLINKED_PROFILES_KEY });
     await client.invalidateQueries({ queryKey: PLATES_KEY });
     return null;
   }

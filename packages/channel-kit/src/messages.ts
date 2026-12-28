@@ -244,7 +244,12 @@ const TEXT = {
     confirmBlock: 'after a print block',
     confirmPauseChange: 'the plate changes filament at a pause, someone has to be there',
     confirmUnmapped: (profiles: string[], spool: string) =>
-      `the filament profile ${profiles.map((name) => `“${name}”`).join(', ')} is linked to no filament yet; the printer holds ${spool}`,
+      profiles.length === 1
+        ? `the plate was sliced with the filament profile “${profiles[0]}”, and the farm does not know which filaments suit it; the printer holds ${spool}, check that it does`
+        : `the plate was sliced with the filament profiles ${listOf(
+            'en',
+            profiles.map((name) => `“${name}”`),
+          )}, and the farm does not know which filaments suit them; the printer holds ${spool}, check that it does`,
     confirmNotLinked: (filament: string, profile: string) =>
       `the loaded filament ${filament} is not linked to the profile “${profile}”`,
     confirmNotOnList: (profile: string, tool: number | null) =>
@@ -423,7 +428,12 @@ const TEXT = {
     confirmBlock: 'після блокування друку',
     confirmPauseChange: 'плита міняє філамент на паузі, хтось має бути поруч',
     confirmUnmapped: (profiles: string[], spool: string) =>
-      `профіль філаменту ${profiles.map((name) => `«${name}»`).join(', ')} ще не пов’язаний із жодним філаментом; на принтері ${spool}`,
+      profiles.length === 1
+        ? `плиту нарізано з профілем філаменту «${profiles[0]}», а ферма не знає, які філаменти до нього підходять; на принтері ${spool}, перевірте, чи підходить`
+        : `плиту нарізано з профілями філаменту ${listOf(
+            'uk',
+            profiles.map((name) => `«${name}»`),
+          )}, а ферма не знає, які філаменти до них підходять; на принтері ${spool}, перевірте, чи підходить`,
     confirmNotLinked: (filament: string, profile: string) =>
       `заправлений філамент ${filament} не пов’язаний із профілем «${profile}»`,
     confirmNotOnList: (profile: string, tool: number | null) =>

@@ -2,8 +2,11 @@ import { Fragment, type ReactNode } from 'react';
 
 export interface SectionListProps<K extends string> {
   label: string;
-  /** With `group`, a heading names the sections from there on, such as "Farm"; a phone leaves it out. */
-  sections: readonly { id: K; label: string; group?: string }[];
+  /**
+   * With `group`, a heading names the sections from there on, such as "Farm"; a phone leaves it out.
+   * A `badge` stands after the label, such as a count of what needs a person there.
+   */
+  sections: readonly { id: K; label: string; group?: string; badge?: ReactNode }[];
   current: K;
   onChange: (section: K) => void;
   children: ReactNode;
@@ -38,9 +41,10 @@ export function SectionList<K extends string>({
                   type="button"
                   aria-current={entry.id === current ? 'page' : undefined}
                   onClick={() => onChange(entry.id)}
-                  className="flex min-h-11 w-full cursor-pointer items-center whitespace-nowrap rounded-control border-0 bg-transparent px-3 text-left font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-brass-hi aria-[current=page]:bg-brass-tint aria-[current=page]:text-brass-hi"
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-control border-0 bg-transparent px-3 text-left font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-brass-hi aria-[current=page]:bg-brass-tint aria-[current=page]:text-brass-hi"
                 >
-                  {entry.label}
+                  <span className="grow">{entry.label}</span>
+                  {entry.badge}
                 </button>
               </li>
             </Fragment>

@@ -200,7 +200,7 @@ describe('start confirmation in the bot', () => {
     expect(message.text).toContain('Чекають підтвердження старту');
     expect(message.text).toContain('Mittens: Wand handles x4, нагрів о 08:10');
     expect(message.text).toContain(
-      'профіль філаменту «Cat PLA Black» ще не пов’язаний із жодним філаментом; на принтері Cat PLA Black · Whisker Works · №7',
+      'плиту нарізано з профілем філаменту «Cat PLA Black», а ферма не знає, які філаменти до нього підходять; на принтері Cat PLA Black · Whisker Works · №7, перевірте, чи підходить',
     );
     expect(message.text).not.toContain('1a1a1a');
     expect(message.text).toContain(`${WEB}/printers/${MITTENS}`);

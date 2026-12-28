@@ -10,6 +10,9 @@ import { rectangleBed } from '@plastic-barrel/core';
 import { type SeededCatalog, seedDevelopment } from '@plastic-barrel/db/testing';
 import { MoonrakerSim, SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
 
+/** The filament profile every plate of the catalog prints with. */
+export const PLATES_PROFILE = 'Cat PLA Basic';
+
 /** The printers on screen, the same in both languages. */
 export const PRINTER_NAMES = ['Luna', 'Tom', 'Ginger', 'Smudge'] as const;
 export type PrinterName = (typeof PRINTER_NAMES)[number];
@@ -157,6 +160,11 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
       ],
     }).start();
     spoolman = stock;
+    // The profile the plates print with is linked, as on a farm at work; a shot of the starts that
+    // wait for links takes them off.
+    for (const profile of await t.colours.listProfiles()) {
+      if (profile.name === PLATES_PROFILE) await t.colours.linkProfile(profile.id, ['1', '2']);
+    }
 
     const named = {} as Record<PrinterName, MoonrakerSim>;
     const printerIds = {} as Record<PrinterName, string>;

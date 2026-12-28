@@ -11,6 +11,10 @@ msgstr ""
 msgid "— set by {by}"
 msgstr "— встановлено користувачем {by}"
 
+#: src/features/production/profileNames.ts
+msgid "“{name}”"
+msgstr "«{name}»"
+
 #: src/features/files/SlicerLinks.tsx
 msgid "“{plateKey}” of {projectName}"
 msgstr "«{plateKey}» з проєкту {projectName}"
@@ -287,10 +291,20 @@ msgstr "{0, plural, one {Перепаковано # файл.} few {Перепа
 msgid "{0, plural, one {The colour is set, an effect is possible: # filament} other {The colour is set, an effect is possible: # filaments}}"
 msgstr "{0, plural, one {Колір уже є, можливий ефект: # філамент} few {Колір уже є, можливий ефект: # філаменти} many {Колір уже є, можливий ефект: # філаментів} other {Колір уже є, можливий ефект: # філаменту}}"
 
+#. placeholder {0}: profiles.length
+#: src/features/production/FilamentsView.tsx
+msgid "{0, plural, one {The farm does not know which filaments suit the profile {names}. Plates sliced with it wait for a person.} other {The farm does not know which filaments suit the profiles {names}. Plates sliced with them wait for a person.}}"
+msgstr "{0, plural, one {Ферма не знає, які філаменти підходять до профілю {names}. Плити, нарізані з ним, чекають людину.} few {Ферма не знає, які філаменти підходять до профілів {names}. Плити, нарізані з ними, чекають людину.} many {Ферма не знає, які філаменти підходять до профілів {names}. Плити, нарізані з ними, чекають людину.} other {Ферма не знає, які філаменти підходять до профілів {names}. Плити, нарізані з ними, чекають людину.}}"
+
 #. placeholder {0}: analysis.repeats.passes
 #: src/features/files/LinkFileDialog.tsx
 msgid "{0, plural, one {The file repeats the plate # time. The numbers are for one pass.} other {The file repeats the plate # times. The numbers are for one pass.}}"
 msgstr "{0, plural, one {Файл повторює плиту # раз. Числа тут для одного проходу.} few {Файл повторює плиту # рази. Числа тут для одного проходу.} many {Файл повторює плиту # разів. Числа тут для одного проходу.} other {Файл повторює плиту # раза. Числа тут для одного проходу.}}"
+
+#. placeholder {0}: unlinked.length
+#: src/features/scheduler/decisionText.tsx
+msgid "{0, plural, one {The plate was sliced with the filament profile {profiles}, and the farm does not know which filaments suit it. Check that the loaded one does.} other {The plate was sliced with the filament profiles {profiles}, and the farm does not know which filaments suit them. Check that the loaded ones do.}}"
+msgstr "{0, plural, one {Плиту нарізано з профілем філаменту {profiles}, а ферма не знає, які філаменти до нього підходять. Перевірте, чи підходить заправлений.} few {Плиту нарізано з профілями філаменту {profiles}, а ферма не знає, які філаменти до них підходять. Перевірте, чи підходять заправлені.} many {Плиту нарізано з профілями філаменту {profiles}, а ферма не знає, які філаменти до них підходять. Перевірте, чи підходять заправлені.} other {Плиту нарізано з профілями філаменту {profiles}, а ферма не знає, які філаменти до них підходять. Перевірте, чи підходять заправлені.}}"
 
 #. placeholder {0}: job.before
 #: src/features/fill/ServerState.tsx
@@ -744,6 +758,10 @@ msgstr "{count, plural, one {# стіл} few {# столи} many {# столів
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
 
+#: src/features/production/UnlinkedProfilesBadge.tsx
+msgid "{count, plural, one {# filament profile without filaments} other {# filament profiles without filaments}}"
+msgstr "{count, plural, one {# профіль філаменту без філаментів} few {# профілі філаменту без філаментів} many {# профілів філаменту без філаментів} other {# профілю філаменту без філаментів}}"
+
 #: src/features/files/UploadsBadge.tsx
 msgid "{count, plural, one {# file needs attention} other {# files need attention}}"
 msgstr "{count, plural, one {# файл чекає} few {# файли чекають} many {# файлів чекають} other {# файла чекають}}"
@@ -1073,6 +1091,10 @@ msgstr "{farmStyle}, {farmPlaces}"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "{fetchingCount, plural, one {Fetching # file from {printerName}…} other {Fetching # files from {printerName}…}}"
 msgstr "{fetchingCount, plural, one {Завантажуємо # файл із {printerName}…} few {Завантажуємо # файли із {printerName}…} many {Завантажуємо # файлів із {printerName}…} other {Завантажуємо # файлу із {printerName}…}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{filament} is not linked to {profile}"
+msgstr "{filament} не прив’язано до {profile}"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{filamentName} is not linked to the filament profile {profile}; a person confirms the spool."
@@ -1911,6 +1933,10 @@ msgid "{plates, plural, one {# plate, {time} of printing} other {# plates, {time
 msgstr "{plates, plural, one {# плита, {time} друку} few {# плити, {time} друку} many {# плит, {time} друку} other {# плити, {time} друку}}"
 
 #: src/features/production/FilamentsView.tsx
+msgid "{plates, plural, one {The farm does not know which filaments suit this profile. # plate uses it and waits for a person before each start. Link filaments, and the farm starts it by itself.} other {The farm does not know which filaments suit this profile. # plates use it and wait for a person before each start. Link filaments, and the farm starts them by itself.}}"
+msgstr "{plates, plural, one {Ферма не знає, які філаменти підходять до цього профілю. Його використовує # плита і перед кожним стартом чекає людину. Прив’яжіть філаменти, і ферма запускатиме її сама.} few {Ферма не знає, які філаменти підходять до цього профілю. Його використовують # плити і перед кожним стартом чекають людину. Прив’яжіть філаменти, і ферма запускатиме їх сама.} many {Ферма не знає, які філаменти підходять до цього профілю. Його використовують # плит і перед кожним стартом чекають людину. Прив’яжіть філаменти, і ферма запускатиме їх сама.} other {Ферма не знає, які філаменти підходять до цього профілю. Його використовують # плити і перед кожним стартом чекають людину. Прив’яжіть філаменти, і ферма запускатиме їх сама.}}"
+
+#: src/features/production/FilamentsView.tsx
 msgid "{plateVersions, plural, one {This profile is used by # plate version, on: {names}. Remove it from the plate first.} other {This profile is used by # plate versions, on: {names}. Remove it from the plates first.}}"
 msgstr "{plateVersions, plural, one {Цей профіль використовує # версія плити: {names}. Спершу приберіть його з плити.} few {Цей профіль використовують # версії плит: {names}. Спершу приберіть його з плит.} many {Цей профіль використовують # версій плит: {names}. Спершу приберіть його з плит.} other {Цей профіль використовують # версії плит: {names}. Спершу приберіть його з плит.}}"
 
@@ -2067,6 +2093,10 @@ msgstr "{prints, plural, one {# друк} few {# друки} many {# друкі�
 #: src/features/production/PartDetail.tsx
 msgid "{productCount, plural, one {# product} other {# products}}"
 msgstr "{productCount, plural, one {# виробі} few {# виробах} many {# виробах} other {# виробі}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{profile} is not on the printer’s list of filaments"
+msgstr "{profile} немає у списку філаментів принтера"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "{profileName} has a plate with this name."
@@ -3134,6 +3164,10 @@ msgstr "На відсоток більше"
 msgid "A person confirms the next start here: {reason}"
 msgstr "Наступний старт тут підтверджує людина: {reason}"
 
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "A person confirms the start: {waitsFor}"
+msgstr "Старт підтверджує людина: {waitsFor}"
+
 #: src/features/farm/ModeMark.tsx
 msgid "A person starts the next print here."
 msgstr "Наступний друк тут запускає людина."
@@ -3174,10 +3208,6 @@ msgstr "У плити лишається хоча б одна версія. На
 #: src/features/scheduler/decisionText.tsx
 msgid "a plate that left the catalog"
 msgstr "плита, якої вже немає в каталозі"
-
-#: src/features/production/FilamentsView.tsx
-msgid "A plate that uses this profile starts only after a person confirms the spool. Link filaments to let the scheduler decide."
-msgstr "Плита з цим профілем стартує лише після підтвердження котушки людиною. Привʼяжіть філаменти, щоб планувальник вирішував сам."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "A prefix is folders under gcodes, without a leading slash."
@@ -12130,13 +12160,20 @@ msgid "Link chats"
 msgstr "Прив’язувати чати"
 
 #: src/features/access/permissions.ts
-#: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "Link filaments"
 msgstr "Прив’язувати філаменти"
 
+#: src/features/farm/NeedsYou.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgctxt "an action"
+msgid "Link filaments"
+msgstr "Прив’язати філаменти"
+
 #: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/scheduler/LinkFilamentsGroup.tsx
 msgid "Link filaments to {linkingName}"
 msgstr "Привʼязати філаменти до {linkingName}"
 
@@ -15961,6 +15998,14 @@ msgstr "Увімкнено: хто має право підключати ШІ-�
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
 msgstr "Один раз"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "Once it is on the list, the farm starts such plates by itself."
+msgstr "Коли профіль буде в списку, ферма запускатиме такі плити сама."
+
+#: src/features/scheduler/decisionText.tsx
+msgid "Once the filaments are linked, the farm starts such plates by itself."
+msgstr "Коли філаменти прив’язано, ферма запускає такі плити сама."
 
 #: src/features/printer/RestartAfterPrint.tsx
 msgid "Once the print ends and the printer is free, its boards reset and Klipper starts again. No new print starts until then."
@@ -20893,10 +20938,6 @@ msgstr "Котушку замінено на {0}"
 msgid "Spool replaced: {0} has a full spool now."
 msgstr "Котушку замінено: на {0} тепер повна котушка."
 
-#: src/features/scheduler/decisionText.tsx
-msgid "spool to confirm"
-msgstr "підтвердити котушку"
-
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman"
@@ -22236,6 +22277,26 @@ msgstr "Ферма не знає такого застосування. Пере
 msgid "The farm does not know what is loaded."
 msgstr "Ферма не знає, що зараз заправлено."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "the farm does not know which filaments suit {unlinked}"
+msgstr "ферма не знає, які філаменти підходять до {unlinked}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "the farm does not know which filaments suit the plate’s filament profile"
+msgstr "ферма не знає, які філаменти підходять до профілю філаменту плити"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "The farm does not know which filaments suit the plate’s filament profile. Check that the loaded one does."
+msgstr "Ферма не знає, які філаменти підходять до профілю філаменту плити. Перевірте, чи підходить заправлений."
+
+#: src/features/production/FilamentsView.tsx
+msgid "The farm does not know which filaments suit this profile. No plate prints with it now."
+msgstr "Ферма не знає, які філаменти підходять до цього профілю. Зараз ним не друкує жодна плита."
+
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "The farm does not know which filaments suit this profile. The next plate on {printers} will wait for a person."
+msgstr "Ферма не знає, які філаменти підходять до цього профілю. Наступна плита на {printers} чекатиме людину."
+
 #: src/features/fill/FillPage.tsx
 msgid "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
 msgstr "Ферма не знає, яка з цих деталей є «{unknown}». Щоб розкласти лише її, поставте іншим 0."
@@ -22451,14 +22512,6 @@ msgstr "Профілю філаменту {profile} немає у списку �
 #: src/features/scheduler/decisionText.tsx
 msgid "The filament profile {profile} is not on the printer’s list of filaments; a person confirms the start. Add it to the list to start such plates without a question."
 msgstr "Профілю філаменту {profile} немає у списку філаментів принтера; старт підтверджує людина. Додайте профіль до списку, щоб такі плити стартували без питань."
-
-#: src/features/scheduler/decisionText.tsx
-msgid "The filament profile {profiles} has no compatible filaments yet; a person confirms the spool."
-msgstr "Профіль філаменту {profiles} ще не пов’язаний із жодним філаментом; котушку підтверджує людина."
-
-#: src/features/scheduler/decisionText.tsx
-msgid "The filament profile has no compatible filaments yet; a person confirms the spool."
-msgstr "Профіль філаменту ще не має сумісних філаментів; котушку підтверджує людина."
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/SpoolCard.tsx
@@ -22822,6 +22875,10 @@ msgstr "невідомо, який філамент завантажено"
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
 msgstr "завантажений філамент не пов’язано з філаментом плити"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "the loaded filament is not linked to the plate’s filament profile"
+msgstr "заправлений філамент не прив’язано до профілю філаменту плити"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "The loaded filament is not linked to the plate’s filament profile; a person confirms the spool."
@@ -26824,10 +26881,6 @@ msgstr "Чекає перевірки: спершу позначте принт�
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Waits for a person"
 msgstr "Чекає людину"
-
-#: src/features/scheduler/DecisionLogPage.tsx
-msgid "Waits for a person: {why}"
-msgstr "Чекає людину: {why}"
 
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits for a start confirmation"

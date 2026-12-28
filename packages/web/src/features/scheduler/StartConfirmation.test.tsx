@@ -191,6 +191,30 @@ describe('a start that waits for a new filament profile’s links', () => {
     ).toBeInTheDocument();
   });
 
+  it('leads to the filament profiles when the farm has no links to propose', async () => {
+    wait({
+      loaded: '9',
+      start: {
+        unmappedSlots: [
+          { slot: 0, filamentProfileId: PROFILE, filamentProfileName: 'Tabby PETG 15 December' },
+        ],
+      },
+    });
+    expect(
+      await screen.findByText(
+        'The plate was sliced with the filament profile “Tabby PETG 15 December”, and the farm does not know which filaments suit it. Check that the loaded one does.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText('Once the filaments are linked, the farm starts such plates by itself.'),
+    ).toBeVisible();
+    expect(await screen.findByRole('link', { name: 'Link filaments' })).toHaveAttribute(
+      'href',
+      '/filaments?section=profiles',
+    );
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
   it('links nothing for this time only', async () => {
     const user = userEvent.setup();
     const { sent } = wait({ loaded: '9' });

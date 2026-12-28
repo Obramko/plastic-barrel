@@ -11,12 +11,14 @@ need a person at the printer first, so the scheduler picks the plate and waits:
 - **after a print block** that asks for a person when it ends;
 - **filament change at a pause**: the plate changes filament during the print, so someone has to be
   there;
-- **spool to confirm**: the plate's filament profile is linked to no filament yet, or it is linked to
-  others than the one loaded, so the manager cannot tell whether the loaded spool is right.
+- **the farm does not know which filaments suit** the plate's filament profile, because nobody has
+  linked any to it yet. The reason names the profile; see [A new filament profile](#a-new-filament-profile);
+- the loaded filament **is not linked to** the plate's filament profile, which has others; see
+  [A filament the profile is not linked to](#a-filament-the-profile-is-not-linked-to).
 
 A start you make by hand never waits: you are the person.
 
-![The Farm page with Ginger under Confirm start: Wand handles x4, spool to confirm](../../screenshots/en/farm-next.png)
+![The Farm page with Ginger under Confirm start: Wand handles x4, the farm does not know which filaments suit Cat PLA Basic, and a dot on Catalog in the menu](../../screenshots/en/farm-next.png)
 
 ## Where to confirm
 
@@ -27,8 +29,8 @@ You need `printers.operate`; operators, dispatchers and admins have it, and so d
   scheduler took it and the loaded spool, shown the way the farm shows a spool. A plate that prints
   with several tools has a line per tool, **T0** and **T1**, with what is on it. The bed heats as soon
   as you confirm, if the scheduler still picks this plate.
-- In the chat bot, `/confirm` lists the starts that wait, and `/confirm Luna` confirms Luna's. For a spool
-  to confirm, the bot offers **This time only** and **Save this compatibility**, which links the profile
+- In the chat bot, `/confirm` lists the starts that wait, and `/confirm Luna` confirms Luna's. For a new
+  filament profile, the bot offers **This time only** and **Save this compatibility**, which links the profile
   the plate begins with, and says under the start what the button links: the filaments of the
   [closest earlier profile](#a-new-filament-profile) when the loaded one is among them, else the loaded
   one alone, with a warning. The answer to the press names what was linked. On a plate for several tools
@@ -40,12 +42,25 @@ the same two buttons, and saving links the loaded filament alone. When the profi
 list of an untracked printer, there is only **Confirm start**.
 
 The printer's **Next print** panel says **Waits for a start confirmation**, and the decision log records
-the start as **Waits for a person** with the reason.
+the start as **Waits for a person** with the reason under it.
 
 ### A new filament profile
 
 A preset saved under a new name, such as after a new calibration, comes to the farm as a new filament
-profile with no filaments linked to it. The farm looks for the closest earlier profile: the same printer
+profile with no filaments linked to it. Every start of a plate sliced with it waits for a person until
+someone with `filaments.map` links filaments to the profile. You can do it before any printer stops:
+
+- **Filaments** in the menu shows how many such profiles your plates use. While **Catalog** is closed, a
+  dot stands on it instead; on a phone the dot is on **More**.
+- The **Farm** page lists the profile under **Needs you**, in **Link filaments**, with the printers whose
+  next plate needs it.
+- The printer's page says it under **Mode**, with the way to the links.
+
+A profile that no plate prints with is not counted.
+
+![The Filaments page, Filament profiles: Cat PLA Basic has no links yet, 3 plates use it and wait for a person, and the farm proposes the filaments of Cat PLA Basic 18 September](../../screenshots/en/filaments-new-profile.png)
+
+To help with the links, the farm looks for the closest earlier profile: the same printer
 profile and material, and a similar name without its dates and nozzle sizes. "Tabby PETG 15 December"
 finds "Tabby PETG 18 September".
 
@@ -62,12 +77,14 @@ When the loaded spool is not one of the earlier profile's filaments, the dialog 
 before you confirm. If it is the right one after all, choose **Link** and its name to link that filament
 alone. **This time only** is chosen until you do.
 
+When there is no earlier profile to go by, the dialog leads to the **Filaments** page.
+
 The dialog of a print you start by hand offers the same links next to its warning that the spool is not
 linked to the file's profile.
 
 The same proposal is on the **Filaments** page, under **Filament profiles**: a profile without links asks
 **The same filaments as** the earlier profile and lists them, and one button links them all. For other
-filaments, use **Link filaments**. The farm never links anything by itself.
+filaments, use **Link filaments**. Profiles that hold plates up come first. The farm never links anything by itself.
 
 ### A filament the profile is not linked to
 

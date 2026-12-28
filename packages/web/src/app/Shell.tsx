@@ -4,7 +4,6 @@ import { Link, Outlet, useMatchRoute } from '@tanstack/react-router';
 import { Fragment, useContext, useEffect, useId, useState } from 'react';
 import { BlockBanner } from '../features/blocks/BlockBanner.tsx';
 import { ClearingHost } from '../features/printing/clearing.tsx';
-import { NeedsDetailsBadge } from '../features/printing/NeedsDetailsBadge.tsx';
 import { BottomSearch, QuickSearchProvider, SideSearch } from '../features/search/QuickSearch.tsx';
 import type { Me } from './api.ts';
 import { Brand } from './Brand.tsx';
@@ -12,6 +11,7 @@ import { ConnectionBanner } from './ConnectionBanner.tsx';
 import { ClockContext } from './clock.ts';
 import { LiveContext, useEvents } from './events.ts';
 import { HelpLink } from './HelpLink.tsx';
+import { HiddenBadges } from './HiddenBadges.tsx';
 import { HoldBanner } from './HoldBanner.tsx';
 import { NewVersionLine, useLoadNewBuildOnNavigation } from './NewBuild.tsx';
 import {
@@ -76,7 +76,8 @@ function SideLink({ item }: { item: NavItem }) {
 
 /**
  * A folding group in the sidebar: a button that opens or closes its links. It starts open when the
- * page shown is one of its own, so the current page is never hidden.
+ * page shown is one of its own, so the current page is never hidden. Closed, it carries a dot while
+ * a page inside has a badge.
  */
 function SideFold({ fold }: { fold: NavFold }) {
   const inside = useIsInFold(fold);
@@ -99,6 +100,7 @@ function SideFold({ fold }: { fold: NavFold }) {
       >
         <Icon size={16} aria-hidden="true" className="shrink-0" />
         <span className="grow">{fold.label}</span>
+        {!open && <HiddenBadges items={fold.items} />}
         <Chevron size={16} aria-hidden="true" className="shrink-0" />
       </button>
       {open && (
@@ -141,6 +143,13 @@ export function Shell({ me }: { me: Me }) {
   const setupTitleId = useId();
   useEffectiveLanguage();
   // On a phone production and setup share one entry, which opens the same tree as a list.
+  const underMore: NavItem[] = [
+    ...main.filter((item) => !onPhoneBar(item)),
+    ...production.items,
+    ...production.catalog.items,
+    ...production.scheduler.items,
+    ...setup,
+  ];
   const bottom: NavItem[] = [
     // The phone's bar keeps the farm and notifications; the calendar and the pages under it wait
     // under More.
@@ -149,17 +158,11 @@ export function Shell({ me }: { me: Me }) {
       to: '/more',
       label: t`More`,
       icon: OverflowMenuVertical,
-      // Production pages with a count of their own show it here, where the phone's menu hides them.
-      ...(can(me, 'rejects.view')
-        ? { badge: (placement: 'side' | 'corner') => <NeedsDetailsBadge placement={placement} /> }
-        : {}),
-      alsoOn: [
-        ...flatItems(main.filter((item) => !onPhoneBar(item))),
-        ...production.items,
-        ...production.catalog.items,
-        ...production.scheduler.items,
-        ...flatItems(setup),
-      ].map((item) => item.to as AlsoOn),
+      // The phone's menu hides these pages, so one of them that has a badge shows here.
+      badge: () => (
+        <HiddenBadges items={underMore} className="absolute top-2 left-[calc(50%+8px)]" />
+      ),
+      alsoOn: flatItems(underMore).map((item) => item.to as AlsoOn),
     },
     account,
   ];

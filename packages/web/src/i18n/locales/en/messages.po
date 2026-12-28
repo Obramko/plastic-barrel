@@ -11,6 +11,10 @@ msgstr ""
 msgid "— set by {by}"
 msgstr "— set by {by}"
 
+#: src/features/production/profileNames.ts
+msgid "“{name}”"
+msgstr "“{name}”"
+
 #: src/features/files/SlicerLinks.tsx
 msgid "“{plateKey}” of {projectName}"
 msgstr "“{plateKey}” of {projectName}"
@@ -287,10 +291,20 @@ msgstr "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
 msgid "{0, plural, one {The colour is set, an effect is possible: # filament} other {The colour is set, an effect is possible: # filaments}}"
 msgstr "{0, plural, one {The colour is set, an effect is possible: # filament} other {The colour is set, an effect is possible: # filaments}}"
 
+#. placeholder {0}: profiles.length
+#: src/features/production/FilamentsView.tsx
+msgid "{0, plural, one {The farm does not know which filaments suit the profile {names}. Plates sliced with it wait for a person.} other {The farm does not know which filaments suit the profiles {names}. Plates sliced with them wait for a person.}}"
+msgstr "{0, plural, one {The farm does not know which filaments suit the profile {names}. Plates sliced with it wait for a person.} other {The farm does not know which filaments suit the profiles {names}. Plates sliced with them wait for a person.}}"
+
 #. placeholder {0}: analysis.repeats.passes
 #: src/features/files/LinkFileDialog.tsx
 msgid "{0, plural, one {The file repeats the plate # time. The numbers are for one pass.} other {The file repeats the plate # times. The numbers are for one pass.}}"
 msgstr "{0, plural, one {The file repeats the plate # time. The numbers are for one pass.} other {The file repeats the plate # times. The numbers are for one pass.}}"
+
+#. placeholder {0}: unlinked.length
+#: src/features/scheduler/decisionText.tsx
+msgid "{0, plural, one {The plate was sliced with the filament profile {profiles}, and the farm does not know which filaments suit it. Check that the loaded one does.} other {The plate was sliced with the filament profiles {profiles}, and the farm does not know which filaments suit them. Check that the loaded ones do.}}"
+msgstr "{0, plural, one {The plate was sliced with the filament profile {profiles}, and the farm does not know which filaments suit it. Check that the loaded one does.} other {The plate was sliced with the filament profiles {profiles}, and the farm does not know which filaments suit them. Check that the loaded ones do.}}"
 
 #. placeholder {0}: job.before
 #: src/features/fill/ServerState.tsx
@@ -744,6 +758,10 @@ msgstr "{count, plural, one {# bed} other {# beds}}"
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, one {# day} other {# days}}"
 
+#: src/features/production/UnlinkedProfilesBadge.tsx
+msgid "{count, plural, one {# filament profile without filaments} other {# filament profiles without filaments}}"
+msgstr "{count, plural, one {# filament profile without filaments} other {# filament profiles without filaments}}"
+
 #: src/features/files/UploadsBadge.tsx
 msgid "{count, plural, one {# file needs attention} other {# files need attention}}"
 msgstr "{count, plural, one {# file needs attention} other {# files need attention}}"
@@ -1073,6 +1091,10 @@ msgstr "{farmStyle}, {farmPlaces}"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "{fetchingCount, plural, one {Fetching # file from {printerName}…} other {Fetching # files from {printerName}…}}"
 msgstr "{fetchingCount, plural, one {Fetching # file from {printerName}…} other {Fetching # files from {printerName}…}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{filament} is not linked to {profile}"
+msgstr "{filament} is not linked to {profile}"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{filamentName} is not linked to the filament profile {profile}; a person confirms the spool."
@@ -1911,6 +1933,10 @@ msgid "{plates, plural, one {# plate, {time} of printing} other {# plates, {time
 msgstr "{plates, plural, one {# plate, {time} of printing} other {# plates, {time} of printing}}"
 
 #: src/features/production/FilamentsView.tsx
+msgid "{plates, plural, one {The farm does not know which filaments suit this profile. # plate uses it and waits for a person before each start. Link filaments, and the farm starts it by itself.} other {The farm does not know which filaments suit this profile. # plates use it and wait for a person before each start. Link filaments, and the farm starts them by itself.}}"
+msgstr "{plates, plural, one {The farm does not know which filaments suit this profile. # plate uses it and waits for a person before each start. Link filaments, and the farm starts it by itself.} other {The farm does not know which filaments suit this profile. # plates use it and wait for a person before each start. Link filaments, and the farm starts them by itself.}}"
+
+#: src/features/production/FilamentsView.tsx
 msgid "{plateVersions, plural, one {This profile is used by # plate version, on: {names}. Remove it from the plate first.} other {This profile is used by # plate versions, on: {names}. Remove it from the plates first.}}"
 msgstr "{plateVersions, plural, one {This profile is used by # plate version, on: {names}. Remove it from the plate first.} other {This profile is used by # plate versions, on: {names}. Remove it from the plates first.}}"
 
@@ -2067,6 +2093,10 @@ msgstr "{prints, plural, one {# print} other {# prints}}"
 #: src/features/production/PartDetail.tsx
 msgid "{productCount, plural, one {# product} other {# products}}"
 msgstr "{productCount, plural, one {# product} other {# products}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{profile} is not on the printer’s list of filaments"
+msgstr "{profile} is not on the printer’s list of filaments"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "{profileName} has a plate with this name."
@@ -3134,6 +3164,10 @@ msgstr "A percent more"
 msgid "A person confirms the next start here: {reason}"
 msgstr "A person confirms the next start here: {reason}"
 
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "A person confirms the start: {waitsFor}"
+msgstr "A person confirms the start: {waitsFor}"
+
 #: src/features/farm/ModeMark.tsx
 msgid "A person starts the next print here."
 msgstr "A person starts the next print here."
@@ -3174,10 +3208,6 @@ msgstr "A plate keeps at least one version. Archive the plate instead."
 #: src/features/scheduler/decisionText.tsx
 msgid "a plate that left the catalog"
 msgstr "a plate that left the catalog"
-
-#: src/features/production/FilamentsView.tsx
-msgid "A plate that uses this profile starts only after a person confirms the spool. Link filaments to let the scheduler decide."
-msgstr "A plate that uses this profile starts only after a person confirms the spool. Link filaments to let the scheduler decide."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "A prefix is folders under gcodes, without a leading slash."
@@ -12130,13 +12160,20 @@ msgid "Link chats"
 msgstr "Link chats"
 
 #: src/features/access/permissions.ts
-#: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
+msgid "Link filaments"
+msgstr "Link filaments"
+
+#: src/features/farm/NeedsYou.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgctxt "an action"
 msgid "Link filaments"
 msgstr "Link filaments"
 
 #: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/scheduler/LinkFilamentsGroup.tsx
 msgid "Link filaments to {linkingName}"
 msgstr "Link filaments to {linkingName}"
 
@@ -15961,6 +15998,14 @@ msgstr "On: whoever may connect AI clients can let Claude or another AI read pri
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
 msgstr "Once"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "Once it is on the list, the farm starts such plates by itself."
+msgstr "Once it is on the list, the farm starts such plates by itself."
+
+#: src/features/scheduler/decisionText.tsx
+msgid "Once the filaments are linked, the farm starts such plates by itself."
+msgstr "Once the filaments are linked, the farm starts such plates by itself."
 
 #: src/features/printer/RestartAfterPrint.tsx
 msgid "Once the print ends and the printer is free, its boards reset and Klipper starts again. No new print starts until then."
@@ -20893,10 +20938,6 @@ msgstr "Spool replaced on {0}"
 msgid "Spool replaced: {0} has a full spool now."
 msgstr "Spool replaced: {0} has a full spool now."
 
-#: src/features/scheduler/decisionText.tsx
-msgid "spool to confirm"
-msgstr "spool to confirm"
-
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman"
@@ -22236,6 +22277,26 @@ msgstr "The farm does not know this use. Reload the page."
 msgid "The farm does not know what is loaded."
 msgstr "The farm does not know what is loaded."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "the farm does not know which filaments suit {unlinked}"
+msgstr "the farm does not know which filaments suit {unlinked}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "the farm does not know which filaments suit the plate’s filament profile"
+msgstr "the farm does not know which filaments suit the plate’s filament profile"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "The farm does not know which filaments suit the plate’s filament profile. Check that the loaded one does."
+msgstr "The farm does not know which filaments suit the plate’s filament profile. Check that the loaded one does."
+
+#: src/features/production/FilamentsView.tsx
+msgid "The farm does not know which filaments suit this profile. No plate prints with it now."
+msgstr "The farm does not know which filaments suit this profile. No plate prints with it now."
+
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "The farm does not know which filaments suit this profile. The next plate on {printers} will wait for a person."
+msgstr "The farm does not know which filaments suit this profile. The next plate on {printers} will wait for a person."
+
 #: src/features/fill/FillPage.tsx
 msgid "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
 msgstr "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
@@ -22451,14 +22512,6 @@ msgstr "The filament profile {profile} is not on the list of filaments of {head}
 #: src/features/scheduler/decisionText.tsx
 msgid "The filament profile {profile} is not on the printer’s list of filaments; a person confirms the start. Add it to the list to start such plates without a question."
 msgstr "The filament profile {profile} is not on the printer’s list of filaments; a person confirms the start. Add it to the list to start such plates without a question."
-
-#: src/features/scheduler/decisionText.tsx
-msgid "The filament profile {profiles} has no compatible filaments yet; a person confirms the spool."
-msgstr "The filament profile {profiles} has no compatible filaments yet; a person confirms the spool."
-
-#: src/features/scheduler/decisionText.tsx
-msgid "The filament profile has no compatible filaments yet; a person confirms the spool."
-msgstr "The filament profile has no compatible filaments yet; a person confirms the spool."
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/SpoolCard.tsx
@@ -22822,6 +22875,10 @@ msgstr "the loaded filament is not known"
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
 msgstr "the loaded filament is not linked to the plate’s filament"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "the loaded filament is not linked to the plate’s filament profile"
+msgstr "the loaded filament is not linked to the plate’s filament profile"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "The loaded filament is not linked to the plate’s filament profile; a person confirms the spool."
@@ -26824,10 +26881,6 @@ msgstr "Waits for a check: mark the printer as checked first"
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Waits for a person"
 msgstr "Waits for a person"
-
-#: src/features/scheduler/DecisionLogPage.tsx
-msgid "Waits for a person: {why}"
-msgstr "Waits for a person: {why}"
 
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits for a start confirmation"

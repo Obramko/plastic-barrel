@@ -16,7 +16,7 @@ import {
   type TriedConditions,
 } from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
-import type { ActedDecision } from './player-runtime.ts';
+import type { ActedDecision, ConfirmDetails } from './player-runtime.ts';
 import { ConditionsJson, DateTime, LinkSuggestionSchema, TeamSchema } from './schemas.ts';
 
 const Id = Type.String({ description: 'An id; uuids on a running farm.' });
@@ -417,12 +417,17 @@ function triedOut(tried: TriedConditions, queue: Queue | undefined) {
   };
 }
 
-/** A decision as the API answers it, with the names a screen needs. */
+/**
+ * A decision as the API answers it, with the names a screen needs. `planned` is what a person has to
+ * know for a start nobody acted on yet; a decision the farm acted on carries its own.
+ */
 export function decisionOut(
   decision: Decision | ActedDecision,
   input: Pick<DecideInput, 'queues' | 'plates' | 'printerNames' | 'printers'>,
+  planned: ConfirmDetails | null = null,
 ): DecisionOut {
   const acted = 'outcome' in decision ? decision : null;
+  const details = acted?.details ?? planned;
   const name = (id: string) => input.printerNames.get(id) ?? id;
   const plateName = (id: string) => input.plates.get(id)?.name ?? null;
   const printer = input.printers.find((one) => one.id === decision.printerId);
@@ -469,14 +474,14 @@ export function decisionOut(
             lackingBy: decision.lackingBy,
             measurementFirst: decision.measurementFirst,
             awaitsConfirmation: decision.awaitsConfirmation,
-            loadedSpool: acted?.details?.loadedSpool ?? null,
-            ...(acted?.details == null || acted.details.loadedTools.length === 0
+            loadedSpool: details?.loadedSpool ?? null,
+            ...(details === null || details.loadedTools.length === 0
               ? {}
-              : { loadedTools: acted.details.loadedTools }),
-            unmappedSlots: acted?.details?.unmappedSlots ?? [],
-            ...(acted?.details == null || acted.details.notLinkedSlots.length === 0
+              : { loadedTools: details.loadedTools }),
+            unmappedSlots: details?.unmappedSlots ?? [],
+            ...(details === null || details.notLinkedSlots.length === 0
               ? {}
-              : { notLinkedSlots: acted.details.notLinkedSlots }),
+              : { notLinkedSlots: details.notLinkedSlots }),
             ...(acted?.waitId === undefined ? {} : { waitId: acted.waitId }),
             confirmation:
               acted?.confirmation == null

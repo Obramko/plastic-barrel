@@ -299,7 +299,9 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
           'tiles’ “Next”); none while auto starts are off. A free printer is decided as if it alone ' +
           'were ready now. A printer that prints or waits to be cleared gets its first planned ' +
           'start in its location’s forecast, the one the time bars draw, from when a visit clears ' +
-          'it (`clearedAt`); when the forecast starts nothing on it, why. Nothing starts; ' +
+          'it (`clearedAt`); when the forecast starts nothing on it, why. A start that will wait ' +
+          'for a person carries what they have to know, as in `decisions`, by the filament on the ' +
+          'printer now. Nothing starts; ' +
           '`outcome` is `suggested`. The answer changes as the queues and the farm change.',
         response: { 200: Type.Object({ decisions: Type.Array(NextSchema) }) },
       },
@@ -314,8 +316,8 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
       if (ids.length === 0) return { decisions: [] };
       const answers = await deps.next(ids);
       return {
-        decisions: answers.map(({ decision, clearedAt, input }) => ({
-          ...decisionOut(decision, input),
+        decisions: answers.map(({ decision, clearedAt, input, details }) => ({
+          ...decisionOut(decision, input, details),
           clearedAt,
         })),
       };

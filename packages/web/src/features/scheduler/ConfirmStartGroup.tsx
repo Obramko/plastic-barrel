@@ -60,10 +60,10 @@ export function ConfirmStartRow({
           </Link>
           {where !== null && <span className="truncate text-meta text-muted">{where}</span>}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 desk:flex-1">
-          <span>{plateName(start.plateName)}</span>
-          {reasons !== '' && <span className="text-muted">· {reasons}</span>}
-        </div>
+        <p className="m-0 min-w-0 desk:flex-1">
+          {plateName(start.plateName)}
+          {reasons !== '' && <span className="text-muted"> · {reasons}</span>}
+        </p>
       </div>
       {canOperate ? (
         <Button

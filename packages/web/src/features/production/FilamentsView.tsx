@@ -3,7 +3,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { ORDINARY } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
@@ -26,6 +26,7 @@ import { FilamentDensity } from './FilamentDensity.tsx';
 import { Card, FilamentChip } from './filamentCards.tsx';
 import type { FilamentSection } from './filamentSections.ts';
 import { filamentHexes, LinkFilamentsDialog } from './LinkFilamentsDialog.tsx';
+import { useProfileNames } from './profileNames.ts';
 import {
   FILAMENT_PROFILES_KEY,
   type FilamentProfile,
@@ -39,8 +40,11 @@ import {
   SPOOLMAN_FILAMENTS_KEY,
   type SpoolmanFilament,
   spoolmanFilamentsQuery,
+  UNLINKED_PROFILES_KEY,
+  unlinkedProfilesQuery,
 } from './queries.ts';
 import { SuggestedLinks } from './SuggestedLinks.tsx';
+import { UnlinkedProfilesBadge } from './UnlinkedProfilesBadge.tsx';
 
 const ALL = 'all';
 
@@ -60,10 +64,14 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
   const manage = me != null && can(me, 'catalog.manage');
   const map = me != null && can(me, 'filaments.map');
   const [adding, setAdding] = useState(false);
-  const sections: { id: FilamentSection; label: string }[] = [
+  const sections: { id: FilamentSection; label: string; badge?: ReactNode }[] = [
     { id: 'colours', label: t`Named colours` },
     { id: 'effects', label: t`Effects` },
-    { id: 'profiles', label: t`Filament profiles` },
+    {
+      id: 'profiles',
+      label: t`Filament profiles`,
+      ...(map ? { badge: <UnlinkedProfilesBadge placement="side" /> } : {}),
+    },
     { id: 'density', label: t`Density` },
   ];
 
@@ -93,6 +101,9 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
         current={section}
         onChange={onSectionChange}
       >
+        {map && section !== 'profiles' && (
+          <UnlinkedProfilesNotice onOpen={() => onSectionChange('profiles')} />
+        )}
         {section === 'density' ? (
           <FilamentDensity />
         ) : section === 'colours' ? (
@@ -590,6 +601,33 @@ function NameItDialog({
   );
 }
 
+/** Names the filament profiles that hold plates up, on the sections that do not list them. */
+function UnlinkedProfilesNotice({ onOpen }: { onOpen: () => void }) {
+  const { t } = useLingui();
+  const profileNames = useProfileNames();
+  const profiles = useQuery(unlinkedProfilesQuery(useApi())).data ?? [];
+  if (profiles.length === 0) return null;
+  const names = profileNames(profiles.map((profile) => profile.name));
+  return (
+    <Alert tone="warning">
+      <div className="flex flex-col items-start gap-1">
+        <p className="m-0 max-w-prose">
+          {t({
+            message: plural(profiles.length, {
+              one: `The farm does not know which filaments suit the profile ${names}. Plates sliced with it wait for a person.`,
+              other: `The farm does not know which filaments suit the profiles ${names}. Plates sliced with them wait for a person.`,
+            }),
+          })}
+        </p>
+        <Button variant="quiet" onPress={onOpen} className="-ml-4">
+          <LinkIcon size={16} aria-hidden="true" />
+          {t({ message: 'Link filaments', context: 'an action' })}
+        </Button>
+      </div>
+    </Alert>
+  );
+}
+
 function FilamentProfiles({
   map,
   manage,
@@ -608,6 +646,8 @@ function FilamentProfiles({
   const printerProfiles = useQuery(profilesQuery(api));
   const filaments = useQuery(spoolmanFilamentsQuery(api));
   const suggestions = useQuery({ ...linkSuggestionsQuery(api), enabled: map });
+  const unlinkedInUse = useQuery(unlinkedProfilesQuery(api)).data;
+  const waiting = new Map(unlinkedInUse?.map((profile) => [profile.id, profile.plates]));
   const [search, setSearch] = useState('');
   const [printerProfile, setPrinterProfile] = useState(ALL);
   const [material, setMaterial] = useState(ALL);
@@ -629,6 +669,7 @@ function FilamentProfiles({
           : [...list, next],
     );
     void queryClient.invalidateQueries({ queryKey: LINK_SUGGESTIONS_KEY });
+    void queryClient.invalidateQueries({ queryKey: UNLINKED_PROFILES_KEY });
   }
 
   /** Links filaments to a profile; null when done, else why not. */
@@ -671,12 +712,15 @@ function FilamentProfiles({
   const all = profiles.data ?? [];
   const materials = [...new Set(all.map((profile) => profile.material))].sort();
   const usedPrinterProfiles = [...new Set(all.map((profile) => profile.printerProfileId))];
-  const listed = all.filter(
-    (profile) =>
-      (needle === '' || profile.name.toLocaleLowerCase().includes(needle)) &&
-      (printerProfile === ALL || profile.printerProfileId === printerProfile) &&
-      (material === ALL || profile.material === material),
-  );
+  const listed = all
+    .filter(
+      (profile) =>
+        (needle === '' || profile.name.toLocaleLowerCase().includes(needle)) &&
+        (printerProfile === ALL || profile.printerProfileId === printerProfile) &&
+        (material === ALL || profile.material === material),
+    )
+    // Those that hold plates up come first; the rest stay by name.
+    .toSorted((a, b) => Number(waiting.has(b.id)) - Number(waiting.has(a.id)));
 
   return (
     <>
@@ -734,6 +778,7 @@ function FilamentProfiles({
         <div className="flex flex-col gap-4">
           {listed.map((profile) => {
             const unlinked = profile.filamentIds.length === 0;
+            const plates = unlinkedInUse === undefined ? null : (waiting.get(profile.id) ?? 0);
             const suggestion = unlinked
               ? suggestions.data?.find((entry) => entry.filamentProfileId === profile.id)
               : undefined;
@@ -743,7 +788,7 @@ function FilamentProfiles({
                 onPress={() => setLinking(profile)}
               >
                 <LinkIcon size={16} aria-hidden="true" />
-                <Trans>Link filaments</Trans>
+                {t({ message: 'Link filaments', context: 'an action' })}
               </Button>
             );
             return (
@@ -774,12 +819,17 @@ function FilamentProfiles({
                     )}
                   </div>
                 </div>
-                {unlinked && (
+                {unlinked && plates !== null && (
                   <p className="m-0 text-muted">
-                    <Trans>
-                      A plate that uses this profile starts only after a person confirms the spool.
-                      Link filaments to let the scheduler decide.
-                    </Trans>
+                    {plates === 0
+                      ? t`The farm does not know which filaments suit this profile. No plate prints with it now.`
+                      : t({
+                          message: plural(plates, {
+                            one: 'The farm does not know which filaments suit this profile. # plate uses it and waits for a person before each start. Link filaments, and the farm starts it by itself.',
+                            other:
+                              'The farm does not know which filaments suit this profile. # plates use it and wait for a person before each start. Link filaments, and the farm starts them by itself.',
+                          }),
+                        })}
                   </p>
                 )}
                 {map && suggestion !== undefined && (

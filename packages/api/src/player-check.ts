@@ -170,13 +170,8 @@ export function playerCheck(deps: PlayerCheckDeps) {
   };
 }
 
-/**
- * What a confirmation shows for a start that waits (spec 10.4): the spool on the printer with the
- * farm's name for its colour, or what each head holds for a plate that several print, and the
- * plate's slots whose filament profile is linked to no filament, each with the links the farm
- * proposes for it, or to others than the filament loaded, each with that filament.
- */
-export function confirmDetails(deps: {
+/** What explaining a start that waits for a person reads. */
+export interface ConfirmDetailsDeps {
   farm: Pick<PlayerCheckDeps['farm'], 'view'>;
   plates: Pick<PlayerCheckDeps['plates'], 'version'>;
   colours: Pick<
@@ -186,7 +181,50 @@ export function confirmDetails(deps: {
   effects: Pick<EffectRepository, 'list'>;
   spoolman: LinkSuggestionDeps['spoolman'];
   settings: Pick<SettingsService, 'farm'>;
-}) {
+}
+
+/** Runs a read once per set of arguments and gives every later call its answer. */
+function once<A extends unknown[], T>(
+  read: (...args: A) => Promise<T>,
+): (...args: A) => Promise<T> {
+  const answers = new Map<string, Promise<T>>();
+  return (...args) => {
+    const key = JSON.stringify(args);
+    const known = answers.get(key) ?? read(...args);
+    answers.set(key, known);
+    return known;
+  };
+}
+
+/**
+ * The reads of `confirmDetails`, each made once: one answer may explain a start on every printer of
+ * the farm, all with the same profiles. For one answer only, since nothing here is read again.
+ */
+export function readOnce(deps: ConfirmDetailsDeps): ConfirmDetailsDeps {
+  const { colours, plates, effects, spoolman, settings } = deps;
+  return {
+    farm: deps.farm,
+    plates: { version: once((id) => plates.version(id)) },
+    colours: {
+      getProfile: once((id) => colours.getProfile(id)),
+      linkSuggestions: once(() => colours.linkSuggestions()),
+      listNamed: once((options) => colours.listNamed(options)),
+      listProfiles: once((options) => colours.listProfiles(options)),
+      namedFilaments: once(() => colours.namedFilaments()),
+    },
+    effects: { list: once((options) => effects.list(options)) },
+    spoolman: { filaments: once(() => spoolman.filaments()) },
+    settings: { farm: once(() => settings.farm()) },
+  };
+}
+
+/**
+ * What a confirmation shows for a start that waits (spec 10.4): the spool on the printer with the
+ * farm's name for its colour, or what each head holds for a plate that several print, and the
+ * plate's slots whose filament profile is linked to no filament, each with the links the farm
+ * proposes for it, or to others than the filament loaded, each with that filament.
+ */
+export function confirmDetails(deps: ConfirmDetailsDeps) {
   return async function details(decision: StartDecision): Promise<ConfirmDetails> {
     const version = await deps.plates.version(decision.versionId);
     const view = deps.farm.view(decision.printerId);
