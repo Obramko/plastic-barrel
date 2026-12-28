@@ -32,7 +32,8 @@ export function PartsView() {
   const listed = (parts.data ?? []).filter(
     (part) =>
       part.archived === archived &&
-      (needle === '' || part.name.toLocaleLowerCase().includes(needle)),
+      (needle === '' ||
+        [part.name, ...part.mergedNames].some((name) => name.toLocaleLowerCase().includes(needle))),
   );
   const active = (parts.data ?? []).filter((part) => !part.archived).length;
 

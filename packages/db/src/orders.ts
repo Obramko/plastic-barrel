@@ -551,7 +551,7 @@ export class OrderRepository {
  * Marks an active order done when every part is made, and a done one active when it is not. True
  * when the state changed.
  */
-async function settleState(trx: Transaction<Database>, id: string): Promise<boolean> {
+export async function settleState(trx: Transaction<Database>, id: string): Promise<boolean> {
   const row = await trx.selectFrom('orders').selectAll().where('id', '=', id).executeTakeFirst();
   const order = row === undefined ? undefined : (await readOrders(trx, [row]))[0];
   if (order === undefined || (order.state !== 'active' && order.state !== 'done')) return false;
@@ -564,7 +564,7 @@ async function settleState(trx: Transaction<Database>, id: string): Promise<bool
 }
 
 /** A part's colour rules in a form two lists compare by, whatever order they were stored in. */
-function rulesKey(rules: readonly ColourRule[]): string {
+export function rulesKey(rules: readonly ColourRule[]): string {
   return JSON.stringify(
     rules
       .map((rule) =>

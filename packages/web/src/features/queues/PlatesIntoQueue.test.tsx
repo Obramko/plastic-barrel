@@ -113,6 +113,7 @@ function serve(permissions: string[], seen: Seen) {
             archived: false,
             imageId: null,
             roles: [{ id: 'r-handle', name: '', position: 0 }],
+            mergedNames: [],
           },
         ],
       };

@@ -61,6 +61,7 @@ import {
   type NotificationRepository,
   type OrderRepository,
   type OutsideSchedulerRepository,
+  type PartMergeRepository,
   type PartRepository,
   type PasskeyRepository,
   type PasswordResetRepository,
@@ -357,6 +358,7 @@ export interface AppDeps {
   /** Finds orders and the catalog by name for the quick search. */
   search: SearchRepository;
   parts: PartRepository;
+  partMerges: PartMergeRepository;
   products: ProductRepository;
   /** Orders (M2a spec 2.6, scheduler rethink spec 9). */
   orders: OrderRepository;
@@ -1419,7 +1421,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   powerSourceRoutes(app, { ...deps, power });
   customerRoutes(app, deps);
   searchRoutes(app, deps);
-  partRoutes(app, deps);
+  partRoutes(app, { ...deps, onHookError });
   productRoutes(app, deps);
   plateRoutes(app, {
     ...deps,

@@ -12,6 +12,7 @@ import type {
   PlateRepository,
   PlateUploadRepository,
   PlateWithVersions,
+  StoredPart,
 } from '@plastic-barrel/db';
 
 export interface PlateMatchingDeps {
@@ -27,12 +28,36 @@ export interface PlateMatching {
   plates: PlateWithVersions[];
   /** The active parts. */
   parts: Array<{ id: string; name: string }>;
+  /** The names an object can be a part by, `namedParts` of the active parts. */
+  names: Array<{ id: string; name: string }>;
   known: KnownObjects;
   /** The version of a plate a file is compared with: the current one, else the newest. */
   compared(plate: PlateWithVersions): PlateWithVersions['versions'][number] | null;
   candidate(plate: PlateWithVersions): PlateCandidate;
   /** The active plates of a printer profile, which a file for it can be a version of. */
   candidates(profileId: string): PlateCandidate[];
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The parts by their names and then by the names of the parts merged into them (merging parts spec
+ * 2), so an object of a file sliced before a merge is known. A name another part has now is that
+ * part's, and one that went into two parts tells nothing.
+ */
+export function namedParts(
+  parts: ReadonlyArray<Pick<StoredPart, 'id' | 'name' | 'mergedNames'>>,
+): Array<{ id: string; name: string }> {
+  const old = parts.flatMap(({ id, mergedNames }) => mergedNames.map((name) => ({ id, name })));
+  const own = parts.map(({ id, name }) => ({ id, name }));
+  return [
+    ...own,
+    ...old.filter(
+      ({ id, name }) =>
+        !own.some((part) => same(part.name, name)) &&
+        old.every((other) => other.id === id || !same(other.name, name)),
+    ),
+  ];
 }
 
 const compared = (plate: PlateWithVersions) =>
@@ -60,6 +85,7 @@ export async function readPlateMatching(deps: PlateMatchingDeps): Promise<PlateM
   return {
     plates,
     parts,
+    names: namedParts(parts),
     known: knownObjects(objects.values(), parts),
     compared,
     candidate,
@@ -76,11 +102,11 @@ export async function readPlateMatching(deps: PlateMatchingDeps): Promise<PlateM
  */
 export function knownSince(
   objectMap: UploadProposal['objectMap'],
-  { parts, known }: Pick<PlateMatching, 'parts' | 'known'>,
+  { names, known }: Pick<PlateMatching, 'names' | 'known'>,
 ): UploadProposal['objectMap'] {
   const now = proposeObjectMap(
     objectMap.map((entry) => entry.object),
-    parts,
+    names,
     null,
     known,
   );

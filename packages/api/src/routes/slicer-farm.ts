@@ -557,7 +557,7 @@ export function slicerFarmRoutes(
       const { projectName, plateKey, fileName, objects, filamentG, language } = request.body;
       const profileId = endpoint.printerProfileId;
       const matching = await readPlateMatching(deps);
-      const { parts, known } = matching;
+      const { names: parts, known } = matching;
       const plates = matching.plates
         .filter((plate) => !plate.archived && plate.printerProfileId === profileId)
         .sort((a, b) => a.name.localeCompare(b.name));

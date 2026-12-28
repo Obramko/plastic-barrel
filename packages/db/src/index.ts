@@ -206,7 +206,14 @@ export {
   OutsideSchedulerRepository,
   OutsideSchedulerTaken,
 } from './outside-schedulers.ts';
-export { type PartListOptions, PartRepository } from './parts.ts';
+export {
+  type MergeEffect,
+  type MergeObstacle,
+  MergeRefused,
+  type MergeSource,
+  PartMergeRepository,
+} from './part-merge.ts';
+export { type PartListOptions, PartRepository, type StoredPart } from './parts.ts';
 export {
   type NewPasskey,
   PASSKEYS_MAX,

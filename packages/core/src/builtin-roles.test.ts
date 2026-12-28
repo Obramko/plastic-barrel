@@ -88,6 +88,7 @@ describe('built-in roles', () => {
       'ai.connect',
       'blocks.manage',
       'catalog.manage',
+      'catalog.merge',
       'catalog.view',
       'clearing.hold',
       'commands.give',

@@ -52,6 +52,7 @@ export const PERMISSION_GROUPS = [
     permissions: [
       'catalog.view',
       'catalog.manage',
+      'catalog.merge',
       'filaments.map',
       'filaments.density',
       'orders.view',
@@ -180,6 +181,7 @@ export function usePermissionHint(): (permission: string) => string | null {
     'lights.manage': t`add and edit lights and their addresses`,
     'catalog.view': t`the pages of parts, products, plates and filaments; Manage the catalog includes it`,
     'catalog.manage': t`parts, products, plates, customers, named colours, filament profiles`,
+    'catalog.merge': t`make parts that are the same thing one part; it cannot be undone`,
     'filaments.map': t`link filaments to profiles and named colours`,
     'filaments.density': t`write the density used-up spools give to Spoolman`,
     'orders.view': t`see orders and what they made; Manage orders includes it`,
@@ -253,6 +255,7 @@ export function usePermissionLabel(): (name: string) => { label: string; hint: s
     'lights.manage': t`Manage lights`,
     'catalog.view': t`View the catalog`,
     'catalog.manage': t`Manage the catalog`,
+    'catalog.merge': t`Merge parts`,
     'filaments.map': t`Link filaments`,
     'filaments.density': t`Correct filament density`,
     'orders.view': t`View orders`,
