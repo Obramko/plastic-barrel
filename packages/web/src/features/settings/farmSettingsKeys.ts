@@ -105,4 +105,5 @@ export const FILES_TAB_KEYS = [
   'versionFilesKeepDays',
   'configBackupIntervalH',
   'configBackupKeepVersions',
+  'fillComputeAt',
 ] as const;

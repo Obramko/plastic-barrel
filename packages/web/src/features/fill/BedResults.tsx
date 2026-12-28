@@ -39,7 +39,7 @@ export function SearchState({
       (wanted.most || out.tooMany.length + out.unfinished.length > 0));
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-x-1">
-      <State group={group} parts={parts} view={view} most={wanted.most} />
+      <State group={group} parts={parts} view={view} wanted={wanted} />
       {state === 'searching' && found.most > 0 && (
         <Button variant="quiet" onPress={onEnough}>
           <Trans context="ends a search">Enough</Trans>
@@ -134,12 +134,12 @@ function State({
   group,
   parts,
   view: { state, found, refusal },
-  most: wantsMost,
+  wanted,
 }: {
   group: Group;
   parts: readonly SourcePart[];
   view: SearchView;
-  most: boolean;
+  wanted: Wanted;
 }) {
   const { t, i18n } = useLingui();
   const sets = group.items.length > 1 || (group.items[0]?.count ?? 1) > 1;
@@ -200,10 +200,21 @@ function State({
     }
     case 'ended':
     case 'stopped': {
+      if (!wanted.most && wanted.counts.length === 0) return null;
+      if (found.most === 0 && found.tried === 0) {
+        return (
+          <StatusMark
+            icon={PauseOutline}
+            tone="text-muted"
+            label={t`Stopped before a bed was found`}
+            truncate={false}
+          />
+        );
+      }
       if (found.most === 0) {
         return check(sets ? t`One set does not fit this bed` : t`Nothing fits this bed`);
       }
-      if (!wantsMost) {
+      if (!wanted.most) {
         return (
           <StatusMark icon={CheckmarkOutline} tone="text-done" label={t`The beds are ready`} />
         );

@@ -292,6 +292,11 @@ msgstr "{0, plural, one {The colour is set, an effect is possible: # filament} o
 msgid "{0, plural, one {The file repeats the plate # time. The numbers are for one pass.} other {The file repeats the plate # times. The numbers are for one pass.}}"
 msgstr "{0, plural, one {The file repeats the plate # time. The numbers are for one pass.} other {The file repeats the plate # times. The numbers are for one pass.}}"
 
+#. placeholder {0}: job.before
+#: src/features/fill/ServerState.tsx
+msgid "{0, plural, one {The server works on one search at a time: # is before yours. You can leave this page and come back.} other {The server works on one search at a time: # are before yours. You can leave this page and come back.}}"
+msgstr "{0, plural, one {The server works on one search at a time: # is before yours. You can leave this page and come back.} other {The server works on one search at a time: # are before yours. You can leave this page and come back.}}"
+
 #. placeholder {0}: last.out
 #: src/features/control/ScrewsDialog.tsx
 msgid "{0, plural, one {Turn # screw, then measure again.} other {Turn # screws, then measure again.}}"
@@ -2784,6 +2789,10 @@ msgstr "A file waits here until someone links it to a plate. A waiting file cann
 msgid "A file waits to be linked to a plate"
 msgstr "A file waits to be linked to a plate"
 
+#: src/app/api.ts
+msgid "A fuller bed has taken the place of one of these. Try again."
+msgstr "A fuller bed has taken the place of one of these. Try again."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm settings</0>."
 msgstr "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm settings</0>."
@@ -4196,6 +4205,14 @@ msgstr "Also send the printer’s log"
 #: src/features/settings/AiConnections.tsx
 msgid "Also sent, if ticked. More makes the suggestions better:"
 msgstr "Also sent, if ticked. More makes the suggestions better:"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Always in the browser"
+msgstr "Always in the browser"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Always on the server"
+msgstr "Always on the server"
 
 #: src/features/access/RequireView.tsx
 msgid "An administrator can give you a role with it."
@@ -6386,6 +6403,10 @@ msgstr "Compression"
 #: src/features/settings/FilesSettings.tsx
 msgid "Compression level, 1 to 19"
 msgstr "Compression level, 1 to 19"
+
+#: src/features/fill/FillPage.tsx
+msgid "Compute"
+msgstr "Compute"
 
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Computer (host) limit (°C)"
@@ -9354,6 +9375,10 @@ msgstr "files, starts, pauses, rejects and alarms"
 msgid "Fill the bed"
 msgstr "Fill the bed"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Filling beds"
+msgstr "Filling beds"
+
 #: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PlatePicker.tsx
 msgid "Filters"
@@ -10179,6 +10204,11 @@ msgstr "Gives"
 msgid "Go now"
 msgstr "Go now"
 
+#: src/features/fill/ServerState.tsx
+msgctxt "continues an interrupted search"
+msgid "Go on"
+msgstr "Go on"
+
 #: src/features/printing/CheckWindow.tsx
 msgid "Go on to print"
 msgstr "Go on to print"
@@ -10964,6 +10994,10 @@ msgstr "In Spoolman, g/cm³:"
 #: src/features/settings/AiConnections.tsx
 msgid "In the bot and in Help together. Then the farm says when to ask again."
 msgstr "In the bot and in Help together. Then the farm says when to ask again."
+
+#: src/features/fill/FillPage.tsx
+msgid "In the browser"
+msgstr "In the browser"
 
 #: src/features/settings/system/HealthSection.tsx
 #: src/features/settings/texts.ts
@@ -11800,6 +11834,10 @@ msgstr "less than a minute ago"
 #: src/features/access/permissions.ts
 msgid "let an AI client such as Claude read what they see at the farm, customers included; the data goes to that AI’s company"
 msgstr "let an AI client such as Claude read what they see at the farm, customers included; the data goes to that AI’s company"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Let people choose"
+msgstr "Let people choose"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
@@ -15800,6 +15838,10 @@ msgstr "On the printer now"
 #: src/features/access/permissions.ts
 msgid "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
 msgstr "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
+
+#: src/features/fill/FillPage.tsx
+msgid "On the server"
+msgstr "On the server"
 
 #: src/features/production/OrderDatesView.tsx
 msgid "On time: the forecast ends it {end}"
@@ -21134,6 +21176,10 @@ msgstr "Stop the filament change?"
 msgid "Stop the measurement"
 msgstr "Stop the measurement"
 
+#: src/features/fill/BedResults.tsx
+msgid "Stopped before a bed was found"
+msgstr "Stopped before a bed was found"
+
 #: src/features/settings/RepackPanel.tsx
 msgid "Stopped: the disk reached the free space to keep. {done}"
 msgstr "Stopped: the disk reached the free space to keep. {done}"
@@ -22986,6 +23032,14 @@ msgstr "The order’s state does not allow this. Reload the page."
 msgid "The other printer is printing from this spool, so it cannot be taken off."
 msgstr "The other printer is printing from this spool, so it cannot be taken off."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "The page asks, and each device remembers the last choice."
+msgstr "The page asks, and each device remembers the last choice."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "The page can be closed, and the beds wait for a week. The server does one search at a time, after everything else it has to do."
+msgstr "The page can be closed, and the beds wait for a week. The server does one search at a time, after everything else it has to do."
+
 #: src/features/access/permissions.ts
 msgid "the pages of parts, products, plates and filaments; Manage the catalog includes it"
 msgstr "the pages of parts, products, plates and filaments; Manage the catalog includes it"
@@ -23707,6 +23761,7 @@ msgid "The project is damaged. Save it again in the slicer and attach it anew."
 msgstr "The project is damaged. Save it again in the slicer and attach it anew."
 
 #: src/features/fill/FillPage.tsx
+#: src/features/fill/ServerState.tsx
 msgid "The project is too large: unpacked, it takes more than 512 MB."
 msgstr "The project is too large: unpacked, it takes more than 512 MB."
 
@@ -23914,10 +23969,18 @@ msgstr "The screen was not renamed."
 msgid "The search broke off"
 msgstr "The search broke off"
 
+#: src/features/fill/ServerState.tsx
+msgid "The search ended with an error on the server. “Search more” starts it again."
+msgstr "The search ended with an error on the server. “Search more” starts it again."
+
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
 msgid "The server cannot reach this camera."
 msgstr "The server cannot reach this camera."
+
+#: src/features/fill/ServerState.tsx
+msgid "The server cannot read this version’s project any more. Reload the page."
+msgstr "The server cannot read this version’s project any more. Reload the page."
 
 #: src/app/api.ts
 msgid "The server cannot send this together with other answers. Reload the page."
@@ -23926,6 +23989,14 @@ msgstr "The server cannot send this together with other answers. Reload the page
 #: src/features/settings/system/BackupSection.tsx
 msgid "The server could not be reached."
 msgstr "The server could not be reached."
+
+#: src/features/fill/FillPage.tsx
+msgid "The server could not run the denser search, so more parts may fit than it found."
+msgstr "The server could not run the denser search, so more parts may fit than it found."
+
+#: src/app/api.ts
+msgid "The server could not write the project."
+msgstr "The server could not write the project."
 
 #: src/features/access/UsersPanel.tsx
 #: src/features/settings/CameraFeeds.tsx
@@ -24281,6 +24352,10 @@ msgstr "The server did not unlink Google."
 msgid "The server did not unlink the chat."
 msgstr "The server did not unlink the chat."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "The server does no work for it. The page must stay open, and a phone takes longer."
+msgstr "The server does no work for it. The page must stay open, and a phone takes longer."
+
 #: src/app/api.ts
 msgid "The server does not accept this type of file here."
 msgstr "The server does not accept this type of file here."
@@ -24313,6 +24388,10 @@ msgstr "The server is almost out of disk space, so it did not store the file."
 msgid "The server is reading the file"
 msgstr "The server is reading the file"
 
+#: src/features/fill/ServerState.tsx
+msgid "The server is searching. You can leave this page and come back."
+msgstr "The server is searching. You can leave this page and come back."
+
 #: src/features/notifications/kinds.tsx
 msgid "The server lost the link to every printer"
 msgstr "The server lost the link to every printer"
@@ -24340,6 +24419,10 @@ msgstr "The server refused it."
 #: src/features/farm/states.tsx
 msgid "The server restarted"
 msgstr "The server restarted"
+
+#: src/features/fill/ServerState.tsx
+msgid "The server restarted during the search. The beds found so far are here."
+msgstr "The server restarted during the search. The beds found so far are here."
 
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "The server restarted meanwhile, so it is not known whether this was finished."
@@ -24882,6 +24965,10 @@ msgstr "This distance is not one of the steps."
 msgid "This distribution is gone."
 msgstr "This distribution is gone."
 
+#: src/app/api.ts
+msgid "This farm fills beds in the browser only. Reload the page."
+msgstr "This farm fills beds in the browser only. Reload the page."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "This farm has no Spoolman, so tell us what is loaded."
 msgstr "This farm has no Spoolman, so tell us what is loaded."
@@ -25261,6 +25348,14 @@ msgstr "This printer’s profile has no plates to bind to."
 msgid "this profile"
 msgstr "this profile"
 
+#: src/features/fill/ServerState.tsx
+msgid "This project needs more memory than the server gives a search."
+msgstr "This project needs more memory than the server gives a search."
+
+#: src/features/fill/ServerState.tsx
+msgid "This project needs more memory than the server gives a search. Compute in the browser instead."
+msgstr "This project needs more memory than the server gives a search. Compute in the browser instead."
+
 #: src/features/settings/AiConnections.tsx
 msgid "This provider’s free models may use requests for training."
 msgstr "This provider’s free models may use requests for training."
@@ -25289,6 +25384,14 @@ msgstr "This rule accepts"
 #: src/app/api.ts
 msgid "This screen is no longer connected. Reload the page."
 msgstr "This screen is no longer connected. Reload the page."
+
+#: src/app/api.ts
+msgid "This search is gone from the server. Reload the page."
+msgstr "This search is gone from the server. Reload the page."
+
+#: src/features/fill/ServerState.tsx
+msgid "This search was changed in another window. Reload the page to see it."
+msgstr "This search was changed in another window. Reload the page to see it."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist keep their names."
@@ -25673,6 +25776,7 @@ msgstr "Try {failedName} again"
 #: src/features/access/UsersPanel.tsx
 #: src/features/aiClients/AuthorizeView.tsx
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/fill/ServerState.tsx
 #: src/features/help/AskPanel.tsx
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/production/ColourSuggestionsDialog.tsx
@@ -26931,6 +27035,10 @@ msgstr "When to start"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Where"
 msgstr "Where"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Where “Fill the bed” computes"
+msgstr "Where “Fill the bed” computes"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Where Auto light is off, no light comes on either way."

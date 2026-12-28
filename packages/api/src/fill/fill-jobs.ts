@@ -307,10 +307,15 @@ export class FillJobs {
     const found = job.projects[project];
     const group = job.request.groups[found?.group ?? -1];
     if (found === undefined || group === undefined) throw new FillJobNotFoundError(id);
+    // While it is searched, a fuller bed may have taken the place of the one a person saw last.
+    const key = this.#keyOf(await this.#own(userId, id), project) as string;
+    const live = this.#active?.job.id === id ? this.#active.searches?.view().get(key) : undefined;
     const beds = counts.map((count) => {
-      const bed = found.search.beds.find((each) => each.count === count);
-      if (bed === undefined) throw new NoSuchBedError(`There is no bed with ${count}`);
-      return { name: fillBedName(name, count), placements: bed.placements };
+      const placements =
+        live?.found.beds.get(count) ??
+        found.search.beds.find((each) => each.count === count)?.placements;
+      if (placements === undefined) throw new NoSuchBedError(`There is no bed with ${count}`);
+      return { name: fillBedName(name, count), placements };
     });
     const offset = found.search.bed?.offset ?? [0, 0];
     const parts = group.items.map(({ part }) => part);

@@ -29,6 +29,7 @@ const FARM = {
   versionFilesKeepDays: 90,
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
+  fillComputeAt: 'choose',
   ...SERVICE_DEFAULTS,
 } as unknown as FilesSettingsProps['farm'];
 
@@ -76,6 +77,22 @@ describe('the Files settings', () => {
     ]) {
       expect(nav).toHaveTextContent(section);
     }
+  });
+
+  it('sets where beds are filled', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await user.click(await screen.findByRole('button', { name: 'Filling beds' }));
+    expect(screen.getByRole('radio', { name: /^Let people choose/ })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /^Always on the server/ }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { fillComputeAt: 'server' },
+      }),
+    );
   });
 
   it('sets where new files are stored and the free space to keep', async () => {

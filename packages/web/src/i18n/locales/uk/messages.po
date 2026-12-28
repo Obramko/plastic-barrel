@@ -292,6 +292,11 @@ msgstr "{0, plural, one {Колір уже є, можливий ефект: # ф
 msgid "{0, plural, one {The file repeats the plate # time. The numbers are for one pass.} other {The file repeats the plate # times. The numbers are for one pass.}}"
 msgstr "{0, plural, one {Файл повторює плиту # раз. Числа тут для одного проходу.} few {Файл повторює плиту # рази. Числа тут для одного проходу.} many {Файл повторює плиту # разів. Числа тут для одного проходу.} other {Файл повторює плиту # раза. Числа тут для одного проходу.}}"
 
+#. placeholder {0}: job.before
+#: src/features/fill/ServerState.tsx
+msgid "{0, plural, one {The server works on one search at a time: # is before yours. You can leave this page and come back.} other {The server works on one search at a time: # are before yours. You can leave this page and come back.}}"
+msgstr "{0, plural, one {Сервер веде пошуки по одному: перед вашим ще #. Сторінку можна закрити й повернутися пізніше.} few {Сервер веде пошуки по одному: перед вашим ще #. Сторінку можна закрити й повернутися пізніше.} many {Сервер веде пошуки по одному: перед вашим ще #. Сторінку можна закрити й повернутися пізніше.} other {Сервер веде пошуки по одному: перед вашим ще #. Сторінку можна закрити й повернутися пізніше.}}"
+
 #. placeholder {0}: last.out
 #: src/features/control/ScrewsDialog.tsx
 msgid "{0, plural, one {Turn # screw, then measure again.} other {Turn # screws, then measure again.}}"
@@ -2784,6 +2789,10 @@ msgstr "Файл чекає тут, доки хтось не прив’яже �
 msgid "A file waits to be linked to a plate"
 msgstr "Файл чекає на прив’язку до плити"
 
+#: src/app/api.ts
+msgid "A fuller bed has taken the place of one of these. Try again."
+msgstr "Замість одного з цих столів знайдено повніший. Спробуйте ще раз."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm settings</0>."
 msgstr "Токен GitHub піднімає обмеження до 5000 на годину. Додайте його в <0>налаштуваннях ферми</0>."
@@ -4196,6 +4205,14 @@ msgstr "Надсилати й журнал принтера"
 #: src/features/settings/AiConnections.tsx
 msgid "Also sent, if ticked. More makes the suggestions better:"
 msgstr "Також надсилається, якщо позначено. Що більше, то кращі підказки:"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Always in the browser"
+msgstr "Завжди в браузері"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Always on the server"
+msgstr "Завжди на сервері"
 
 #: src/features/access/RequireView.tsx
 msgid "An administrator can give you a role with it."
@@ -6386,6 +6403,10 @@ msgstr "Стиснення"
 #: src/features/settings/FilesSettings.tsx
 msgid "Compression level, 1 to 19"
 msgstr "Рівень стиснення, від 1 до 19"
+
+#: src/features/fill/FillPage.tsx
+msgid "Compute"
+msgstr "Де рахувати"
 
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Computer (host) limit (°C)"
@@ -9354,6 +9375,10 @@ msgstr "файли, запуски, паузи, відбраковка й три
 msgid "Fill the bed"
 msgstr "Заповнити стіл"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Filling beds"
+msgstr "Заповнення столів"
+
 #: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PlatePicker.tsx
 msgid "Filters"
@@ -10179,6 +10204,11 @@ msgstr "Дає"
 msgid "Go now"
 msgstr "Йти зараз"
 
+#: src/features/fill/ServerState.tsx
+msgctxt "continues an interrupted search"
+msgid "Go on"
+msgstr "Продовжити"
+
 #: src/features/printing/CheckWindow.tsx
 msgid "Go on to print"
 msgstr "Далі до друку"
@@ -10964,6 +10994,10 @@ msgstr "У Spoolman, г/см³:"
 #: src/features/settings/AiConnections.tsx
 msgid "In the bot and in Help together. Then the farm says when to ask again."
 msgstr "У боті й у довідці разом. Далі ферма каже, коли можна спитати знову."
+
+#: src/features/fill/FillPage.tsx
+msgid "In the browser"
+msgstr "У браузері"
 
 #: src/features/settings/system/HealthSection.tsx
 #: src/features/settings/texts.ts
@@ -11800,6 +11834,10 @@ msgstr "менше хвилини тому"
 #: src/features/access/permissions.ts
 msgid "let an AI client such as Claude read what they see at the farm, customers included; the data goes to that AI’s company"
 msgstr "дозволяти ШІ-клієнту, як-от Claude, читати на фермі те, що бачить сама людина, разом із замовниками; дані йдуть компанії цього ШІ"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Let people choose"
+msgstr "Кожен обирає сам"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
@@ -15800,6 +15838,10 @@ msgstr "Зараз на принтері"
 #: src/features/access/permissions.ts
 msgid "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
 msgstr "на сторінці «Розклади» вказувати за іншу людину, що вона йде на обхід, іде з ферми, лишається, на перерві або не прийде"
+
+#: src/features/fill/FillPage.tsx
+msgid "On the server"
+msgstr "На сервері"
 
 #: src/features/production/OrderDatesView.tsx
 msgid "On time: the forecast ends it {end}"
@@ -21134,6 +21176,10 @@ msgstr "Зупинити заміну філаменту?"
 msgid "Stop the measurement"
 msgstr "Зупинити вимірювання"
 
+#: src/features/fill/BedResults.tsx
+msgid "Stopped before a bed was found"
+msgstr "Зупинено, перш ніж знайшовся стіл"
+
 #: src/features/settings/RepackPanel.tsx
 msgid "Stopped: the disk reached the free space to keep. {done}"
 msgstr "Зупинено: на диску лишився лише запас вільного місця. {done}"
@@ -22986,6 +23032,14 @@ msgstr "Стан замовлення цього не дозволяє. Пере
 msgid "The other printer is printing from this spool, so it cannot be taken off."
 msgstr "Інший принтер друкує з цієї котушки, тому її не можна зняти."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "The page asks, and each device remembers the last choice."
+msgstr "Вибір є на сторінці, і кожен пристрій пам’ятає останній."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "The page can be closed, and the beds wait for a week. The server does one search at a time, after everything else it has to do."
+msgstr "Сторінку можна закрити, а знайдені столи чекатимуть тиждень. Сервер веде пошуки по одному й лише тоді, коли не має важливішої роботи."
+
 #: src/features/access/permissions.ts
 msgid "the pages of parts, products, plates and filaments; Manage the catalog includes it"
 msgstr "сторінки деталей, виробів, плит і філаментів; входить у «Керувати каталогом»"
@@ -23707,6 +23761,7 @@ msgid "The project is damaged. Save it again in the slicer and attach it anew."
 msgstr "Проєкт пошкоджено. Збережіть його в слайсері ще раз і додайте заново."
 
 #: src/features/fill/FillPage.tsx
+#: src/features/fill/ServerState.tsx
 msgid "The project is too large: unpacked, it takes more than 512 MB."
 msgstr "Проєкт завеликий: розпакований, він займає понад 512 МБ."
 
@@ -23914,10 +23969,18 @@ msgstr "Екран не перейменовано."
 msgid "The search broke off"
 msgstr "Пошук обірвався"
 
+#: src/features/fill/ServerState.tsx
+msgid "The search ended with an error on the server. “Search more” starts it again."
+msgstr "Пошук на сервері обірвався через помилку. «Шукати ще» почне його знову."
+
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
 msgid "The server cannot reach this camera."
 msgstr "Сервер не може зв’язатися з цією камерою."
+
+#: src/features/fill/ServerState.tsx
+msgid "The server cannot read this version’s project any more. Reload the page."
+msgstr "Сервер більше не може прочитати проєкт цієї версії. Перезавантажте сторінку."
 
 #: src/app/api.ts
 msgid "The server cannot send this together with other answers. Reload the page."
@@ -23926,6 +23989,14 @@ msgstr "Сервер не може надіслати це разом з інш�
 #: src/features/settings/system/BackupSection.tsx
 msgid "The server could not be reached."
 msgstr "Не вдалося зв’язатися із сервером."
+
+#: src/features/fill/FillPage.tsx
+msgid "The server could not run the denser search, so more parts may fit than it found."
+msgstr "Сервер не зміг запустити щільніший пошук, тож деталей може вміститися більше, ніж знайдено."
+
+#: src/app/api.ts
+msgid "The server could not write the project."
+msgstr "Сервер не зміг записати проєкт."
 
 #: src/features/access/UsersPanel.tsx
 #: src/features/settings/CameraFeeds.tsx
@@ -24281,6 +24352,10 @@ msgstr "Сервер не відв’язав Google."
 msgid "The server did not unlink the chat."
 msgstr "Сервер не відв’язав чат."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "The server does no work for it. The page must stay open, and a phone takes longer."
+msgstr "Сервер для цього не працює. Сторінка має лишатися відкритою, а телефон рахує довше."
+
 #: src/app/api.ts
 msgid "The server does not accept this type of file here."
 msgstr "Сервер не приймає тут файли такого типу."
@@ -24313,6 +24388,10 @@ msgstr "На сервері майже закінчилося місце на д
 msgid "The server is reading the file"
 msgstr "Сервер читає файл"
 
+#: src/features/fill/ServerState.tsx
+msgid "The server is searching. You can leave this page and come back."
+msgstr "Сервер шукає. Сторінку можна закрити й повернутися пізніше."
+
 #: src/features/notifications/kinds.tsx
 msgid "The server lost the link to every printer"
 msgstr "Сервер втратив зв’язок з усіма принтерами"
@@ -24340,6 +24419,10 @@ msgstr "Сервер відмовив."
 #: src/features/farm/states.tsx
 msgid "The server restarted"
 msgstr "Сервер перезапустився"
+
+#: src/features/fill/ServerState.tsx
+msgid "The server restarted during the search. The beds found so far are here."
+msgstr "Сервер перезапустився під час пошуку. Уже знайдені столи збереглися."
 
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "The server restarted meanwhile, so it is not known whether this was finished."
@@ -24882,6 +24965,10 @@ msgstr "Ця відстань не входить до кроків."
 msgid "This distribution is gone."
 msgstr "Цієї розсилки вже немає."
 
+#: src/app/api.ts
+msgid "This farm fills beds in the browser only. Reload the page."
+msgstr "Ця ферма заповнює столи лише в браузері. Перезавантажте сторінку."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "This farm has no Spoolman, so tell us what is loaded."
 msgstr "На цій фермі немає Spoolman, тож скажіть, що заряджено."
@@ -25261,6 +25348,14 @@ msgstr "У профілі цього принтера немає плит, до 
 msgid "this profile"
 msgstr "цей профіль"
 
+#: src/features/fill/ServerState.tsx
+msgid "This project needs more memory than the server gives a search."
+msgstr "Цьому проєкту треба більше пам’яті, ніж сервер дає пошуку."
+
+#: src/features/fill/ServerState.tsx
+msgid "This project needs more memory than the server gives a search. Compute in the browser instead."
+msgstr "Цьому проєкту треба більше пам’яті, ніж сервер дає пошуку. Рахуйте в браузері."
+
 #: src/features/settings/AiConnections.tsx
 msgid "This provider’s free models may use requests for training."
 msgstr "Безкоштовні моделі цього постачальника можуть використовувати запити для навчання."
@@ -25289,6 +25384,14 @@ msgstr "Це правило приймає"
 #: src/app/api.ts
 msgid "This screen is no longer connected. Reload the page."
 msgstr "Цей екран уже не підключено. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "This search is gone from the server. Reload the page."
+msgstr "Цього пошуку на сервері вже немає. Перезавантажте сторінку."
+
+#: src/features/fill/ServerState.tsx
+msgid "This search was changed in another window. Reload the page to see it."
+msgstr "Цей пошук змінено в іншому вікні. Перезавантажте сторінку, щоб побачити його."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist keep their names."
@@ -25673,6 +25776,7 @@ msgstr "Спробувати {failedName} ще раз"
 #: src/features/access/UsersPanel.tsx
 #: src/features/aiClients/AuthorizeView.tsx
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/fill/ServerState.tsx
 #: src/features/help/AskPanel.tsx
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/production/ColourSuggestionsDialog.tsx
@@ -26931,6 +27035,10 @@ msgstr "Коли запускати"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Where"
 msgstr "Де"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Where “Fill the bed” computes"
+msgstr "Де рахує «Заповнити стіл»"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Where Auto light is off, no light comes on either way."

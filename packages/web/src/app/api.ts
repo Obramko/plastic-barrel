@@ -304,7 +304,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   project_exists: msg`This version has a slicer project already.`,
   fill_in_browser_only: msg`This farm fills beds in the browser only. Reload the page.`,
   fill_job_not_found: msg`This search is gone from the server. Reload the page.`,
-  fill_bed_not_found: msg`One of these beds is not found any more. Reload the page.`,
+  fill_bed_not_found: msg`A fuller bed has taken the place of one of these. Try again.`,
   fill_not_written: msg`The server could not write the project.`,
   slicer_endpoint_not_found: msg`This slicer endpoint is gone. Reload the page.`,
   slicer_endpoint_exists: msg`This printer profile has a slicer endpoint already. Replace its key instead.`,

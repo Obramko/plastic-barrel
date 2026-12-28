@@ -1,11 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import type {
-  ProjectProblem,
-  Searches,
-  SearchView,
-  SourcePart,
-  Wanted,
-} from '@plastic-barrel/fill';
+import type { ProjectProblem, SearchView, SourcePart, Wanted } from '@plastic-barrel/fill';
 import type { BedView, PrinterProfile } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { useBedText } from '../../app/models.ts';
@@ -32,7 +26,8 @@ export function PrinterRow({
   parts,
   wanted,
   widest,
-  searches,
+  onEnough,
+  onMore,
 }: {
   profile: PrinterProfile;
   /** The profile's own bed or its model's; undefined while the models load. */
@@ -47,7 +42,9 @@ export function PrinterRow({
   parts: readonly SourcePart[];
   wanted: Wanted;
   widest: number;
-  searches: Searches;
+  /** Both take the key of a result. */
+  onEnough: (key: string) => void;
+  onMore: (key: string) => void;
 }) {
   const { t } = useLingui();
   const bedText = useBedText();
@@ -60,8 +57,8 @@ export function PrinterRow({
       parts={parts}
       wanted={wanted}
       view={view}
-      onEnough={() => searches.enough(key)}
-      onMore={() => searches.more(key)}
+      onEnough={() => onEnough(key)}
+      onMore={() => onMore(key)}
     />
   );
   return (
