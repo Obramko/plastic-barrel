@@ -137,6 +137,7 @@ function serve(farm: Farm, seen: Seen = { previews: [], starts: [] }) {
             archived: false,
             imageId: null,
             roles: [{ id: 'r-handle', name: '', position: 0 }],
+            mergedNames: [],
           },
         ],
       };

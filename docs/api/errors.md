@@ -175,13 +175,15 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `part_not_found` | 404 | No part with that id. |
 | `part_in_use` | 409 | A part cannot be deleted while anything refers to it, such as a product's BOM line; `error` names one. Archive the part instead. |
 | `part_role_not_found` | 404 | The part has no colour (role) with that id. |
+| `same_part` | 400 | A merge names no other part, the part itself, or a part twice. |
+| `merge_blocked` | 409 | Something in work tells the parts of a merge apart by colour, or they have different numbers of colours; `obstacles` names each case. |
 | `unnamed_role` | 400 | A part with more than one colour needs a name for each: name the first colour before adding a second, and do not clear a name while the part has several. |
-| `role_mismatch` | 400 | A new order of a part's colours must list every colour of the part exactly once. |
+| `role_mismatch` | 400 | A new order of a part's colours must list every colour of the part exactly once, and a merge pairs every colour of the merged part with a different one of the part that stays. |
 | `last_role` | 409 | A part keeps at least one colour, so its last one cannot be removed. |
 | `product_not_found` | 404 | No product with that id. |
 | `product_in_use` | 409 | A product cannot be deleted while an order refers to it; archive it instead. |
 | `duplicate_part` | 400 | A part appears once per product; two BOM lines named the same part. |
-| `archived_part` | 400 | An archived part cannot go on a new BOM line. Restore the part first. |
+| `archived_part` | 400 | An archived part cannot go on a new BOM line or be merged. Restore the part first. |
 | `unknown_part` | 400 | A BOM line names a part that does not exist. |
 | `unknown_customer` | 400 | A product names a customer that does not exist. |
 | `named_colour_not_found` | 404 | No named colour with that id. |

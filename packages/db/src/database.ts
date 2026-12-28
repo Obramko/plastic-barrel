@@ -952,6 +952,15 @@ export interface TeamPeopleTable {
   user_id: string;
 }
 
+/** A part that was merged into another and is gone (merging parts spec 2). */
+export interface PartMergesTable {
+  old_id: string;
+  part_id: string;
+  name: string;
+  merged_at: Date;
+  merged_by: string | null;
+}
+
 export interface PausesTable {
   id: Generated<string>;
   target_kind: 'queue' | 'row' | 'part' | 'product';
@@ -1369,6 +1378,7 @@ export interface Database {
   power_sources: PowerSourcesTable;
   customers: CustomersTable;
   parts: PartsTable;
+  part_merges: PartMergesTable;
   part_roles: PartRolesTable;
   products: ProductsTable;
   bom_lines: BomLinesTable;

@@ -71,6 +71,16 @@ export function partsQuery(api: Api) {
   });
 }
 
+/** The part an id leads to: for one that was merged into another, the part it went into. */
+export function partQuery(api: Api, id: string) {
+  return queryOptions({
+    queryKey: [...PARTS_KEY, id],
+    queryFn: () =>
+      read('GET /api/parts/{id}', api.GET('/api/parts/{id}', { params: { path: { id } } })),
+    retry: false,
+  });
+}
+
 export function productsQuery(api: Api) {
   return queryOptions({
     queryKey: PRODUCTS_KEY,

@@ -56,6 +56,7 @@ const app = await buildApp({
   powerSources: { list: async () => [] } as never,
   customers: unused,
   parts: unused,
+  partMerges: unused,
   products: unused,
   plates: unused,
   uploads: unused,

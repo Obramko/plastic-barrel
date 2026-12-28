@@ -52,6 +52,7 @@ describe('PartRepository', () => {
       archived: false,
       imageId: null,
       roles: [{ id: expect.any(String), name: '', position: 0 }],
+      mergedNames: [],
     });
     expect(await parts.get(handle.id)).toEqual(handle);
   });

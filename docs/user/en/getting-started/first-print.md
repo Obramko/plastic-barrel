@@ -89,6 +89,33 @@ With [the plugin for OrcaSlicer 2.5](orcaslicer-plugin.md), you link the file in
 a plate you picked there gets the new version at once when the objects and slots match its current
 version and **New version right away** is ticked, as it is by default.
 
+### Merge parts that are the same thing
+
+Say the cat wand and the feather mouse use the same clip, but it was sliced twice and the catalog has it as
+"Feather clip A" and "Tail clip". Merge them, and the farm has one clip for both products.
+
+1. Open the page of one of the parts and press **Merge**.
+2. Pick the other part. The search finds it by its name or by a product. You can pick several.
+3. Under **Which one stays**, choose the part whose name and picture you keep. If it has no picture, it
+   takes the other part's.
+4. For parts with several colours, check which colour of one is which colour of the other.
+5. Read **What changes** and press **Merge**.
+
+![Merge with another part for Feather clip A: Tail clip picked, Feather clip A stays, and the product, plate and order that change](../../screenshots/en/merge-parts.png)
+
+Products, plates, orders, queue rows and past prints then name the part that stays. A print that is running
+goes on. A product that had both parts needs their quantities together. An order that needed both
+counts what was printed of either, so it can become done at once; the dialog names such orders. The two
+plates stay as they are, and either one makes the part. Files whose objects carry the old name still find
+the part, and so does the search.
+
+**A merge cannot be undone.** The dialog refuses while one unfinished order, queue row or plate prints
+both parts, each in its own colour, and names each place. Different colours in different orders are fine.
+Parts with different numbers of colours and archived parts do not merge.
+
+Merging needs the `catalog.merge` permission; admins and managers have it. On a farm upgraded from an
+earlier version, every role that could manage the catalog has it too.
+
 ### Versions of a plate
 
 The plate page lists the plate's versions, newest first. New prints, sends to printers and the check

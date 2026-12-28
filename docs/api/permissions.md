@@ -30,6 +30,7 @@ hold. An API token has the permissions it was created with, narrowed to what its
 | `notifications.manage` | Delete every notification for everyone (`DELETE /api/notifications`). Read the record of what channels sent and what people pressed in them over a period (`GET /api/channel-record`). Granted to `manager` and `admin`. |
 | `catalog.view` | See the catalog pages: a part, a product or a plate by its id (`GET /api/parts/{id}`, `/api/products/{id}`, `/api/plates/{id}`), the files of a plate version (`GET /api/plate-versions/{id}/files`) and the colour rule preview (`POST /api/colour-rules/preview`, which `orders.manage` also allows for the order form). The lists of parts, products, plates, named colours, filament profiles, customers and queues stay open to everyone signed in, because orders, spools and printers name what they hold by them; so does downloading a version's file, which the print dialog shows. `catalog.manage` includes it. Granted to `manager`, `operator`, `dispatcher`, `viewer` and `admin`. |
 | `catalog.manage` | Manage the catalog: parts and their colours (roles), products and their BOM lines, customers, named colours and filament profiles, and a plate's name, tags, printer profile and archiving, and deleting a plate that has no versions. Granted to `manager` and `admin`. Includes `catalog.view`. |
+| `catalog.merge` | Merge parts that are the same thing into one (`POST /api/parts/{id}/merge`) and see before it what that changes (`POST /api/parts/{id}/merge/preview`). A merge rewrites products, plates, orders, queues and prints and cannot be undone. Its preview names the orders and queues in the way, also to someone who does not see orders. A kiosk never holds it. Granted to `manager` and `admin`. Includes `catalog.view`. |
 | `filaments.map` | Link a Spoolman filament to a filament profile or to a named colour and unlink it, also from the spool picker, and with a start confirmation (`saveCompatibility`, `links`). Granted to `manager`, `operator`, `dispatcher` and `admin`. |
 | `filaments.density` | Write the density a filament's used-up spools give to the farm's Spoolman (`POST /api/spoolman/filaments/{id}/density`), the only write the farm makes to Spoolman. Granted to `manager` and `admin`. Reading the densities (`GET /api/spoolman/filament-density`) needs `catalog.view`. |
 | `orders.view` | See orders, what they need and have made, and their settings (`GET /api/orders`, `/api/orders/{id}`, `/api/orders/{id}/settings`). `orders.manage` includes it. Granted to `manager`, `operator`, `dispatcher`, `viewer` and `admin`. |
@@ -69,7 +70,8 @@ hold. An API token has the permissions it was created with, narrowed to what its
 ## Seeing what a permission changes
 
 Five view permissions come with the permission that changes the same thing: `orders.manage` includes
-`orders.view`, `queues.manage` and `queues.rows` include `queues.view`, `catalog.manage` includes `catalog.view`,
+`orders.view`, `queues.manage` and `queues.rows` include `queues.view`, `catalog.manage` and
+`catalog.merge` include `catalog.view`,
 `prints.reject` includes `rejects.view`, and `presence.manage`,
 `presence.report` and `teams.manage` include `presence.view`. A user holds the included view whatever their roles
 store, and so does an API token that holds the including permission. `GET /api/auth/me` lists the
@@ -78,7 +80,8 @@ included views. The roles page shows such a view ticked and locked.
 Migration `0079` gave `orders.view`, `queues.view`, `catalog.view`, `stock.view` and `rejects.view` to
 every role and API token that existed, because everyone signed in could read those before. It gave
 `presence.view` to nobody, because `presence.manage` includes it. Migration `0125` removed `stock.view`,
-`stock.adjust` and `batches.close` from every role and token, with stock and batches.
+`stock.adjust` and `batches.close` from every role and token, with stock and batches. Migration `0183`
+gave `catalog.merge` to every role and token that held `catalog.manage`.
 
 ## Restricted permissions
 

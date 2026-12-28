@@ -392,7 +392,9 @@ function Row({
   else {
     const { hit } = found;
     name = hit.name ?? queueName({ name: null, preset: hit.preset ?? null });
-    aside = hit.aside;
+    const mergedNames = hit.aside;
+    aside =
+      found.kind === 'part' && mergedNames !== null ? t`Merged from: ${mergedNames}` : mergedNames;
     if (found.kind === 'order') note = orderNote(hit);
     else if (hit.archived) note = t`archived`;
   }

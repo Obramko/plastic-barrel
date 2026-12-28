@@ -191,6 +191,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | printer state, modes, needs check | `printer.ts`, `farm.ts` | `routes/printers.ts` | `features/printer`, `features/farm` |
 | queues and the player | `queues.ts`, `queue-walk.ts`, `player/` | `player-*.ts`, `routes/queues.ts` | `features/queues`, `pages/QueuesPage.tsx` |
 | orders, parts, products, plates | `production/` | `routes/orders.ts`, `catalog.ts` | `features/production` |
+| merging parts | `production/` (margins, colour pairs) | `db`: `part-merge.ts`, which lists every column that names a part; `routes/parts.ts` | `features/production/MergePartsDialog.tsx` |
 | printing by hand, uploads, files | `printing/` | `print-start.ts`, `uploads.ts`, `files.ts` | `features/printing`, `features/files` |
 | filling a bed | the package `fill`, `printing/fill-beds.ts` | `routes/plate-projects.ts` (the source project), `routes/plate-fill.ts` (plates for beds), `fill/fill-jobs.ts` and `routes/fills.ts` (searches on the server, in a child process) | `features/fill` |
 | files that repeat their plate | `printing/gcode-read.ts`, `printing/repeat.ts` | `run-loops.ts`, `loop-ends.ts` | `features/printing/PassBars.tsx`, `features/queues/bars/loops.ts` |

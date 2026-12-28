@@ -43,6 +43,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'ai.connect',
       'blocks.manage',
       'catalog.manage',
+      'catalog.merge',
       'catalog.view',
       'clearing.hold',
       'commands.give',
