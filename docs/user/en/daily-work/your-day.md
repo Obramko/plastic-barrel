@@ -27,8 +27,8 @@ From top to bottom the page shows:
    [Let the farm start prints](scheduler.md).
 2. **Next visit**: when to go and what to do there. The next section explains it.
 3. **Needs you**: every printer that waits for a person now, in groups, such as **Check**, **Clear the
-   plate** and **Confirm start**. **Link filaments** warns of a [new filament
-   profile](confirm-starts.md#a-new-filament-profile) before its plates wait.
+   plate** and **Confirm start**. **Link filaments** names a [new filament
+   profile](confirm-starts.md#a-new-filament-profile) and the plates that wait for it while the printers go on.
 4. **Places**: all printers, in the racks and tables they stand in. While the scheduler runs, the tile of
    a printer in **Auto** says what it takes next, such as **Next: Wand handles x4 · Day**. On a phone the
    places start closed; tap one to open it. The button beside **Places** chooses how printers look on

@@ -15,6 +15,7 @@ import type {
   PlannedVisitTime,
 } from './model.ts';
 import { decide } from './player.ts';
+import { waitsForFilament } from './walk.ts';
 
 /**
  * How often the forecast looks again at a printer that got nothing, since time alone moves plates
@@ -493,6 +494,11 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
           ended = true;
           continue;
         }
+      }
+      // Nobody knows when a person says that the filament suits: the printer looks again meanwhile.
+      if (decision.kind === 'start' && !goesOn && waitsForFilament(decision)) {
+        idle = true;
+        continue;
       }
       if (decision.kind !== 'start') {
         idle = true;

@@ -17,6 +17,10 @@ beforeAll(async () => {
   t = await createTestApp();
   sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
   seeded = await seedCatalog(t.database.db, t.files);
+  // The forecast plans only plates that start without a person (rethink spec 6.5b).
+  for (const profile of await t.colours.listProfiles()) {
+    await t.colours.linkProfile(profile.id, ['7']);
+  }
   await t.accounts.createRole('starters', {
     labels: { en: 'Starters' },
     permissions: ['prints.start', 'printers.view'],

@@ -21422,8 +21422,8 @@ export interface paths {
                                         name: string | null;
                                         preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
-                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b). */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused" | "filament";
                                     /** @description For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec). */
                                     tried?: {
                                         /** Format: date-time */
@@ -50555,8 +50555,8 @@ export interface paths {
                                                 name: string | null;
                                                 preset: "manual" | "day" | "night" | "rest" | null;
                                             };
-                                            /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
-                                            why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                            /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b). */
+                                            why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused" | "filament";
                                             /** @description For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec). */
                                             tried?: {
                                                 /** Format: date-time */
@@ -50628,7 +50628,7 @@ export interface paths {
                                             endsAt: string | null;
                                             /** @description When a visit can take it off: its end plus the printer’s cooling. */
                                             readyAt: string | null;
-                                            /** @description Null when the printer may start it now. Otherwise why not, as the server would drop it: `row_done`, `row_closed`, `no_fit` (profile or tags), `colour` (the loaded spool), `print_blocked`, `conditions` (the queue’s), or a start check’s code such as `no_file`. */
+                                            /** @description Null when the printer may start it now. Otherwise why not, as the server would drop it: `row_done`, `row_closed`, `no_fit` (profile or tags), `colour` (the loaded spool), `print_blocked`, `conditions` (the queue’s), `filament` (a person has to say first whether the loaded filament suits it; named anyway, the start waits for one), or a start check’s code such as `no_file`. */
                                             refusal: string | null;
                                         }[];
                                     }[];
@@ -50880,8 +50880,8 @@ export interface paths {
                                                 name: string | null;
                                                 preset: "manual" | "day" | "night" | "rest" | null;
                                             };
-                                            /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
-                                            why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                            /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b). */
+                                            why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused" | "filament";
                                             /** @description For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec). */
                                             tried?: {
                                                 /** Format: date-time */
@@ -50953,7 +50953,7 @@ export interface paths {
                                             endsAt: string | null;
                                             /** @description When a visit can take it off: its end plus the printer’s cooling. */
                                             readyAt: string | null;
-                                            /** @description Null when the printer may start it now. Otherwise why not, as the server would drop it: `row_done`, `row_closed`, `no_fit` (profile or tags), `colour` (the loaded spool), `print_blocked`, `conditions` (the queue’s), or a start check’s code such as `no_file`. */
+                                            /** @description Null when the printer may start it now. Otherwise why not, as the server would drop it: `row_done`, `row_closed`, `no_fit` (profile or tags), `colour` (the loaded spool), `print_blocked`, `conditions` (the queue’s), `filament` (a person has to say first whether the loaded filament suits it; named anyway, the start waits for one), or a start check’s code such as `no_file`. */
                                             refusal: string | null;
                                         }[];
                                     }[];
@@ -51134,8 +51134,8 @@ export interface paths {
                                         name: string | null;
                                         preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
-                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b). */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused" | "filament";
                                     /** @description For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec). */
                                     tried?: {
                                         /** Format: date-time */
@@ -57386,8 +57386,8 @@ export interface paths {
                                         name: string | null;
                                         preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
-                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b). */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused" | "filament";
                                     /** @description For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec). */
                                     tried?: {
                                         /** Format: date-time */
@@ -69266,8 +69266,8 @@ export interface paths {
                                         name: string | null;
                                         preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
-                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b). */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused" | "filament";
                                     /** @description For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec). */
                                     tried?: {
                                         /** Format: date-time */
@@ -69471,6 +69471,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scheduler/waiting-plates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The plates in the queues that no printer starts until a person settles their filament (rethink spec 6.5b), the most urgent first: links filaments to the profile, or loads one that is linked. The printers go on with the other plates meanwhile. A row that some printer in auto can print without a person is not here. None while auto starts are off. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plates: {
+                                /** @description A queue as a decision names it. */
+                                queue: {
+                                    /** @description An id; uuids on a running farm. */
+                                    id: string;
+                                    /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                    name: string | null;
+                                    preset: "manual" | "day" | "night" | "rest" | null;
+                                };
+                                rowId: string;
+                                /** @description The order the row prints for; null for a row of its own. */
+                                order: {
+                                    id: string;
+                                    name: string;
+                                    /** @description Its nearest date that is not covered yet; null without one. */
+                                    deadline: string | null;
+                                } | null;
+                                plate: {
+                                    id: string;
+                                    name: string;
+                                };
+                                /** @description The filament profiles that keep the plate waiting. */
+                                profiles: {
+                                    id: string;
+                                    name: string;
+                                    why: "filament_unmapped" | "filament_not_linked";
+                                    /** @description For `filament_not_linked`: the filaments on the printers, each once; null for one the farm does not know. */
+                                    loaded: (string | null)[];
+                                }[];
+                                /** @description The printers in auto it could print on. */
+                                printers: {
+                                    id: string;
+                                    name: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scheduler/decision-log": {
         parameters: {
             query?: never;
@@ -69536,8 +69608,8 @@ export interface paths {
                                             name: string | null;
                                             preset: "manual" | "day" | "night" | "rest" | null;
                                         };
-                                        /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
-                                        why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                        /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b). */
+                                        why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused" | "filament";
                                         /** @description For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec). */
                                         tried?: {
                                             /** Format: date-time */
@@ -69805,8 +69877,8 @@ export interface paths {
                                         name: string | null;
                                         preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
-                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b). */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused" | "filament";
                                     /** @description For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec). */
                                     tried?: {
                                         /** Format: date-time */
@@ -70150,8 +70222,8 @@ export interface paths {
                                         name: string | null;
                                         preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
-                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b). */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused" | "filament";
                                     /** @description For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec). */
                                     tried?: {
                                         /** Format: date-time */

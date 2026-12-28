@@ -7,6 +7,10 @@ Changed later the same day, after two questions to the owner: the chat bot and t
 by hand link the same filaments as the confirmation in the app. Before, both linked the loaded filament
 alone.
 
+Changed on 2026-12-28 by the owner: a plate with such a profile no longer stops its printer, which goes on
+with the rest of the queue (rethink spec {6.5b}). The proposal stays a hint for people: the farm links and
+starts nothing by it.
+
 ## Why
 
 A sliced file names its filament profile, and the farm adds a profile it has not seen. The new one is

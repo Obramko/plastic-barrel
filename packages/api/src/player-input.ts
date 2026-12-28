@@ -65,6 +65,7 @@ import {
   misfitTools,
   type PlateFilament,
   rememberedMisfits,
+  rememberedPerPlate,
 } from './head-fit.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import type { PrinterDensities } from './printer-densities.ts';
@@ -539,7 +540,9 @@ export class PlayerInputs {
         return {
           ...printer,
           clearedAt: cleared.get(printer.id) ?? null,
-          ...(pass === undefined ? {} : { loop: { versionId: pass.versionId, freeAt } }),
+          ...(pass === undefined
+            ? {}
+            : { loop: { versionId: pass.versionId, freeAt, refilled: pass.refilled } }),
         };
       });
     // Of the printers the visit under way sees to, those that choose a plate after it (spec 7.3a).
@@ -841,7 +844,9 @@ export class PlayerInputs {
       queueIds,
       takes: (row, plateId) => misfits(row, plateId).length === 0,
       meetsRules: (row, plateId) => meetsRules(printer, useOf(plateId), row, fit),
-      confirms: (row, plateId) => confirmsFilament(printer, useOf(plateId), row, fit),
+      confirms: rememberedPerPlate((row, plateId) =>
+        confirmsFilament(printer, useOf(plateId), row, fit),
+      ),
       filament: JSON.stringify((heads.length === 0 ? [printer] : heads).map(filamentKey)),
       runouts: (plateId, printAt, endsAt) =>
         headRunouts(printer, useOf(plateId), context.fullSpoolG, printAt, endsAt, densityOf),

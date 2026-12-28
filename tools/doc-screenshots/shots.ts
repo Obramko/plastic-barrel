@@ -138,10 +138,13 @@ async function operatorWeek(farm: DocsFarm): Promise<void> {
  * The operator's week and rows in the location's queues: wand handles and feather clips in Day, laser
  * mice in Night. Ginger has a black PLA spool, so the player has a plate for it. With `player`, the
  * auto starts switch is on and waits until Ginger takes its plate. The plates' filament profile is
- * new, so a start waits for a person.
+ * new, so a start waits for a person; with `linked` it is not, and the forecast plans the plates.
  */
-async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Promise<void> {
-  await newProfile(farm);
+async function catQueues(
+  farm: DocsFarm,
+  options: { player?: boolean; linked?: boolean } = {},
+): Promise<void> {
+  if (options.linked !== true) await newProfile(farm);
   await operatorWeek(farm);
   farm.sims.Ginger.setActiveSpool(11);
   await until('Ginger to have spool 11', () => {
@@ -196,6 +199,58 @@ async function newProfile(farm: DocsFarm): Promise<void> {
   }
 }
 
+/**
+ * The feather clips sliced again with a profile nobody linked, first in Day for an order due in four
+ * days: they wait while Ginger prints the wand handles behind them.
+ */
+async function clipsWaitForLinks(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const { clipA, clipB } = catalog.parts;
+  await catQueues(farm, { linked: true });
+  const clips = await t.plates.get(catalog.plates.clips);
+  const first = clips?.versions[0];
+  if (clips === null || first === undefined) throw new Error('The clips have no version');
+  const fresh = await t.colours.createProfile({
+    name: 'Cat PLA Basic 24 October',
+    printerProfileId: clips.printerProfileId,
+    material: 'PLA',
+  });
+  const files = await t.plateFiles.files(first.id);
+  const version = await t.plates.addVersion(clips.id, {
+    yields: first.yields,
+    slots: first.slots.map((slot) => ({ ...slot, filamentProfileId: fresh.id })),
+    durationS: first.durationS,
+    bedTempC: first.bedTempC,
+  });
+  await t.database.db.transaction().execute(async (trx) => {
+    if (files.marked !== null) await t.plateFiles.attach(trx, version.id, 'marked', files.marked);
+    if (files.thumbnail !== null) {
+      await t.plateFiles.attach(trx, version.id, 'thumbnail', files.thumbnail);
+    }
+  });
+  const order = (await farm.send('admin', 'POST', '/api/orders', {
+    name: 'Cat wands for the shelter',
+    deadline: '2026-10-30T23:59:00.000Z',
+    target: { kind: 'product', productId: catalog.products.wand, kits: 12 },
+    parts: [],
+  })) as { id: string };
+  const queues = (await farm.send(
+    'admin',
+    'GET',
+    `/api/locations/${farm.locationId}/queues`,
+  )) as Array<{ id: string; preset: string | null }>;
+  const day = queues.find((queue) => queue.preset === 'day');
+  await farm.send('admin', 'POST', `/api/orders/${order.id}/queue`, {
+    queueId: day?.id,
+    group: { newAt: 1 },
+    rows: [{ plateIds: [clips.id], targets: { [clipA]: null, [clipB]: null } }],
+  });
+  await farm.send('admin', 'PUT', '/api/scheduler/mode', { mode: 'on' });
+  await until('Ginger to print', async () => {
+    return (await t.runs.open(farm.printerIds.Ginger)) !== null;
+  });
+}
+
 /** The profile the catalog's plates use, under the name of an earlier calibration, with its links. */
 async function earlierProfile(farm: DocsFarm): Promise<void> {
   const profiles = (await farm.send('admin', 'GET', '/api/filament-profiles')) as Array<{
@@ -221,7 +276,7 @@ async function earlierProfile(farm: DocsFarm): Promise<void> {
  * paused for a new spool, and Smudge was off the network for a day and a half.
  */
 async function catWeek(farm: DocsFarm): Promise<void> {
-  await catQueues(farm, { player: true });
+  await catQueues(farm, { player: true, linked: true });
   const { t, catalog, printerIds } = farm;
   const midnight = new Date(farm.now());
   midnight.setUTCHours(0, 0, 0, 0);
@@ -1334,9 +1389,11 @@ async function beltHandles(farm: DocsFarm): Promise<{ id: string; plateId: strin
     analysis: { objects: Array<{ name: string }> };
     proposal: { profileId: string };
   };
-  const [filament] = (await farm.send('admin', 'GET', '/api/filament-profiles')) as Array<{
+  const profiles = (await farm.send('admin', 'GET', '/api/filament-profiles')) as Array<{
     id: string;
+    name: string;
   }>;
+  const filament = profiles.find(({ name }) => name === PLATES_PROFILE);
   return (await farm.send('admin', 'POST', `/api/uploads/${uploadId}/confirm`, {
     profileId: upload.proposal.profileId,
     plate: { name: 'Belt handles', requiredTags: [] },
@@ -1397,7 +1454,7 @@ export async function beltHandlesOnGinger(
  */
 async function beltSchedule(farm: DocsFarm): Promise<void> {
   const { t, printerIds } = farm;
-  await catQueues(farm);
+  await catQueues(farm, { linked: true });
   const version = await beltHandles(farm);
   const day = (
     (await farm.send('admin', 'GET', `/api/locations/${farm.locationId}/queues`)) as Array<{
@@ -3021,7 +3078,7 @@ export const shots: readonly Shot[] = [
     route: '/orders',
     viewport: 'desktop',
     setUp: async (farm) => {
-      await catQueues(farm, { player: true });
+      await catQueues(farm, { player: true, linked: true });
       await wandsByDates(farm);
     },
     prepare: async (_farm, page) => {
@@ -3043,7 +3100,7 @@ export const shots: readonly Shot[] = [
     height: 1100,
     // Queue ends come from the forecast, which runs only while auto starts are on.
     setUp: async (farm) => {
-      await catQueues(farm, { player: true });
+      await catQueues(farm, { player: true, linked: true });
       await wandsOrderInQueues(farm);
     },
   },
@@ -3113,7 +3170,7 @@ export const shots: readonly Shot[] = [
     name: 'print-schedule',
     route: '/print-schedule',
     viewport: 'desktop',
-    setUp: (farm) => catQueues(farm, { player: true }),
+    setUp: (farm) => catQueues(farm, { player: true, linked: true }),
     prepare: async (_farm, page) => {
       await page.locator('label:has(input[type="radio"][value="day"])').click();
       await page.getByRole('button', { name: /^(Today|Сьогодні)$/ }).waitFor();
@@ -3158,7 +3215,7 @@ export const shots: readonly Shot[] = [
     route: '/',
     viewport: 'desktop',
     crop: '[role="dialog"]',
-    setUp: catQueues,
+    setUp: (farm) => catQueues(farm),
     prepare: async (_farm, page) => {
       await page.locator('label:has(input[type="radio"][value="on"])').click();
       await page
@@ -3172,6 +3229,18 @@ export const shots: readonly Shot[] = [
     route: '/',
     viewport: 'desktop',
     setUp: (farm) => catQueues(farm, { player: true }),
+  },
+  {
+    // A plate with a new filament profile waits while the printers print the rest (rethink 6.5b).
+    name: 'farm-link-filaments',
+    route: '/',
+    viewport: 'desktop',
+    setUp: clipsWaitForLinks,
+    prepare: async (_farm, page) => {
+      await page
+        .getByRole('link', { name: /(Link filaments to|філаменти до) Cat PLA Basic 24 October/ })
+        .waitFor();
+    },
   },
   {
     // A new filament profile: the dialog proposes the links of the closest earlier one.

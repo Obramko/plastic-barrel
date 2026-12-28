@@ -428,6 +428,20 @@ export class PlayerRuntime {
     });
   }
 
+  /**
+   * The snapshot with the plates whose filament a person confirmed for the start that waits: such a
+   * plate is chosen as any other (spec 6.5b), unless another filament is on the printer by now.
+   */
+  #withConfirmed(snapshot: PlayerSnapshot): PlayerSnapshot {
+    const printers = snapshot.input.printers.map((printer) => {
+      const wait = this.#waits.get(printer.id);
+      return wait === undefined || wait.confirmation === null || wait.filament !== printer.filament
+        ? printer
+        : { ...printer, confirmedPlateId: wait.plateId };
+    });
+    return { ...snapshot, input: { ...snapshot.input, printers } };
+  }
+
   /** The queues each printer's outside schedulers gave it nothing for within the last tick. */
   #declinedAt(at: Date): Map<string, Set<string>> {
     const fresh = new Map<string, Set<string>>();
@@ -457,7 +471,7 @@ export class PlayerRuntime {
       this.#told(this.#last);
       return;
     }
-    const snapshot = await this.#deps.inputs.snapshot();
+    const snapshot = this.#withConfirmed(await this.#deps.inputs.snapshot());
     const player = this.#deps.scheduler;
     // A cleared printer waits for the rest of its visit, so the printers of one visit choose
     // together (spec 7.3a); the others are decided now.
@@ -1042,7 +1056,7 @@ function rowTakes({ input, auto }: PlayerSnapshot, pass: EndingPass): boolean {
     const row = queue.rows.find((one) => one.id === pass.rowId);
     if (row === undefined || printer === undefined || plate === undefined) continue;
     const refusal = plateRefusal(queue, row, plate.id, printer, input);
-    return refusal === null || refusal === 'no_fit' || refusal === 'colour';
+    return refusal === null || ['no_fit', 'colour', 'filament'].includes(refusal);
   }
   // A row of a queue the printer does not walk: the tracker counts the passes until it has enough.
   return true;

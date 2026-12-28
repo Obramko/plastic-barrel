@@ -98,7 +98,7 @@ The answer tells you what happened to each decision:
 | `outcome` | Meaning |
 |---|---|
 | `started` | The farm started it. |
-| `waiting` | It waits for a person to confirm (a filament change at a pause, a filament profile without links or without one to the loaded filament, a block that asks for one). You are asked about the printer again; answer the same plate and the confirmed start goes ahead. |
+| `waiting` | It waits for a person to confirm (a filament change at a pause, a filament profile without links or without one to the loaded filament, a block that asks for one). You are asked about the printer again; answer the same plate and the confirmed start goes ahead. A plate whose filament needs a person is not among the candidates and has the refusal `filament`: the printer stands still while it waits, so name it only when there is nothing else. |
 | `walked_on` | You said nothing; the printer walks on. |
 | `dropped` | Refused, with `reason`: `off`, `not_waiting`, `wrong_queue`, `row_gone`, `row_mismatch`, `row_done`, `row_closed`, `no_fit`, `colour`, `print_blocked`, `conditions`, `paused` or a start check's code. `colour` also stands for a loaded spool of another material than the plate was sliced for; `other_material` says the same when the spool changed after your answer. |
 

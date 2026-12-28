@@ -70,6 +70,7 @@ export {
   shiftOn,
 } from './shift.ts';
 export { waitsTogether } from './together.ts';
+export { type WaitingPlate, waitingPlates } from './waiting-plates.ts';
 export {
   eligible,
   openPlates,

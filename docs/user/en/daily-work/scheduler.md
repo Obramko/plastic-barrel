@@ -150,8 +150,11 @@ whenever the queues, the presence or a print block change.
 A few starts need someone at the printer first: after a print block that asks for a person, a plate with
 a filament change at a pause, and a plate whose filament profile has no filaments linked or is not
 linked to the loaded one. The player picks the plate and waits: the printer's **Next print** panel says **Waits for a start confirmation**,
-and the **Farm** page lists it under **Confirm start**. See
-[Confirm a start](confirm-starts.md).
+and the **Farm** page lists it under **Confirm start**.
+
+A plate with a question about its filament waits alone: the player passes it over while the printer has
+other plates, and picks it only when nothing else is left. See
+[Confirm a start](confirm-starts.md#what-the-printer-does-meanwhile).
 
 ## What a printer takes next
 

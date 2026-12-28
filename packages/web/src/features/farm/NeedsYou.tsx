@@ -557,7 +557,7 @@ export function NeedsYou({
 }: NeedsYouProps) {
   const { t } = useLingui();
   const awaiting = useAwaitingStarts(printers);
-  const missingLinks = useMissingLinks(printers, awaiting);
+  const missingLinks = useMissingLinks(awaiting);
   const { clear, pending } = useClearChecks();
   const [problem, setProblem] = useState<string | null>(null);
   const looks = useGroupLook();
@@ -592,7 +592,7 @@ export function NeedsYou({
       ))}
     </Group>
   );
-  // Nothing on this list stands still for these yet, so they come last.
+  // The printers print on while these plates wait, so they come last.
   const linksGroup = missingLinks.length > 0 && (
     <Group
       look={{

@@ -196,6 +196,28 @@ describe('playing the player forward (rethink spec 11.2, 14.1a)', () => {
     expect(result.rowEnds.has(done.id)).toBe(false);
   });
 
+  it('does not plan a plate whose filament needs a person, and says the printer waits for one (6.5b)', () => {
+    const asks = (name: string) =>
+      printer(name, {
+        queueIds: ['Day'],
+        confirms: (_row, plateId) => (plateId === 'Two hours' ? ['filament_unmapped'] : []),
+      });
+    const unknown = row('Day', ['Two hours'], 10);
+    const clips = row('Day', ['Feather clips'], 24, { group: 2 });
+    const day = queue('Day', [unknown, clips]);
+    const result = playForward(forecast(at('08:00'), [asks('Whiskers')], [day], at('18:00')));
+    expect(new Set(result.starts.map((start) => start.rowId))).toEqual(new Set([clips.id]));
+    expect(result.rowEnds.get(unknown.id)).toBeNull();
+    const alone = playForward(
+      forecast(at('08:00'), [asks('Whiskers')], [queue('Day', [unknown])], at('18:00')),
+    );
+    expect(alone.starts).toEqual([]);
+    expect(alone.next.get('whiskers')).toMatchObject({
+      kind: 'start',
+      awaitsConfirmation: ['filament_unmapped'],
+    });
+  });
+
   it('its first start is what decide says for a ready printer now', () => {
     const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
     const whiskers = printer('Whiskers', { queueIds: ['Day'] });

@@ -98,7 +98,10 @@ interface Place {
  * first round are asked together, so the scheduler shares the rows between them (7.3a). A start
  * counts against its row before the next printer walks (7.4). A printer its scheduler gave nothing
  * walks on past the queues it was handed, alone, by name. A scheduler that answers later leaves its
- * printers pending. `declined` names, per printer, the queues an outside scheduler already gave it
+ * printers pending. A plate whose filament needs a person is passed over while its printer has
+ * anything else to start, and the printers left with nothing walk again for such plates after all the
+ * others have chosen (spec 6.5b), so a plate that waits takes nothing from one that can print.
+ * `declined` names, per printer, the queues an outside scheduler already gave it
  * nothing for in an earlier run.
  */
 export function farmDecide(
@@ -116,15 +119,22 @@ export function farmDecide(
   }
   const schedulerOf = (queueId: string) => input.queues.get(queueId)?.schedulerId ?? 'player';
 
-  const finish = (
-    printer: DecidePrinter,
-    passedOver: PassedQueue[],
-    why = nothingWhy(passedOver),
-  ) => {
+  /** The printers with nothing to start but plates whose filament needs a person. */
+  const asking: Array<{ printer: DecidePrinter; passedOver: PassedQueue[] }> = [];
+  /** Whether the printer walks again for the plates whose filament needs a person. */
+  const asks = (printer: DecidePrinter, passedOver: PassedQueue[]): boolean => {
+    if (printer.asksFilament === true) return false;
+    if (!passedOver.some((passed) => passed.why === 'filament')) return false;
+    asking.push({ printer, passedOver });
+    return true;
+  };
+
+  const finish = (printer: DecidePrinter, passedOver: PassedQueue[]) => {
+    if (asks(printer, passedOver)) return;
     const nothing: NothingDecision = {
       kind: 'nothing',
       printerId: printer.id,
-      why,
+      why: nothingWhy(passedOver),
       passedOver,
       sentence: '',
     };
@@ -165,7 +175,7 @@ export function farmDecide(
           queueIds: handed,
           walked,
           // Alike printers share candidates (7.6a) only when the farm walked them alike too.
-          kind: JSON.stringify([printer.kind, walked, handed]),
+          kind: JSON.stringify([printer.kind, walked, handed, printer.asksFilament === true]),
         },
       ]);
     }
@@ -191,7 +201,7 @@ export function farmDecide(
       }
       for (const printer of handed) {
         const decision = answer.decisions.find((one) => one.printerId === printer.id);
-        const original = printers.find((one) => one.id === printer.id) ?? printer;
+        const original = group.find((one) => one.id === printer.id) ?? printer;
         if (decision?.kind === 'start') {
           take(left, decision, now);
           decisions.set(printer.id, decision);
@@ -207,9 +217,9 @@ export function farmDecide(
                 ...printer.queueIds.map((queueId) => ({ queueId, why: 'declined' as const })),
               ];
         if (place.queueIds.length === 0) {
-          if (decision !== undefined && schedulerId === 'player')
-            decisions.set(printer.id, decision);
-          else finish(original, own);
+          if (decision !== undefined && schedulerId === 'player') {
+            if (!asks(original, own)) decisions.set(printer.id, decision);
+          } else finish(original, own);
           continue;
         }
         places.set(printer.id, { queueIds: place.queueIds, passedOver: own });
@@ -221,11 +231,23 @@ export function farmDecide(
 
   // Printers ready together decide together once; a printer that walks on after that decides
   // alone, one after another by name, each with what the others took (7.3a, 7.4).
-  let again = round(printers);
-  while (again.length > 0) {
-    const [first, ...rest] = again;
-    if (first === undefined) break;
-    again = [...round([first]), ...rest];
+  const walkOn = (group: DecidePrinter[]) => {
+    let again = group;
+    while (again.length > 0) {
+      const [first, ...rest] = again;
+      if (first === undefined) break;
+      again = [...round([first]), ...rest];
+    }
+  };
+  walkOn(round(printers));
+  const byName = printers.flatMap(({ id }) => asking.filter((one) => one.printer.id === id));
+  for (const { printer, passedOver } of byName) {
+    const withAsking = passedOver.filter((passed) => passed.why === 'filament');
+    places.set(printer.id, {
+      queueIds: withAsking.map((passed) => passed.queueId),
+      passedOver: passedOver.filter((passed) => passed.why !== 'filament'),
+    });
+    walkOn([{ ...printer, asksFilament: true }]);
   }
   return {
     decisions: printers.flatMap((printer) => {

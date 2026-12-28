@@ -225,7 +225,9 @@ export function readOnce(deps: ConfirmDetailsDeps): ConfirmDetailsDeps {
  * proposes for it, or to others than the filament loaded, each with that filament.
  */
 export function confirmDetails(deps: ConfirmDetailsDeps) {
-  return async function details(decision: StartDecision): Promise<ConfirmDetails> {
+  return async function details(
+    decision: Pick<StartDecision, 'printerId' | 'versionId' | 'awaitsConfirmation'>,
+  ): Promise<ConfirmDetails> {
     const version = await deps.plates.version(decision.versionId);
     const view = deps.farm.view(decision.printerId);
     const slots = version?.slots ?? [];

@@ -167,7 +167,7 @@ Black and Tabby Orange.
 | On the printer | What the player does |
 |---|---|
 | Tabby Black, linked to the profile | starts the plate |
-| Tabby White, PETG but not linked | takes the plate and waits for a person ({10.4}), who can link Tabby White and start |
+| Tabby White, PETG but not linked | passes the plate over while it has others, and waits for a person with it once it has none ({6.5b}) |
 | Grey PLA | does not take the plate and goes on to the next that fits |
 
 **[owner: another material is passed over; the same material without a link waits for a person, also at
@@ -187,12 +187,42 @@ night]** The details are **[my call]**:
 - The slots compared are those the printer feeds by itself. A slot changed at a pause already waits for a
   person.
 - When nothing else fits, the printer says "Nothing in Whiskers's queues fits its grey PLA", as for a colour.
-- A waiting printer holds its plate, as for the other reasons of {10.4}, and does not look for a later one.
 - A print a person starts by hand still counts for its row by the colour rule alone.
 - The server's check of a start ({11.3}) asks the same again, for every scheduler: a filament of another
   material put on after the decision drops the start with `other_material`.
 
 A printer without tracking follows its list: untracked filament design 8.3.
+
+{6.5b} A plate whose filament needs a person waits alone. **[owner, 28 December: it must not stop the whole
+queue, only the plate with the unknown filament]** Until then the printer took such a plate and stood with
+it, for both reasons of {6.5a}. Example: Whiskers has printed "Feather clips x24" all week. Someone slices
+"Wand handles x4" with a filament profile the farm has not seen and puts it first in the queue. Whiskers goes
+on with the feather clips, and "Needs you" says that the wand handles wait and for which profile.
+
+| In Whiskers's queues | What Whiskers does |
+|---|---|
+| the wand handles, then the feather clips | prints the feather clips; the wand handles wait |
+| the wand handles alone | takes them, waits for a person ({10.4}) and says why |
+| the wand handles, and someone links the filament | prints them in their place in the queue once it is free |
+
+The names of profiles decide nothing here: the farm starts and links nothing because two names are alike.
+The details are **[my call]**:
+
+- The rule is the same for a profile without links and for one not linked to the loaded filament. A filament
+  change at a pause and a print block keep the printer waiting as before.
+- The farm walks every printer past such plates first, then sends the printers left with nothing back for
+  them. A plate that waits takes no parts of a row from a printer that can print them by itself.
+- A printer that waits with such a plate takes another as soon as one appears that needs nobody.
+- A person's confirmation lets that plate start on that printer, once, with the filament they saw. A file
+  that repeats its plate (repeated G-code design 5.4) asks no more until its filament is changed.
+- The forecast ({14.1a}) does not plan a start that waits for such an answer, since nobody knows when it
+  comes. A row that only such a plate can fill gets no end, and an order with a date shows as late once the
+  forecast reaches the date.
+- `GET /api/scheduler/waiting-plates` lists the plates that no printer in auto can start without a person,
+  whatever the printers do now, with the order and its nearest open date. "Needs you" shows them by profile.
+  A row that some printer or some other variant fills without a person is left out. Chats get no message.
+- An outside scheduler gets such a plate with the refusal `filament` and not among its candidates. When it
+  names the plate anyway, the start waits for a person.
 
 {6.6} Two more conditions look at the whole print, its start and its end alike: the days of the week
 it may print on, every day from start to end ticked in the location's zone, and a window, a start
@@ -429,7 +459,8 @@ they choose. The old "next plate" pick of a person goes. **[owner]**
 {10.4} Starts that wait for a person stay as the confirm-start page describes them: after a print block
 that asks for a person, a filament change at a pause, and a spool to confirm. "Change the spool first"
 goes, since the player never plans a swap. **[my call]** A spool to confirm is one of two cases: the plate's
-filament profile is linked to no filament, or it is linked to others than the loaded one ({6.5a}). In the
+filament profile is linked to no filament, or it is linked to others than the loaded one ({6.5a}). Such a
+plate holds the printer only when there is nothing else to start ({6.5b}). In the
 second the confirmation offers to link the loaded filament and start, or to start this time only. Another
 spool put on while the start waits begins a new wait, so nobody's confirmation counts for a spool they did
 not see; a spool that is linked starts the plate at once. A decision that waits carries `waitId`, which

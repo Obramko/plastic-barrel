@@ -41,7 +41,9 @@ const CandidateSchema = Type.Object(
       description:
         'Null when the printer may start it now. Otherwise why not, as the server would drop it: ' +
         '`row_done`, `row_closed`, `no_fit` (profile or tags), `colour` (the loaded spool), ' +
-        '`print_blocked`, `conditions` (the queue’s), or a start check’s code such as `no_file`.',
+        '`print_blocked`, `conditions` (the queue’s), `filament` (a person has to say first whether ' +
+        'the loaded filament suits it; named anyway, the start waits for one), or a start check’s ' +
+        'code such as `no_file`.',
     }),
   },
   { description: 'A plate of a row the printer was handed, started now.' },

@@ -11,6 +11,8 @@ beforeAll(async () => {
   await farm.t.createUser('tabby', 'purr-purr-purr', ['admin']);
   admin = await farm.t.login('tabby', 'purr-purr-purr');
   plate = await farm.plateOf('Wand handles x4');
+  // The forecast plans only plates that start without a person (rethink spec 6.5b).
+  await farm.t.colours.linkProfile(farm.pla, ['7']);
 });
 
 afterAll(async () => {
@@ -65,13 +67,6 @@ describe('the forecast of an order with several dates', () => {
     );
     await farm.t.farm.setMode(whiskers.id, 'auto');
     expect((await send('PUT', '/api/scheduler/mode', { mode: 'on' })).statusCode).toBe(200);
-    // The plate's filament profile is linked to no filament, so the start waits for a person.
-    await until(
-      'the start to wait',
-      async () =>
-        (await send('GET', '/api/scheduler/decisions')).json().decisions[0]?.outcome === 'waiting',
-    );
-    await send('POST', `/api/printers/${whiskers.id}/start-confirmation`, {});
     await until('the first plate to print', async () => {
       const order = (await send('GET', `/api/orders/${orderId}`)).json();
       return order.needs[0].printing === 4;
@@ -121,15 +116,6 @@ describe('the forecast of an order with several dates', () => {
     };
     const late = { at: null, noEnd: 'caps', late: true };
     await farm.t.farm.setMode(mittens.id, 'auto');
-    await until('the start on Mittens to wait', async () =>
-      (await send('GET', '/api/scheduler/decisions'))
-        .json()
-        .decisions.some(
-          (one: { printerId: string; outcome: string }) =>
-            one.printerId === mittens.id && one.outcome === 'waiting',
-        ),
-    );
-    await send('POST', `/api/printers/${mittens.id}/start-confirmation`, {});
     await until('the only plate to print', async () => {
       const order = (await send('GET', `/api/orders/${orderId}`)).json();
       return order.needs[0].printing === 4;

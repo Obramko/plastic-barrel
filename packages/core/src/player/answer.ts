@@ -16,15 +16,17 @@ export type AnswerRefusal = PlateRefusal | 'wrong_queue' | 'row_gone' | 'row_mis
  * An outside scheduler's answer for a printer it was handed, as a decision of the farm (spec
  * 11.6f): the server fills in the row's queue and order, the version, when the print begins and
  * ends and is ready, and why it waits for a person. A start must name a row of a queue the printer
- * was handed (`printer.queueIds`) and a plate the printer may start now under the hard fits and the
+ * was handed (`handed.queueIds`) and a plate the printer may start now under the hard fits and the
  * queue's conditions (11.6g); otherwise the answer is refused with the reason.
  */
 export function answerOf(
   input: DecideInput,
-  printer: DecidePrinter,
+  handed: DecidePrinter,
   answer: OutsideAnswer,
   left: RowLeft = new Map(),
 ): { ok: true; decision: Decision } | { ok: false; reason: AnswerRefusal } {
+  // The scheduler may insist on a plate whose filament needs a person: that start then waits (6.5b).
+  const printer: DecidePrinter = { ...handed, asksFilament: true };
   if (answer.kind === 'nothing') {
     return {
       ok: true,

@@ -1,4 +1,6 @@
+import { Readable } from 'node:stream';
 import type { SchedulerPlate } from '@plastic-barrel/core';
+import { GCODE_KIND } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
@@ -10,7 +12,25 @@ beforeAll(async () => {
   farm = await printFarm();
   await farm.t.createUser('tabby', 'purr-purr-purr', ['admin']);
   admin = await farm.t.login('tabby', 'purr-purr-purr');
-  plate = await farm.plateOf('Wand handles x4');
+  const wand = await farm.plateOf('Wand handles x4');
+  // It changes filament at a pause, so its start waits for a person and the forecast stays of plans.
+  await farm.t.colours.linkProfile(farm.pla, ['1']);
+  const roleId = (await farm.t.parts.get(farm.handle))?.roles[0]?.id ?? '';
+  const version = await farm.t.plates.addVersion(wand.id, {
+    yields: { [farm.handle]: 4 },
+    slots: [
+      { slot: 0, filamentProfileId: farm.pla, grams: 40 },
+      { slot: 1, filamentProfileId: farm.pla, grams: 1.3, feed: 'pause' },
+    ],
+    roles: [{ partId: farm.handle, roleId, slot: 0 }],
+    bedTempC: 60,
+    durationS: 3600,
+  });
+  const file = await farm.t.files.put(Readable.from([Buffer.from('G1 wand\n')]), GCODE_KIND);
+  await farm.t.database.db.transaction().execute(async (trx) => {
+    await farm.t.plateFiles.attach(trx, version.id, 'marked', file.sha256);
+  });
+  plate = { ...wand, versionId: version.id };
 });
 
 afterAll(async () => {

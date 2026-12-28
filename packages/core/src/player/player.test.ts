@@ -171,6 +171,7 @@ describe('the player decides for every ready printer (rethink spec 7)', () => {
     const asked: string[] = [];
     const luna = printer('Luna', {
       queueIds: ['Day'],
+      asksFilament: true,
       confirms: (_row, plateId) => {
         asked.push(plateId);
         return ['filament_not_linked'];

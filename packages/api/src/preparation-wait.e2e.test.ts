@@ -107,11 +107,8 @@ async function pass(minutes: number, cats: Cat[]): Promise<void> {
   }
 }
 
-/** The start waits for a person, because the plate's filament is linked to none; they confirm it. */
+/** The scheduler starts one of its plates, and it prints. */
 async function takesItsPlate(added: Cat): Promise<void> {
-  await until('its plate chosen', async () => (await decisionFor(added))?.outcome === 'waiting');
-  const confirmed = await send('POST', `/api/printers/${added.id}/start-confirmation`, {});
-  expect(confirmed.statusCode).toBe(200);
   await until('the print', async () => {
     added.sim.heatUp();
     return (await farm.t.runs.open(added.id))?.state === 'printing';
@@ -124,6 +121,8 @@ beforeAll(async () => {
   admin = await farm.t.login('tabby', 'purr-purr-purr');
   plate = await farm.plateOf('Wand handles x4');
   clips = await farm.plateOf('Feather clips x4');
+  // Printers wait for each other only with plates that need no person (rethink spec 6.5b).
+  await farm.t.colours.linkProfile(farm.pla, ['7']);
   // Someone is on site all day, so a finished plate belongs to the visit under way.
   const { id: locationId } = await farm.t.locations.default();
   const weekly = [1, 2].map((day) => ({ day, from: '00:00', to: '23:59' }));
@@ -210,7 +209,7 @@ describe('a printer that prepared a print at its screen and waits longer than Kl
     expect((await decisionFor(tiger))?.nothing?.why).toBe('together');
 
     await clearedAtScreen(luna);
-    await until('its plate chosen', async () => (await decisionFor(tiger))?.outcome === 'waiting');
+    await until('its plate chosen', async () => (await decisionFor(tiger))?.kind === 'start');
     for (const one of [tiger, luna]) await farm.t.farm.setMode(one.id, 'manual');
   });
 

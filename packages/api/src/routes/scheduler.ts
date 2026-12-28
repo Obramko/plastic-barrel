@@ -16,10 +16,16 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
 import type { PlayerRuntime } from '../player-runtime.ts';
-import { DecisionSchema, decisionOut, storedDecisionOut } from '../scheduler-decisions.ts';
+import {
+  DecisionSchema,
+  decisionOut,
+  QueueRefSchema,
+  storedDecisionOut,
+} from '../scheduler-decisions.ts';
 import type { NextDecision } from '../scheduler-next.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 import { headStarts } from '../start-checks.ts';
+import type { NamedWaitingPlate } from '../waiting-plates.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 import { ProfileLinks } from './colours.ts';
 
@@ -101,6 +107,40 @@ const NextSchema = Type.Object({
   }),
 });
 
+const WaitingPlateSchema = Type.Object({
+  queue: QueueRefSchema,
+  rowId: Type.String(),
+  order: Type.Union(
+    [
+      Type.Object({
+        id: Type.String(),
+        name: Type.String(),
+        deadline: Type.Union([DateTime, Type.Null()], {
+          description: 'Its nearest date that is not covered yet; null without one.',
+        }),
+      }),
+      Type.Null(),
+    ],
+    { description: 'The order the row prints for; null for a row of its own.' },
+  ),
+  plate: Type.Object({ id: Type.String(), name: Type.String() }),
+  profiles: Type.Array(
+    Type.Object({
+      id: Type.String(),
+      name: Type.String(),
+      why: Type.Union([Type.Literal('filament_unmapped'), Type.Literal('filament_not_linked')]),
+      loaded: Type.Array(Type.Union([Type.String(), Type.Null()]), {
+        description:
+          'For `filament_not_linked`: the filaments on the printers, each once; null for one the farm does not know.',
+      }),
+    }),
+    { description: 'The filament profiles that keep the plate waiting.' },
+  ),
+  printers: Type.Array(Type.Object({ id: Type.String(), name: Type.String() }), {
+    description: 'The printers in auto it could print on.',
+  }),
+});
+
 const LogEntrySchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   at: Type.String({ format: 'date-time' }),
@@ -146,6 +186,8 @@ export interface SchedulerRouteDeps {
   player: () => Pick<PlayerRuntime, 'last' | 'confirm' | 'changedSince' | 'waiting' | 'run'>;
   /** What each of these printers takes next (spec 14.4). */
   next(printerIds: readonly string[]): Promise<NextDecision[]>;
+  /** The plates that wait for a person to settle their filament (spec 6.5b). */
+  waitingPlates(): Promise<NamedWaitingPlate[]>;
 }
 
 /**
@@ -319,6 +361,33 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         decisions: answers.map(({ decision, clearedAt, input, details }) => ({
           ...decisionOut(decision, input, details),
           clearedAt,
+        })),
+      };
+    },
+  );
+
+  api.get(
+    '/api/scheduler/waiting-plates',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags,
+        description:
+          'The plates in the queues that no printer starts until a person settles their filament ' +
+          '(rethink spec 6.5b), the most urgent first: links filaments to the profile, or loads one ' +
+          'that is linked. The printers go on with the other plates meanwhile. A row that some ' +
+          'printer in auto can print without a person is not here. None while auto starts are off.',
+        response: { 200: Type.Object({ plates: Type.Array(WaitingPlateSchema) }) },
+      },
+    },
+    async () => {
+      if ((await deps.mode()) === 'off') return { plates: [] };
+      const plates = await deps.waitingPlates();
+      return {
+        plates: plates.map(({ queue, row, ...plate }) => ({
+          ...plate,
+          queue: { id: queue.id, name: queue.name, preset: queue.preset },
+          rowId: row.id,
         })),
       };
     },
