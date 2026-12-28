@@ -302,3 +302,48 @@ Files: `typescript/src/bitmap.ts`, `typescript/src/bed.ts`, and `allowed` and `e
 - [x] Tests: the bitmap, round beds, an excluded corner, parts in holes, separate feet, several beds, the exact check.
 - [x] The bitmap packer. `search` runs rows, bitmap, Sparrow; `spread` lays a set on several beds.
 - [x] All 33 shared cases hold.
+
+## F1: the page, computed in the browser
+
+One pull request in this repository. The farm changes nothing yet, so "What to do" and "Compute" of the mockups come
+with F2 and F3; the one button is **Download the project**.
+
+### Task 9: the library in `packages/nest`
+
+Files: `packages/nest/{src,test,rust}` copied from platenest pull requests 6 to 9, `LICENSE.md`, `README.md` that names
+the source commit; `src/grow.ts` is new.
+
+- [x] The library's tests run under vitest unchanged but for the test runner, 73 of them.
+- [x] `grow(outline: Outline, by: number): Outline` for a brim of a fixed width. Tests: a 10 mm square grown by 5
+  spans 20 mm; a hole narrower than the brim closes; `by` 0 gives the same outline.
+- [x] `pnpm nest:wasm [--check]` builds the module in the `rust` container of the pinned version.
+
+### Task 10: what the server adds
+
+- [x] `project: { plate: number | null, checked: boolean } | null` on every version of `GET /api/plates`. Tests: null
+  without one, the plate and `checked` with one.
+- [x] `'wasm-unsafe-eval'` in the app's `script-src`, not in the API's or the docs'.
+
+### Task 11: computing, in `packages/web/src/features/fill`
+
+- `plan.ts`: `baseName(plate)` (drops a count such as "x4" at its end), `bedName(base, count)`, `fileName(base,
+  profile)` without characters a file cannot have, `groupsOf(parts, how, counts)`, `versionsWithProject(plates,
+  profileId)` newest first, `bedFor(settings, profileBed)`: the smaller of the two rectangles with its offset.
+- `layouts.ts`: `layouts(module, items, bed, wanted, options, clock)`, a generator over `search` that yields
+  `{ sets, placements, largest }` for each wanted count as soon as it is known to fit, and every better largest.
+- `project.worker.ts` and `search.worker.ts`: thin; `workers.ts` starts them and is what the page's tests replace.
+
+- [x] Tests of `plan.ts` and `layouts.ts` first. A wanted count that no method finds alone is taken out of a larger
+  layout, so a count up to the largest always has a bed.
+- [x] A search ends at the largest wanted count when "As many as fit" is off.
+
+### Task 12: the page
+
+- [x] `/plates/$plateId/fill`, `FillPage.tsx`, and **Fill the bed** on the plate page, off with the reason without a
+  checked project with a matched plate.
+- [x] Tests with fake workers: one part, sets, each on its own, a printer without a project, too large, Enough and
+  Search more, a count left out, the download.
+- [x] Leaving asks while a search runs or a layout was not downloaded.
+- [x] Render at 1728, 1440, 390 and 375 in both languages and run the review of the style guide.
+- [x] A real run in Chromium on the built app, and OrcaSlicer slices what it downloads.
+- [x] `docs/user/{en,uk}/daily-work/fill-the-bed.md` with screenshots.

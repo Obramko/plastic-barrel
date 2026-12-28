@@ -64,7 +64,9 @@ The profile of the source comes first and is ticked. **Add a printer** lists the
 - **Search more** once the search has ended, since a longer one may find another copy.
 
 A profile without any project is listed but cannot be ticked: "No project for this profile yet. Send any plate for it
-from OrcaSlicer." A version with fewer filaments than the part uses is listed the same way.
+from OrcaSlicer." A version with fewer filaments than the part uses can be chosen and is then refused with that reason:
+the list does not know a project's filaments before it is read. Versions of archived plates are left out, except the
+source.
 
 A copy or mirror profile has its own narrower bed. Counts are parts on that bed, and a line says that two heads print,
 so one print gives twice as many.
@@ -148,8 +150,8 @@ from its own origin; it does not allow `eval` or scripts from elsewhere.
 ### 4.4 Licence
 
 The bitmap packer, the bed rules and the project writer follow platenest (AGPL-3.0-or-later, Valeriy V. Pushkar).
-Files that port its code keep its licence and author and say what was changed. A `NOTICE` lists Sparrow and jagua-rs
-with their licences.
+Files that port its code keep its licence and author and say what was changed. `packages/nest/rust/LICENSES.txt` lists
+Sparrow, jagua-rs and the other crates in the module with their licences.
 
 ## 5. The project it writes
 
