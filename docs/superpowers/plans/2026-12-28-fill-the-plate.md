@@ -33,7 +33,7 @@ stages on the same day, so this plan sets the order instead of section 12.
 | L2 | platenest | the Rust module as WebAssembly, run on the cases | L1 |
 | L3 | platenest | TypeScript: outlines, rows, the exact check, running the module | L2 |
 | L4 | platenest | TypeScript: reading and writing project 3MFs | L3 |
-| L5 | platenest | TypeScript: round beds, excluded areas, parts inside holes | L4 |
+| L5 | platenest | TypeScript: a bitmap packer for round beds, excluded areas and holes | L4 |
 | L6 | platenest | Python uses the same module in place of spyrrow | L2 |
 | F1 | plastic-barrel | the page, computed in the browser, projects to download | L3, L4 |
 | F2 | plastic-barrel | plates on the farm and finding a sent bed | F1 |
@@ -44,12 +44,12 @@ being read. The boxes hold names, never the keys of the table; numbers go before
 
 ```mermaid
 flowchart TB
-  tests["shared tests"]
-  wasm["WebAssembly module"]
-  layout["TypeScript layout"]
-  project["TypeScript 3MF"]
-  zones["round beds and holes"]
-  python["Python on the module"]
+  tests["#35;5 shared tests"]
+  wasm["#35;6 WebAssembly module"]
+  layout["#35;7 TypeScript layout"]
+  project["#35;8 TypeScript 3MF"]
+  zones["#35;9 bitmap packer in TypeScript"]
+  python["#35;10 Python on the module"]
   tests --> wasm
   wasm --> layout
   layout --> project
@@ -64,12 +64,12 @@ whole picture:
 
 ```mermaid
 flowchart TB
-  tests["shared tests"]
-  wasm["WebAssembly module"]
-  layout["TypeScript layout"]
-  project["TypeScript 3MF"]
-  zones["round beds and holes"]
-  python["Python on the module"]
+  tests["platenest #35;5 shared tests"]
+  wasm["platenest #35;6 WebAssembly module"]
+  layout["platenest #35;7 TypeScript layout"]
+  project["platenest #35;8 TypeScript 3MF"]
+  zones["platenest #35;9 bitmap packer in TypeScript"]
+  python["platenest #35;10 Python on the module"]
   tests --> wasm
   wasm --> layout
   layout --> project
@@ -295,7 +295,7 @@ Files: `typescript/src/project.ts` (reading, writing, bed, obstacles, brim), `ty
 OrcaSlicer gives the settings of an object to its first copy only when the model does not name the program that wrote
 it. The writer copies that line from the source, and a test holds it.
 
-## L5: TypeScript round beds
+## L5: a bitmap packer in TypeScript
 
 Files: `typescript/src/bitmap.ts`, `typescript/src/bed.ts`, and `allowed` and `excluded` on `Bed`.
 
