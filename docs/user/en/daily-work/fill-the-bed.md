@@ -29,8 +29,9 @@ printer, filament and print settings come from.
    largest one.
 3. Set **Space between parts**. Parts keep half of it from the edge of the bed. A brim of a fixed width is
    added to it. When the slicer decides on the brim, the page says so: leave more space if the parts get one.
-4. For another kind of printer press **Add a printer**. A profile without a project is in the list too, but
-   you cannot choose it.
+4. Under **Printers** tick every printer profile you want beds for. The plate's own profile is ticked
+   already. You cannot tick a profile without a project; the reason is next to it. Profiles of one printer
+   model stand together under its name.
 5. Under **Settings from the file** choose the plate version the printer's settings come from. The newest one
    is chosen for you; for the plate's own profile it is the version you came from.
 6. Under **What to do** choose what you want:

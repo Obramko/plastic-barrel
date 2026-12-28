@@ -1,4 +1,4 @@
-import { Add, ArrowLeft, Download } from '@carbon/icons-react';
+import { ArrowLeft, Download } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { FillComputeAt } from '@plastic-barrel/core';
@@ -19,7 +19,6 @@ import {
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
 import { type Api, ApiError, errorMessage, type PrinterProfile, useApi } from '../../app/api.ts';
 import { modelsQuery, profilesQuery } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
@@ -50,6 +49,7 @@ import {
   partName,
   partSet,
   platesToFill,
+  profilesByModel,
   settingsVersions,
 } from './plan.ts';
 import { ServerState } from './ServerState.tsx';
@@ -67,8 +67,10 @@ export function FillPage({ plateId, partId }: { plateId: string; partId?: string
   const api = useApi();
   const plates = useQuery(platesQuery(api));
   const profiles = useQuery(profilesQuery(api));
+  // They order the printers, which must not move about once they are shown.
+  const models = useQuery(modelsQuery(api));
   const plate = plates.data?.find((candidate) => candidate.id === plateId);
-  if (plate !== undefined && profiles.data !== undefined) {
+  if (plate !== undefined && profiles.data !== undefined && !models.isPending) {
     return (
       <FillPlate
         plate={plate}
@@ -78,7 +80,9 @@ export function FillPage({ plateId, partId }: { plateId: string; partId?: string
       />
     );
   }
-  const loading = plates.data === undefined || (plate !== undefined && profiles.data === undefined);
+  const loading =
+    plates.data === undefined ||
+    (plate !== undefined && (profiles.data === undefined || models.isPending));
   return (
     <>
       <BackLink to="/plates">
@@ -347,19 +351,30 @@ function Fill({
     before?.wanted ?? { counts: FIRST_COUNTS, most: true },
   );
   const [spacing, setSpacing] = useState(before?.spacing ?? SPACING);
-  const [rows, setRows] = useState<Row[]>(() => {
+  /** The printers the person has ticked or changed; the others are as `rowOf` makes them. */
+  const [touched, setTouched] = useState<Row[]>(() => {
     const own = { profileId: plate.printerProfileId, versionId };
-    const chosen = (before?.printers ?? [own]).filter(({ profileId }) =>
-      profiles.some((profile) => profile.id === profileId),
-    );
     return [
-      ...(chosen.some(({ profileId }) => profileId === own.profileId)
-        ? []
-        : [{ ...own, isSelected: false }]),
-      ...chosen.map((printer) => ({ ...printer, isSelected: true })),
+      { ...own, isSelected: false },
+      ...(before?.printers ?? [own]).map((printer) => ({ ...printer, isSelected: true })),
     ];
   });
-
+  const versionsOf = new Map(
+    profiles.map(({ id }) => [id, settingsVersions(plates, id, versionId)] as const),
+  );
+  const byModel = profilesByModel(
+    profiles,
+    models.data ?? [],
+    plate.printerProfileId,
+    (id) => (versionsOf.get(id)?.length ?? 0) > 0,
+  );
+  const rowOf = ({ id }: PrinterProfile): Row =>
+    touched.findLast(({ profileId }) => profileId === id) ?? {
+      profileId: id,
+      isSelected: false,
+      versionId: versionsOf.get(id)?.[0]?.version.id ?? '',
+    };
+  const rows = byModel.flat().map(rowOf);
   const chosen = rows.filter((row) => row.isSelected);
   // The server opens the projects itself.
   const others = onServer
@@ -466,8 +481,11 @@ function Fill({
       ? writeOnServer(api, server, engine, projects)
       : engine.write(projects.map(({ request }) => request));
 
-  const updateRow = (profileId: string, change: Partial<Row>) =>
-    setRows((all) => all.map((row) => (row.profileId === profileId ? { ...row, ...change } : row)));
+  const updateRow = (row: Row, change: Partial<Row>) =>
+    setTouched((all) => [
+      ...all.filter(({ profileId }) => profileId !== row.profileId),
+      { ...row, ...change },
+    ]);
 
   const automatic = parts.some(
     ({ automaticBrim }, part) =>
@@ -532,67 +550,69 @@ function Fill({
         <Section
           title={t`Printers`}
           aside={
-            <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-              {computeAt === 'choose' && (
-                <SegmentedControl
-                  layout="stacked"
-                  label={t`Compute`}
-                  options={[
-                    { id: 'browser', label: t`In the browser` },
-                    { id: 'server', label: t`On the server` },
-                  ]}
-                  value={chosenPlace}
-                  onChange={(place) => {
-                    setChosenPlace(place);
-                    storeCompute(place);
-                  }}
-                />
-              )}
-              <AddPrinter
-                profiles={profiles.filter(
-                  (profile) => !rows.some((row) => row.profileId === profile.id),
-                )}
-                versionFor={(profileId) =>
-                  settingsVersions(plates, profileId, versionId)[0]?.version.id ?? null
-                }
-                onAdd={(profileId, id) =>
-                  setRows((all) => [...all, { profileId, isSelected: true, versionId: id }])
-                }
+            computeAt === 'choose' && (
+              <SegmentedControl
+                layout="stacked"
+                label={t`Compute`}
+                options={[
+                  { id: 'browser', label: t`In the browser` },
+                  { id: 'server', label: t`On the server` },
+                ]}
+                value={chosenPlace}
+                onChange={(place) => {
+                  setChosenPlace(place);
+                  storeCompute(place);
+                }}
               />
-            </div>
+            )
           }
         >
           {onServer && <ServerState server={server} mayChoose={computeAt === 'choose'} />}
-          <ul className="m-0 flex list-none flex-col p-0">
-            {rows.map((row) => {
-              const profile = profileOf(row.profileId);
-              if (profile === undefined) return null;
+          <ul className="m-0 flex list-none flex-col divide-y divide-rule p-0">
+            {byModel.map((group) => {
+              const [first] = group;
+              const model = models.data?.find(({ id }) => id === first?.modelId);
+              const printers = group.map((profile) => {
+                const row = rowOf(profile);
+                return (
+                  <PrinterRow
+                    key={profile.id}
+                    profile={profile}
+                    bed={bedOf(profile)}
+                    isSelected={row.isSelected}
+                    onSelect={(isSelected) => updateRow(row, { isSelected })}
+                    versions={versionsOf.get(profile.id) ?? []}
+                    versionId={row.versionId}
+                    onVersion={(id) => updateRow(row, { versionId: id })}
+                    settings={settingsState(row)}
+                    results={row.isSelected ? resultsOf(row) : []}
+                    parts={parts}
+                    wanted={wanted}
+                    widest={widest}
+                    onEnough={(key) => {
+                      const project = server.searches.get(key)?.project;
+                      if (!onServer) searches.enough(key);
+                      else if (project !== undefined) server.enough(project);
+                    }}
+                    onMore={(key) => {
+                      const project = server.searches.get(key)?.project;
+                      if (!onServer) searches.more(key);
+                      else if (project !== undefined) server.more(project);
+                    }}
+                  />
+                );
+              });
+              // The name of its only profile says which model it is.
+              if (group.length === 1) return printers;
               return (
-                <PrinterRow
-                  key={row.profileId}
-                  profile={profile}
-                  bed={bedOf(profile)}
-                  isSelected={row.isSelected}
-                  onSelect={(isSelected) => updateRow(row.profileId, { isSelected })}
-                  versions={settingsVersions(plates, row.profileId, versionId)}
-                  versionId={row.versionId}
-                  onVersion={(id) => updateRow(row.profileId, { versionId: id })}
-                  settings={settingsState(row)}
-                  results={row.isSelected ? resultsOf(row) : []}
-                  parts={parts}
-                  wanted={wanted}
-                  widest={widest}
-                  onEnough={(key) => {
-                    const project = server.searches.get(key)?.project;
-                    if (!onServer) searches.enough(key);
-                    else if (project !== undefined) server.enough(project);
-                  }}
-                  onMore={(key) => {
-                    const project = server.searches.get(key)?.project;
-                    if (!onServer) searches.more(key);
-                    else if (project !== undefined) server.more(project);
-                  }}
-                />
+                <li key={first?.modelId} className="flex flex-col gap-1 pt-3 pb-1 first:pt-0">
+                  {model !== undefined && (
+                    <h3 className="m-0 font-medium text-body text-muted">{model.name}</h3>
+                  )}
+                  <ul aria-label={model?.name} className="m-0 list-none p-0">
+                    {printers}
+                  </ul>
+                </li>
               );
             })}
           </ul>
@@ -732,63 +752,6 @@ function PartsSection({
         )}
       </p>
     </Section>
-  );
-}
-
-const MENU_ITEM = 'popup-item flex-col items-stretch justify-center py-1.5';
-
-/** The profiles that can still be added; one without a project says what to do about it. */
-function AddPrinter({
-  profiles,
-  versionFor,
-  onAdd,
-}: {
-  profiles: readonly PrinterProfile[];
-  versionFor: (profileId: string) => string | null;
-  onAdd: (profileId: string, versionId: string) => void;
-}) {
-  const { t } = useLingui();
-  if (profiles.length === 0) return null;
-  const without = profiles.filter((profile) => versionFor(profile.id) === null);
-  return (
-    <MenuTrigger>
-      <Button>
-        <Add size={16} aria-hidden="true" />
-        <Trans>Add a printer</Trans>
-      </Button>
-      <Popover
-        placement="bottom end"
-        className="popup w-80 max-w-[calc(100vw-2rem)] overflow-auto p-1"
-      >
-        <Menu
-          aria-label={t`Add a printer`}
-          className="outline-none"
-          disabledKeys={without.map((profile) => profile.id)}
-          onAction={(key) => {
-            const id = versionFor(String(key));
-            if (id !== null) onAdd(String(key), id);
-          }}
-        >
-          {profiles.map((profile) => (
-            <MenuItem
-              key={profile.id}
-              id={profile.id}
-              textValue={profile.name}
-              className={MENU_ITEM}
-            >
-              <Text slot="label">{profile.name}</Text>
-              {without.includes(profile) && (
-                <Text slot="description" className="text-meta text-muted">
-                  <Trans>
-                    No project for this profile yet. Send any plate for it from OrcaSlicer.
-                  </Trans>
-                </Text>
-              )}
-            </MenuItem>
-          ))}
-        </Menu>
-      </Popover>
-    </MenuTrigger>
   );
 }
 

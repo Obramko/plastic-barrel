@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import {
   askedOf,
+  askKey,
   type FillAnswer,
   type FillAsk,
   type FillJob,
@@ -64,10 +65,8 @@ export function useServerFill(
   const [refused, setRefused] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   /** What the server was asked for last; null when it is not to have a job. */
-  const [asked, setAsked] = useState(() =>
-    begun === null ? null : JSON.stringify(askedOf(begun)),
-  );
-  const text = JSON.stringify(ask);
+  const [asked, setAsked] = useState(() => (begun === null ? null : askKey(askedOf(begun))));
+  const text = askKey(ask);
   const latest = useRef(ask);
   latest.current = ask;
   const empty = ask.printers.length * ask.groups.length === 0;
@@ -134,8 +133,7 @@ export function useServerFill(
     job,
     searches,
     refused: on ? refused : null,
-    elsewhere:
-      job !== null && asked === text && refused === null && JSON.stringify(askedOf(job)) !== asked,
+    elsewhere: job !== null && asked === text && refused === null && askKey(askedOf(job)) !== asked,
     retry: () => {
       setRefused(null);
       setTries((count) => count + 1);

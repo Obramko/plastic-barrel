@@ -1,6 +1,6 @@
 import type { SourcePart } from '@plastic-barrel/fill';
 import { describe, expect, it } from 'vitest';
-import { askedOf, askOf, choicesOf, type FillJob } from './job.ts';
+import { askedOf, askKey, askOf, choicesOf, type FillJob } from './job.ts';
 import { groupsOf, type How } from './plan.ts';
 
 const PARTS = [
@@ -52,6 +52,13 @@ describe('the choices of a job', () => {
       spacing: 2,
       printers,
     });
-    expect(JSON.stringify(askedOf(job))).toBe(JSON.stringify(asked));
+    expect(askKey(askedOf(job))).toBe(askKey(asked));
+  });
+
+  it('a job compares equal to what was asked, whatever the order of its printers', () => {
+    const two = [...printers, { profileId: 'mittens', versionId: 'v2' }];
+    const ask = (order: typeof two) => askOf('v1', [], { wanted, spacing: 2, printers: order });
+    expect(askKey(ask(two))).toBe(askKey(ask([...two].reverse())));
+    expect(askKey(ask(two))).not.toBe(askKey(ask(printers)));
   });
 });

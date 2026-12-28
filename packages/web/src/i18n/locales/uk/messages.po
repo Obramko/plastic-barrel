@@ -3726,7 +3726,6 @@ msgid "Add a person to {name}"
 msgstr "Додати людину до рядка «{name}»"
 
 #: src/features/files/PrintersWithFiles.tsx
-#: src/features/fill/FillPage.tsx
 msgid "Add a printer"
 msgstr "Додати принтер"
 
@@ -14752,7 +14751,7 @@ msgstr "Виробів ще нема. Виріб — це те, що проси�
 msgid "No profile"
 msgstr "Без профілю"
 
-#: src/features/fill/FillPage.tsx
+#: src/features/fill/PrinterRow.tsx
 msgid "No project for this profile yet. Send any plate for it from OrcaSlicer."
 msgstr "Для цього профілю ще немає проєкту. Надішліть будь-яку плиту для нього з OrcaSlicer."
 

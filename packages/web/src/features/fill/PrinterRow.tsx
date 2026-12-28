@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { ProjectProblem, SearchView, SourcePart, Wanted } from '@plastic-barrel/fill';
+import { useId } from 'react';
 import type { BedView, PrinterProfile } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { useBedText } from '../../app/models.ts';
@@ -50,6 +51,9 @@ export function PrinterRow({
   const bedText = useBedText();
   const dates = useDates();
   const size = bed === undefined ? '' : bedText.size(bed);
+  // One that lost its project after it was ticked can still be left out.
+  const isOff = !isSelected && versions.length === 0;
+  const reasonId = useId();
   const single = results.length === 1 ? results[0] : undefined;
   const state = ({ key, group, view }: (typeof results)[number]) => (
     <SearchState
@@ -62,10 +66,18 @@ export function PrinterRow({
     />
   );
   return (
-    <li className="grid min-w-0 gap-x-10 gap-y-4 border-rule border-t py-4 first:border-t-0 first:pt-0 desk:grid-cols-[20rem_minmax(0,1fr)]">
+    <li
+      className={`grid min-w-0 gap-x-10 ${isSelected ? 'gap-y-4 py-4 first:pt-0' : 'py-1'} ${isSelected || isOff ? 'desk:grid-cols-[20rem_minmax(0,1fr)]' : ''}`}
+    >
       <div className="flex min-w-0 flex-col gap-3">
-        <Checkbox isSelected={isSelected} onChange={onSelect}>
-          <span className="flex min-w-0 flex-col">
+        <Checkbox
+          isSelected={isSelected}
+          onChange={onSelect}
+          isDisabled={isOff}
+          className="py-1"
+          {...(isOff ? { 'aria-describedby': reasonId } : {})}
+        >
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
             <span className="break-words font-medium text-label">{profile.name}</span>
             {size !== '' && (
               <span className="text-meta text-muted">
@@ -101,6 +113,11 @@ export function PrinterRow({
           </>
         )}
       </div>
+      {isOff && (
+        <p id={reasonId} className="m-0 pb-2 pl-7 text-meta text-muted desk:self-center desk:p-0">
+          <Trans>No project for this profile yet. Send any plate for it from OrcaSlicer.</Trans>
+        </p>
+      )}
       {isSelected && results.length > 0 && (
         <div className="flex min-w-0 flex-col gap-6">
           {results.map((result) => (

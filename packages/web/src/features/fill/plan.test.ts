@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Plate } from '../production/queries.ts';
-import { baseName, groupsOf, partName, partSet, platesToFill, settingsVersions } from './plan.ts';
+import {
+  baseName,
+  groupsOf,
+  partName,
+  partSet,
+  platesToFill,
+  profilesByModel,
+  settingsVersions,
+} from './plan.ts';
 
 describe('names', () => {
   it('a plate name loses the count at its end', () => {
@@ -128,6 +136,48 @@ describe('partSet', () => {
 
   it('is unknown when no object was confirmed as the part', () => {
     expect(partSet(parts, 'clip', { objects: [], yields: { handle: 1, clip: 3 } })).toBeNull();
+  });
+});
+
+describe('profilesByModel', () => {
+  const profile = (id: string, modelId: string) => ({ id, modelId, name: id });
+  const models = [
+    { id: 'tower', name: 'Cat Tower' },
+    { id: 'mittens', name: 'Mittens' },
+    { id: 'ginger', name: 'Ginger' },
+    { id: 'tom', name: 'Tom 10' },
+    { id: 'tim', name: 'Tom 9' },
+  ];
+  const profiles = [
+    profile('Tom 10', 'tom'),
+    profile('Tom 9', 'tim'),
+    profile('Mittens 0.4', 'mittens'),
+    profile('Ginger 0.4', 'ginger'),
+    profile('Cat Tower copy', 'tower'),
+    profile('Cat Tower 0.6', 'tower'),
+    profile('Cat Tower 0.4', 'tower'),
+  ];
+  const order = (first: string, ready: string[]) =>
+    profilesByModel(profiles, models, first, (id) => ready.includes(id)).map((group) =>
+      group.map(({ id }) => id),
+    );
+
+  it('starts with the model of the source, then those with a project, then the others', () => {
+    expect(order('Cat Tower 0.6', ['Cat Tower 0.6', 'Cat Tower copy', 'Mittens 0.4'])).toEqual([
+      ['Cat Tower 0.6', 'Cat Tower copy', 'Cat Tower 0.4'],
+      ['Mittens 0.4'],
+      ['Ginger 0.4'],
+      ['Tom 9'],
+      ['Tom 10'],
+    ]);
+  });
+
+  it('one profile with a project is enough for a model to come before the empty ones', () => {
+    expect(order('Mittens 0.4', ['Mittens 0.4', 'Cat Tower copy'])[1]).toEqual([
+      'Cat Tower copy',
+      'Cat Tower 0.4',
+      'Cat Tower 0.6',
+    ]);
   });
 });
 

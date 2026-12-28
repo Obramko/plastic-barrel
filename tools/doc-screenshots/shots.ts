@@ -1024,7 +1024,8 @@ async function attachProject(farm: DocsFarm, plateId: string, project: Uint8Arra
 
 /**
  * Projects to fill a bed from: one feather clip on "Feather clips x10", a wand handle with three clips
- * on "Wand handles x4", and a second printer profile with a plate of its own.
+ * on "Wand handles x4", a second printer profile with a plate of its own, and that printer's copy mode,
+ * which has none.
  */
 async function projectsToFill(farm: DocsFarm): Promise<void> {
   const { t, catalog } = farm;
@@ -1064,6 +1065,14 @@ async function projectsToFill(farm: DocsFarm): Promise<void> {
     name: 'Mittens 180 0.4',
     variant: '0.4',
     nozzleDiameters: [0.4],
+  });
+  await t.models.createProfile({
+    modelId: model.id,
+    name: 'Mittens 180 0.4 copy',
+    variant: '0.4',
+    nozzleDiameters: [0.4, 0.4],
+    mode: 'copy',
+    bed: { polygon: rectangleBed(90, 180), exclude: [], maxHeight: 180 },
   });
   const plate = await t.plates.create({
     name: 'Scratching post feet x2',
@@ -3183,11 +3192,10 @@ export const shots: readonly Shot[] = [
     name: 'fill-the-bed',
     route: '/plates/{plate:clips}/fill',
     viewport: 'desktop',
-    height: 1330,
+    height: 1360,
     setUp: projectsToFill,
     prepare: async (_farm, page) => {
-      await page.getByRole('button', { name: /^(Add a printer|Додати принтер)$/ }).click();
-      await page.getByRole('menuitem', { name: 'Mittens 180 0.4' }).click();
+      await page.getByText('Mittens 180 0.4', { exact: true }).click();
       await searchesEnded(page, 2);
     },
   },
@@ -3195,7 +3203,7 @@ export const shots: readonly Shot[] = [
     name: 'fill-the-bed-sets',
     route: '/plates/{plate:handles}/fill',
     viewport: 'desktop',
-    height: 1290,
+    height: 1430,
     setUp: projectsToFill,
     prepare: (_farm, page) => searchesEnded(page, 1),
   },
@@ -3203,7 +3211,7 @@ export const shots: readonly Shot[] = [
     name: 'fill-the-bed-part',
     route: '/parts',
     viewport: 'desktop',
-    height: 1360,
+    height: 1540,
     setUp: catWandToFill,
     prepare: async (farm, page) => {
       await page.locator(`a[href="/parts/${farm.catalog.parts.clipA}"]`).first().click();

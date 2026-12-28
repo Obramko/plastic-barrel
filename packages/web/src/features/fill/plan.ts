@@ -131,3 +131,27 @@ export function settingsVersions(
     )
     .sort((a, b) => b.version.createdAt.localeCompare(a.version.createdAt));
 }
+
+/**
+ * The profiles by their models: the source's first, then those with a project to take settings
+ * from, then the others, by name. Within a model the same.
+ */
+export function profilesByModel<Profile extends { id: string; modelId: string; name: string }>(
+  profiles: readonly Profile[],
+  models: ReadonlyArray<{ id: string; name: string }>,
+  sourceId: string,
+  isReady: (profileId: string) => boolean,
+): Profile[][] {
+  const rank = ({ id }: Profile) => (id === sourceId ? 0 : isReady(id) ? 1 : 2);
+  const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+  const nameOf = ({ modelId }: Profile) => models.find(({ id }) => id === modelId)?.name ?? '';
+  const groups = new Map<string, Profile[]>();
+  for (const profile of [...profiles].sort(
+    (a, b) => rank(a) - rank(b) || byName(nameOf(a), nameOf(b)) || byName(a.name, b.name),
+  )) {
+    const group = groups.get(profile.modelId);
+    if (group === undefined) groups.set(profile.modelId, [profile]);
+    else group.push(profile);
+  }
+  return [...groups.values()];
+}
