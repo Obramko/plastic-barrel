@@ -57,7 +57,15 @@ count equal to the largest one gives one bed, not two. Each count is a bed of th
 
 ### 2.3 Printers
 
-The profile of the source comes first and is ticked. **Add a printer** lists the other profiles. Each has:
+All profiles of the farm are listed with a checkbox, grouped by printer model (owner, after the first release: a
+button that added a printer went unnoticed). The profile of the source is ticked, or those of the search on the server.
+Only ticked profiles are searched for. A profile that is not ticked takes one line: its name and bed.
+
+The model of the source comes first, then models with a profile that has a project, then the others, by name; the same
+order holds within a model. Ticking a profile does not move it. A model with one profile has no heading, since the
+profile's name says which model it is.
+
+A ticked profile has:
 
 - **Settings from** (owner): the plate version whose project gives the printer, filament and process settings. The
   list holds the profile's versions that have a project, newest first, and the newest is chosen. For the source's
