@@ -411,3 +411,98 @@ the numbering rule compares.
 
 - [x] A bed filled on the page, sliced by OrcaSlicer and sent by the plugin becomes version 1 of its plate.
 - [x] `docs/user` in both languages with screenshots, `docs/architecture.md`, `docs/schema.md`, the SDK.
+
+## F3: server jobs
+
+The server runs the same search as the page. What both share moves out of the web app into a package of its own; the
+server adds a queue, a child process and a table. The page keeps one state for its searches and gets it from either.
+
+Decided here, within sections 3 and 7 of the spec:
+
+- A person has one job for a plate, and asking again changes it: beds found for the same printer, file, parts and
+  spacing stay. So a tick on the page does not start the search over. A job for another plate ends the unfinished one.
+- The job starts by itself, as the search in the browser does, a second after the last change on the page.
+- The page reads the source project itself in both ways, since it draws the parts and refuses a damaged file before
+  anything starts. The server reads the projects that give settings and writes the results.
+- `GET /api/fills?plateId=` also says what `fillComputeAt` is, so that the page needs no right to read settings.
+- Without `files.upload` the page computes in the browser, whatever the setting says.
+- A project is asked for with its name and counts, since only `POST /api/plates/fill` knows the final name and the
+  search may find more meanwhile.
+
+```mermaid
+flowchart TB
+  page["page"] -->|"POST, GET every second"| routes["/api/fills"]
+  routes --> jobs["FillJobs: queue, state"]
+  jobs --> table["fill_jobs"]
+  jobs -->|"messages"| child["child process, nice 19"]
+  child --> thread["a thread per search"]
+```
+
+### Task 19: `packages/fill`, shared by the page and the server
+
+Moved from `packages/web/src/features/fill` with their tests: `layouts.ts`, `projects.ts`, `searches.ts`, and
+`found.ts` with `Found`, `missing`, `bedsOf`, `leftOut` and `MOST` out of `plan.ts`. It depends on `packages/nest`.
+
+- `FarmBed`: the bed as the farm knows it, by shape, so the package needs no API types.
+- `Searches<For>`: `for` is what `start` gets back, geometry in the browser and references on the server.
+- `restore(key, saved: Saved)` and `saved(key): Saved` keep a search between two processes; one that was searching waits.
+
+- [ ] Tests: a restored search goes on from its beds with other seeds, one that was searching waits, a finished one
+  stays finished. The page's tests stay as they are.
+
+### Task 20: the setting and the table
+
+`fillComputeAt: 'choose' | 'browser' | 'server'` in `packages/core/src/settings.ts`, farm level, default `choose`.
+`packages/db/src/migrations/0182-fill-jobs.ts`, `packages/db/src/fill-jobs.ts`.
+
+`fill_jobs`: `id`, `user_id`, `plate_id` (unique together), `source_version_id`, `request`, `results`, `state`
+(`waiting`, `running`, `ended`, `interrupted`, `failed`), `problem`, `queued_at`, `ended_at`.
+
+**Produces:** `FillJobRepository`: `.latest(userId, plateId)`, `.get(id)`, `.put(job)`, `.next()`, `.save(id, change)`,
+`.ahead(job)`, `.interruptRunning(at)`, `.removeEnded(before)`.
+
+- [ ] Tests: one job for a person and plate; the queue in the order of asking; running ones become interrupted; a week
+  old one goes; the job leaves with its plate, version and person.
+
+### Task 21: computing on the server
+
+`packages/api/src/fill/`: `fill-child.ts` (the child: opens projects, runs a thread per search, writes projects),
+`search-thread.ts`, `child-process.ts` (starts it and speaks with it), `fill-jobs.ts` (the queue).
+
+- One search child at a time and one more for a download. `nice -n 19`, `--max-old-space-size`, `oom_score_adj` 1000
+  so that the kernel takes the child before the server, no secrets in its environment.
+- The server looks at the child's memory every second and ends it over the limit; it ends one that is silent for five
+  minutes too.
+- Projects are copied to a folder of the job under the storage's temporary folder, which is emptied at the start.
+- Found beds are saved at most once a second. A stop of the server ends the child and leaves the job interrupted.
+
+- [ ] Tests with a fake child: two people take turns; a change keeps what was found; Enough and Search more; another
+  plate ends the first job; a child that dies fails the job and keeps its beds, and Search more starts it again; a stop
+  leaves it interrupted; a version without its project fails for its printer only.
+- [ ] Tests with the real child: a bracket is laid out, the module runs, memory over the limit ends it, a project is
+  written and opens again, the priority is 19.
+
+### Task 22: the routes
+
+`packages/api/src/routes/fills.ts`, by section 7 of the spec, all with `files.upload`.
+
+- [ ] Tests: a job from start to the project; another person gets 404; 403 `fill_in_browser_only`; an unknown version,
+  profile or part; a count without a bed.
+
+### Task 23: the page
+
+- `useServerSearches`: the job as the same views the browser's searches give.
+- **Compute: In the browser | On the server** beside **Add a printer**; the device remembers it.
+- Where the job stands: "2 before yours", interrupted with **Go on**, failed with the reason.
+- Leaving asks nothing when the server computes.
+- Farm settings, Files, **Filling beds**.
+
+- [ ] Tests: the choice and the two fixed settings; an open job comes back with its counts and printers; a tick changes
+  the job once; the download asks for the names the farm gave; interrupted; the queue.
+- [ ] Render at 1728, 1440, 390 and 375 in both languages.
+
+### Task 24: the whole way
+
+- [ ] In the built image: a job runs, the module is there, the server answers meanwhile, a restart leaves the job
+  interrupted and it goes on.
+- [ ] `docs/user` in both languages with screenshots, `docs/architecture.md`, `docs/schema.md`, the SDK.
