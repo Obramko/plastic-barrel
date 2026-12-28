@@ -551,8 +551,11 @@ msgstr "{0}, per core {1}"
 msgid "{0}, since {began}, end unknown"
 msgstr "{0}, since {began}, end unknown"
 
+#. placeholder {0}: from.name
 #. placeholder {0}: plate.name
+#. placeholder {1}: own.number
 #. placeholder {1}: version.number
+#: src/features/fill/FillPage.tsx
 #: src/features/fill/PrinterRow.tsx
 msgid "{0}, version {1}"
 msgstr "{0}, version {1}"
@@ -7311,6 +7314,7 @@ msgstr "Could not read the health of the manager."
 
 #: src/features/printing/PlatePicker.tsx
 #: src/features/printing/PrintForPart.tsx
+#: src/features/production/PartDetail.tsx
 msgid "Could not read the plates."
 msgstr "Could not read the plates."
 
@@ -9370,6 +9374,7 @@ msgid "files, starts, pauses, rejects and alarms"
 msgstr "files, starts, pauses, rejects and alarms"
 
 #: src/features/fill/FillPage.tsx
+#: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/pages/FillPlatePage.tsx
 msgid "Fill the bed"
@@ -9858,6 +9863,10 @@ msgstr "From the OAuth client in Google Cloud, such as 1234-abc.apps.googleuserc
 #: src/features/settings/inheritedLabel.ts
 msgid "from the place"
 msgstr "from the place"
+
+#: src/features/fill/FillPage.tsx
+msgid "From the plate “{plateName}”, version {number}"
+msgstr "From the plate “{plateName}”, version {number}"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "from the printer"
@@ -14477,6 +14486,7 @@ msgid "No plate fits these filters."
 msgstr "No plate fits these filters."
 
 #: src/features/printing/PrintForPart.tsx
+#: src/features/production/PartDetail.tsx
 msgid "No plate gives this part."
 msgstr "No plate gives this part."
 
@@ -14511,6 +14521,10 @@ msgstr "No plate that prints with T{tool} starts until you choose a spool or a l
 #: src/features/files/describe.tsx
 msgid "No plate with this name yet."
 msgstr "No plate with this name yet."
+
+#: src/features/production/PartDetail.tsx
+msgid "No plate with this part has a slicer project."
+msgstr "No plate with this part has a slicer project."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "no plate, no parts"
@@ -21364,6 +21378,10 @@ msgstr "Take it off {0} and use it"
 msgid "Take NOT off"
 msgstr "Take NOT off"
 
+#: src/features/fill/FillPage.tsx
+msgid "Take the part from"
+msgstr "Take the part from"
+
 #: src/features/queues/ConditionTree.tsx
 msgid "Take the team {who} out of {name}"
 msgstr "Take the team {who} out of {name}"
@@ -22055,6 +22073,10 @@ msgstr "The farm cannot read this version’s project."
 msgid "The farm cannot tell which printer profile this file is for."
 msgstr "The farm cannot tell which printer profile this file is for."
 
+#: src/features/production/PartDetail.tsx
+msgid "The farm cannot use the slicer projects of this part’s plates."
+msgstr "The farm cannot use the slicer projects of this part’s plates."
+
 #: src/features/settings/OldVersionsFields.tsx
 msgid "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
 msgstr "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
@@ -22086,6 +22108,10 @@ msgstr "The farm does not know this use. Reload the page."
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "The farm does not know what is loaded."
 msgstr "The farm does not know what is loaded."
+
+#: src/features/fill/FillPage.tsx
+msgid "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
+msgstr "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
 
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."

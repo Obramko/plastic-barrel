@@ -10,6 +10,7 @@ import { accountSearch } from '../features/account/accountTabs.ts';
 import { calendarSearch } from '../features/calendar/search.ts';
 import { conditionSearch } from '../features/condition/conditionSearch.ts';
 import { walkSearch } from '../features/farm/farmOrder.ts';
+import { fillSearch } from '../features/fill/fillSearch.ts';
 import { pairSearch } from '../features/kiosk/pairSearch.ts';
 import { notificationSettingsSearch } from '../features/notification-settings/sections.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
@@ -225,6 +226,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/plates/$plateId/fill',
+    validateSearch: fillSearch,
     component: FillPlatePage,
   }),
   createRoute({

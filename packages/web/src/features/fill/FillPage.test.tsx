@@ -2,7 +2,7 @@ import { FakeClock } from '@plastic-barrel/core';
 import { archiveOf, layouts, Projects } from '@plastic-barrel/fill';
 import { box, SETTINGS, save } from '@plastic-barrel/fill/testing';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { unzipSync } from 'fflate';
 import { openProject } from 'platenest';
@@ -126,6 +126,24 @@ const wand = save({
   ],
 });
 
+const catalogPart = (end: string, name: string) => ({
+  id: id(end),
+  name,
+  archived: false,
+  imageId: null,
+  roles: [],
+});
+const CLIP = catalogPart('000a1', 'Feather clip');
+const HANDLE = catalogPart('000a2', 'Wand handle');
+/** The parts the objects of a version were confirmed as. */
+let confirmed: Array<{ name: string; partId: string | null }>;
+/** A plate whose version gives these parts. */
+function giving(of: typeof BRACKET, yields: Record<string, number>, createdAt?: string) {
+  const [version] = of.versions as [(typeof of.versions)[number]];
+  const given = { ...version, yields, createdAt: createdAt ?? version.createdAt };
+  return { ...of, versions: [given] } as typeof BRACKET;
+}
+
 interface FillBody {
   versionId: string;
   projects: Array<{
@@ -232,6 +250,8 @@ function serve(files: Record<string, Uint8Array>, plates = [BRACKET, MOUSE]) {
       };
     }
     if (path === '/api/plates') return { status: 200, body: plates };
+    if (path === '/api/parts') return { status: 200, body: [CLIP, HANDLE] };
+    if (/^\/api\/plate-versions\/.+\/objects$/.test(path)) return { status: 200, body: confirmed };
     if (path === '/api/printer-profiles') {
       return { status: 200, body: [TOWER, MITTENS, EMPTY] };
     }
@@ -270,6 +290,7 @@ beforeEach(() => {
   pauseAt = null;
   asked = [];
   answer = null;
+  confirmed = [];
   rights = [];
   downloads = [];
   farm = { computeAt: 'choose', job: null, calls: [], refuses: false };
@@ -737,6 +758,125 @@ describe('filling a bed', () => {
     const history = open(serve({ [versionOf(BRACKET)]: bracket }), BRACKET, '');
     await user.click(await screen.findByRole('button', { name: 'Fill the bed' }));
     await waitFor(() => expect(history.location.pathname).toBe(`/plates/${BRACKET.id}/fill`));
+  });
+
+  describe('from the page of a part', () => {
+    const WAND = giving(plate('0004', 'Cat wand', TOWER.id), { [CLIP.id]: 3, [HANDLE.id]: 1 });
+    const files = { [versionOf(WAND)]: wand, [versionOf(MOUSE)]: bracket };
+    /** The objects of the wand's project as the farm knows them. */
+    const named = () => {
+      const opened = new Projects().openSource('wand', wand, 1);
+      if (!opened.ok) throw new Error(opened.problem);
+      return opened.value.parts.map(({ name }) => ({
+        name,
+        partId: name.startsWith('Clip') ? CLIP.id : HANDLE.id,
+      }));
+    };
+
+    function openPart(plates: Array<typeof BRACKET>, page = `/parts/${CLIP.id}`) {
+      const history = createMemoryHistory({ initialEntries: [page] });
+      const fetch = serve(files, plates);
+      render(<App fetch={fetch} clock={new FakeClock(TEST_NOW)} history={history} />);
+      return history;
+    }
+
+    it('lays out only that part of a plate with several, and leads back to it', async () => {
+      const user = userEvent.setup();
+      confirmed = named();
+      const history = openPart([WAND]);
+      await user.click(await screen.findByRole('button', { name: 'Fill the bed' }));
+      expect(await screen.findByRole('textbox', { name: /^Clip/ })).toHaveValue('1');
+      expect(screen.getByRole('textbox', { name: /^Handle/ })).toHaveValue('0');
+      expect(history.location.pathname).toBe(`/plates/${WAND.id}/fill`);
+      expect(screen.getByText('From the plate “Cat wand”, version 3')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'How many parts on the bed' })).toBeVisible();
+      const row = await rowOf('Cat Tower');
+      await within(row).findByText(/^At most \d+ fit$/);
+      await user.click(screen.getByRole('button', { name: 'Download the project' }));
+      await waitFor(() => expect(downloads).toHaveLength(1));
+      expect(downloads[0]?.name).toMatch(/^Cat wand Clip.* Cat Tower 0\.4\.3mf$/);
+      expect(screen.queryByRole('button', { name: /^Take the part from/ })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Feather clip' })).toHaveAttribute(
+        'href',
+        `/parts/${CLIP.id}`,
+      );
+    });
+
+    it('takes the plate with only the part and lets another be chosen', async () => {
+      const user = userEvent.setup();
+      confirmed = named();
+      paused = true;
+      const history = openPart([WAND, giving(MOUSE, { [CLIP.id]: 1 })]);
+      await user.click(await screen.findByRole('button', { name: 'Fill the bed' }));
+      const from = await screen.findByRole('button', { name: /Take the part from/ });
+      expect(from).toHaveTextContent('Laser mouse, version 3');
+      await user.click(from);
+      await user.click(await screen.findByRole('option', { name: /^Cat wand, version 3/ }));
+      await waitFor(() => expect(history.location.pathname).toBe(`/plates/${WAND.id}/fill`));
+      expect(await screen.findByRole('textbox', { name: /^Handle/ })).toHaveValue('0');
+      history.back();
+      await waitFor(() => expect(history.location.pathname).toBe(`/parts/${CLIP.id}`));
+    });
+
+    it('says so when it cannot tell which object is the part', async () => {
+      openPart([WAND], `/plates/${WAND.id}/fill?part=${CLIP.id}`);
+      expect(
+        await screen.findByText(/does not know which of these parts is “Feather clip”/),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: /^Clip/ })).toHaveValue('3');
+    });
+
+    it('forgets the part once the person chooses the parts, so that a reload keeps the choice', async () => {
+      const user = userEvent.setup();
+      confirmed = named();
+      const history = openPart([WAND], `/plates/${WAND.id}/fill?part=${CLIP.id}`);
+      await user.click(await screen.findByRole('button', { name: /^One more Handle/ }));
+      await waitFor(() => expect(history.location.search).toBe(''));
+      expect(screen.getByRole('textbox', { name: /^Handle/ })).toHaveValue('1');
+      expect(screen.getByRole('link', { name: 'Feather clip' })).toBeInTheDocument();
+    });
+
+    it('opens the search of the part on the server, and starts one in place of another', async () => {
+      confirmed = named();
+      rights = ['files.upload'];
+      const clip = confirmed.findIndex(({ partId }) => partId === CLIP.id);
+      const printers = [{ printerProfileId: TOWER.id, versionId: versionOf(WAND) }];
+      const ask = { ...ASK, versionId: versionOf(WAND), printers, counts: [7] };
+      const page = `/plates/${WAND.id}/fill?part=${CLIP.id}`;
+      const own = { ...ask, groups: [{ items: [{ part: clip, count: 1 }] }] };
+      farm.job = { ...jobOf(own, ENDED), state: 'ended' };
+      openPart([WAND], page);
+      expect(await screen.findByRole('checkbox', { name: '7' })).toBeChecked();
+      cleanup();
+
+      const both = { ...ask, groups: [{ items: [0, 1].map((part) => ({ part, count: 1 })) }] };
+      farm.job = { ...jobOf(both, ENDED), state: 'ended' };
+      openPart([WAND], page);
+      expect(await screen.findByRole('textbox', { name: /^Handle/ })).toHaveValue('0');
+      expect(screen.queryByRole('checkbox', { name: '7' })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['no plate has it', giving(WAND, {}), 'No plate gives this part.'],
+      [
+        'its plate has no project',
+        giving(plate('0005', 'Clips', TOWER.id, null), { [CLIP.id]: 1 }),
+        'No plate with this part has a slicer project.',
+      ],
+      [
+        'its plate has a project of no use',
+        giving(plate('0006', 'Clips', TOWER.id, { plate: null, checked: true }), { [CLIP.id]: 1 }),
+        'The farm cannot use the slicer projects of this part’s plates.',
+      ],
+    ])('the button is off with the reason when %s', async (_, only, reason) => {
+      openPart([only]);
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Fill the bed' })).toHaveAccessibleDescription(
+          reason,
+        ),
+      );
+      expect(screen.getByRole('button', { name: 'Fill the bed' })).toBeDisabled();
+    });
   });
 
   it('a plate made for a bed says that it waits for its file', async () => {

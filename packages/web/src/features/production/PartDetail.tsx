@@ -1,9 +1,9 @@
-import { Archive, Play, Renew, TrashCan } from '@carbon/icons-react';
+import { Archive, Grid, Play, Renew, TrashCan } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { pictureBody } from '../../app/models.ts';
@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { PictureUpload } from '../../ui/PictureUpload.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { platesToFill } from '../fill/plan.ts';
 import { PrintForPart, platesForPart } from '../printing/PrintForPart.tsx';
 import { BackLink, Chip, LoadState, PartThumb } from './bits.tsx';
 import { shownVersion } from './currentVersion.ts';
@@ -81,17 +82,16 @@ export function PartDetail({ partId }: { partId: string }) {
         title={part.name}
         summary={part.archived && <Chip>{t`Archived`}</Chip>}
         actions={
-          (starter || manage) && (
-            <div className="flex flex-wrap items-start gap-2">
-              {starter && (
-                <Button variant="brass" onPress={() => setPrinting(null)}>
-                  <Play size={16} aria-hidden="true" />
-                  <Trans>Print</Trans>
-                </Button>
-              )}
-              {manage && <ArchiveButton archived={part.archived} onPress={setArchived} />}
-            </div>
-          )
+          <div className="flex flex-wrap items-start gap-2">
+            {starter && (
+              <Button variant="brass" onPress={() => setPrinting(null)}>
+                <Play size={16} aria-hidden="true" />
+                <Trans>Print</Trans>
+              </Button>
+            )}
+            <FillWithPart partId={part.id} />
+            {manage && <ArchiveButton archived={part.archived} onPress={setArchived} />}
+          </div>
         }
       />
       <div className="grid max-w-[80rem] gap-8 desk:grid-cols-[minmax(0,1fr)_22rem]">
@@ -113,6 +113,52 @@ export function PartDetail({ partId }: { partId: string }) {
         />
       )}
     </>
+  );
+}
+
+/**
+ * "Fill the bed" with this part, from the plate that suits it best; the page lets another be
+ * chosen. Off with the reason when no plate has a project to take the part from.
+ */
+function FillWithPart({ partId }: { partId: string }) {
+  const api = useApi();
+  const navigate = useNavigate();
+  const reasonId = useId();
+  const plates = useQuery(platesQuery(api));
+  const found = plates.data === undefined ? null : platesToFill(plates.data, partId);
+  const plateId = found?.plates[0]?.plate.id;
+  const reason = plates.isError ? (
+    <Trans>Could not read the plates.</Trans>
+  ) : found?.refusal === 'no_plate' ? (
+    <Trans>No plate gives this part.</Trans>
+  ) : found?.refusal === 'no_project' ? (
+    <Trans>No plate with this part has a slicer project.</Trans>
+  ) : found?.refusal === 'unusable' ? (
+    <Trans>The farm cannot use the slicer projects of this part’s plates.</Trans>
+  ) : null;
+  return (
+    <div className="flex flex-col items-start gap-1.5 desk:items-end">
+      <Button
+        isDisabled={plateId === undefined}
+        {...(reason === null ? {} : { 'aria-describedby': reasonId })}
+        onPress={() => {
+          if (plateId === undefined) return;
+          void navigate({
+            to: '/plates/$plateId/fill',
+            params: { plateId },
+            search: { part: partId },
+          });
+        }}
+      >
+        <Grid size={16} aria-hidden="true" />
+        <Trans>Fill the bed</Trans>
+      </Button>
+      {reason !== null && (
+        <span id={reasonId} className="max-w-60 text-meta text-muted desk:text-right">
+          {reason}
+        </span>
+      )}
+    </div>
   );
 }
 
