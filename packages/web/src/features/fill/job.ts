@@ -58,6 +58,13 @@ export const askedOf = ({ versionId, request }: FillJob): FillAsk =>
     })),
   });
 
+/** Names a request. The order of its printers is only that of the list on the page. */
+export const askKey = ({ printers, ...ask }: FillAsk): string =>
+  JSON.stringify({
+    ...ask,
+    printers: printers.map((printer) => JSON.stringify(printer)).sort(),
+  });
+
 /** The page's choices that lead to a job; null for a job this page cannot have made. */
 export function choicesOf(job: FillJob, parts: readonly SourcePart[]): Choices | null {
   const { groups, counts, most, spacing, printers } = job.request;

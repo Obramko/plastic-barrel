@@ -62,8 +62,10 @@ class SilentSocket {
 
 const id = (end: string) => `00000000-0000-4000-8000-0000000${end}`;
 const TOWER = printerProfile({ id: id('000e1'), name: 'Cat Tower 0.4' });
-const MITTENS = printerProfile({ id: id('000e2'), name: 'Mittens 180' });
-const EMPTY = printerProfile({ id: id('000e3'), name: 'Whiskers 300' });
+const MITTENS = printerProfile({ id: id('000e2'), name: 'Mittens 180', modelId: id('000b2') });
+const EMPTY = printerProfile({ id: id('000e3'), name: 'Whiskers 300', modelId: id('000b3') });
+const COPY = printerProfile({ id: id('000e4'), name: 'Cat Tower copy', mode: 'copy' });
+let profiles: Array<typeof TOWER>;
 
 function plate(
   end: string,
@@ -253,10 +255,18 @@ function serve(files: Record<string, Uint8Array>, plates = [BRACKET, MOUSE]) {
     if (path === '/api/parts') return { status: 200, body: [CLIP, HANDLE] };
     if (/^\/api\/plate-versions\/.+\/objects$/.test(path)) return { status: 200, body: confirmed };
     if (path === '/api/printer-profiles') {
-      return { status: 200, body: [TOWER, MITTENS, EMPTY] };
+      return { status: 200, body: profiles };
     }
     if (path === '/api/printer-models') {
-      return { status: 200, body: [printerModel({ bed: rectangle(200, 200, 180) as never })] };
+      const bed = rectangle(200, 200, 180) as never;
+      return {
+        status: 200,
+        body: [
+          printerModel({ name: 'Cat Tower', bed }),
+          printerModel({ id: MITTENS.modelId, name: 'Mittens', bed }),
+          printerModel({ id: EMPTY.modelId, name: 'Whiskers', bed }),
+        ],
+      };
     }
     return { status: 404, body: { code: 'not_found', error: 'Not here' } };
   });
@@ -291,6 +301,7 @@ beforeEach(() => {
   asked = [];
   answer = null;
   confirmed = [];
+  profiles = [EMPTY, MITTENS, TOWER];
   rights = [];
   downloads = [];
   farm = { computeAt: 'choose', job: null, calls: [], refuses: false };
@@ -393,12 +404,8 @@ describe('filling a bed', () => {
       settings: { ...bed(150), layer_height: '0.3' },
     });
     open(serve({ [versionOf(BRACKET)]: bracket, [versionOf(MOUSE)]: mouse }));
-    await user.click(await screen.findByRole('button', { name: 'Add a printer' }));
-    const empty = screen.getByRole('menuitem', { name: 'Whiskers 300' });
-    expect(empty).toHaveAttribute('aria-disabled', 'true');
-    expect(empty).toHaveAccessibleDescription(/No project for this profile yet/);
-    await user.click(screen.getByRole('menuitem', { name: 'Mittens 180' }));
     const row = await rowOf('Mittens');
+    await user.click(within(row).getByRole('checkbox'));
     await within(row).findByText('At most 4 fit');
     expect(bedsIn(row)).toEqual(['×1', '×4']);
     await within(await rowOf('Cat Tower')).findByText('At most 9 fit');
@@ -411,6 +418,48 @@ describe('filling a bed', () => {
     expect(openProject(files['Bracket Mittens 180.3mf'] as Uint8Array).settings.layer_height).toBe(
       '0.3',
     );
+  });
+
+  it('shows every printer profile, and computes for the ticked ones only', async () => {
+    const user = userEvent.setup();
+    profiles = [EMPTY, COPY, MITTENS, TOWER];
+    open(serve({ [versionOf(BRACKET)]: bracket }));
+    const tower = await rowOf('Cat Tower 0.4');
+    await within(tower).findByText('At most 9 fit');
+    const printers = screen.getByRole('region', { name: 'Printers' });
+    const boxes = within(printers).getAllByRole('checkbox');
+    expect(boxes.map((box) => box.closest('label')?.textContent)).toEqual([
+      expect.stringMatching(/^Cat Tower 0\.4/),
+      expect.stringMatching(/^Cat Tower copy/),
+      expect.stringMatching(/^Mittens 180/),
+      expect.stringMatching(/^Whiskers 300/),
+    ]);
+    expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+    // Only a model with several profiles has a heading.
+    expect(
+      within(printers)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Cat Tower']);
+
+    const empty = await rowOf('Whiskers');
+    expect(within(empty).getByRole('checkbox')).toBeDisabled();
+    expect(within(empty).getByRole('checkbox')).toHaveAccessibleDescription(
+      /^No project for this profile yet/,
+    );
+    const mittens = await rowOf('Mittens');
+    expect(within(mittens).getByRole('checkbox')).toBeEnabled();
+    expect(within(mittens).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(mittens).queryByText(/^×/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download the project' })).toBeEnabled();
+
+    await user.click(within(tower).getByRole('checkbox'));
+    expect(screen.getByRole('button', { name: 'Download the project' })).toBeDisabled();
   });
 
   it('fills with whole sets, or with each part on its own', async () => {
@@ -643,6 +692,18 @@ describe('filling a bed', () => {
       await user.click(screen.getByRole('checkbox', { name: '5' }));
       await waitFor(() => expect(farm.calls).toHaveLength(1), SLOW);
       expect(farm.calls[0]?.[1]).toEqual({ ...asked, counts: [1, 7, 5] });
+    });
+
+    it('a search asked for in another order of printers is left as it is', async () => {
+      const mouse = { printerProfileId: MITTENS.id, versionId: versionOf(MOUSE) };
+      farm.job = { ...jobOf({ ...ask, printers: [mouse, own] }, ENDED), state: 'ended' };
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      for (const printer of ['Cat Tower', 'Mittens']) {
+        expect(within(await rowOf(printer)).getByText('At most 9 fit')).toBeInTheDocument();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1300));
+      expect(farm.calls).toEqual([]);
+      expect(screen.queryByText(/another window/)).not.toBeInTheDocument();
     });
 
     it('a search that the restart of the server ended goes on when asked', async () => {
