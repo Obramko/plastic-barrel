@@ -162,3 +162,49 @@ plates after the counted ones and never mixed.
 - [x] Write `cases/README.md` with the format, one full example and the command; a line in `CHANGELOG.md` and in
   `CONTRIBUTING.md`. Commit `docs: how another implementation runs the shared cases`.
 - [x] Run `ruff check . && ruff format --check . && pytest -q`.
+
+## L2: the Rust module
+
+All paths are in platenest; the branch stands on L1. TypeScript and Python both search by asking for one copy more, so
+the module does one attempt and the loop stays with the caller. That differs from section 4.3 of the spec, where the
+module wrote a line per better count: a single attempt also serves `optimize`, and a caller can stop between attempts.
+
+| File | Responsibility |
+|---|---|
+| `rust/src/main.rs` | one request in, one answer out, around Sparrow |
+| `rust/Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Sparrow at `07f8bf5`, jagua-rs 2.0.0, Rust 1.101.0 |
+| `rust/build.sh` | builds `rust/sparrow.wasm`; `--check` builds and compares |
+| `rust/sparrow.wasm` | the built module, committed: nobody needs Rust to use it |
+| `rust/LICENSES.txt`, `rust/licenses.py` | licence texts of every crate in the module, and what collects them |
+| `rust/README.md` | the contract, limits, building |
+| `tests/test_module.py` | the module through `wasmtime` (a new entry of the `dev` extra only) |
+| `.github/workflows/ci.yml` | a job that runs `rust/build.sh --check` |
+
+**Interface.** A WASI preview 1 command. Standard input holds one JSON object, standard output gets one JSON line:
+
+- request: `{"items": [{"outline": [[x, y], …], "count"}], "height", "width": number | null, "spacing",
+  "rotations": [degrees] | null, "seconds", "seed"}`. `height` is the bed's Y. With a `width` the attempt ends at the
+  first layout no wider than it; with `null` it looks for the narrowest until the time is up. `null` rotations mean any
+  angle. Spacing is kept whole between parts and by half to the edges.
+- answer: `{"width": number, "placements": [{"item", "x", "y", "angle"}]}` by the placement contract,
+  `{"width": null, "placements": []}` when the parts did not fit in time, or `{"error": "<text>"}` for a request that
+  makes no sense or an outline Sparrow refuses.
+
+### Task 4: the module
+
+- [x] `tests/test_module.py`, with `lay(**request) -> dict` over `wasmtime`: four boxes 40 fit a bed of 100; five do not
+  (`width` null); a box 10x90 on a bed 100x50 is turned by 90 or 270; with `width` null three boxes 20x10 end within
+  1 mm of the narrowest strip; the same seed gives the same answer; two different items each keep their count; `null`
+  rotations lay a 130x10 bar on a 100x100 bed; angles are exactly those requested.
+- [x] Refusals, each `{"error"}`: no items, count 0, two points, spacing −1, height 0, seconds 0, empty rotations, input
+  that is not JSON, an outline that crosses itself.
+- [x] Every shared case the module alone can answer (one plate, no zones, holes, limits or rejections) passes
+  `problems`; the test turns meshes into outlines and centres the group.
+- [x] Run: fails, no `rust/sparrow.wasm`. Write the crate and `build.sh`; run until it passes. Commit
+  `feat: a WebAssembly module that lays outlines with Sparrow`.
+
+### Task 5: building and licences
+
+- [x] `rust/build.sh --check` passes twice from different folders, so the bytes do not depend on where it is built.
+- [x] `rust/LICENSES.txt` from `cargo metadata`, only crates compiled for `wasm32-wasip1`. README, changelog, CI job.
+  Commit `chore: build the module the same way everywhere`.
