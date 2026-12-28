@@ -29,6 +29,8 @@ parts on a bed touch.
 
 1. The plate page has **Fill the bed** for a plate whose shown version has a slicer project with a matched plate. It
    is off with the reason otherwise: "This version has no slicer project."
+   A part's page has the same button (owner, after the first release: "print this part" starts from the part). It
+   opens the page for a plate that gives the part, see 2.4.
 2. The page `/plates/<id>/fill` opens. It shows the parts on the bed, the counts, the printers, and what to do at the
    end. Layouts appear as they are found.
 3. The person presses the one brass button and gets the projects. With the first choice the farm plates exist too.
@@ -81,6 +83,21 @@ Two choices (owner):
 
 One project downloads as a 3MF, several as one zip. The page then lists the projects with a download for each. Without
 the right to make plates only the second choice is there.
+
+### 2.4 From a part
+
+`/plates/<id>/fill?part=<id>` is the page for a person who came for one part.
+
+- **Which plate.** Active plates whose shown version gives the part and has a project to take it from. Those with
+  only this part come first, then the newest version. With more than one, **Take the part from** at the top of the page
+  lists them.
+- **What is laid out.** One of the part and none of the others, in "Together, in sets". The parts of the objects are
+  those confirmed on the version. When none of them is the part, the page says so and begins with the plate as it is.
+- **A search on the server.** One that lays out the part by itself is shown as it was left. Any other gives way to
+  the part.
+- Once the person changes the parts, the address loses `part`, so that a reload keeps their choice.
+- Without such a plate the button is off with the reason: no plate gives the part, none has a project, or the farm
+  cannot use the projects they have.
 
 ## 3. Where it computes
 
@@ -168,7 +185,7 @@ Sparrow, jagua-rs and the other crates in the module with theirs. Both files are
   20 % infill and no supports stays that way when the chosen file is a scratching post with supports. A setting
   already on the object wins. Speeds, temperatures, line widths and layer height come from the chosen version.
 - The beds are named as in 2.2, and the file "Bracket Cat Tower 0.4.3mf", after the source plate and the profile. In
-  **Each on its own** the part's name is added.
+  **Each on its own**, and in a set of one of several parts, the part's name is added.
 
 A bed that would print a prime tower, so several filaments with `enable_prime_tower` on, is refused with that reason:
 the tower's size is known only after slicing. So is a spiral vase, which prints one object at a time.
@@ -215,6 +232,7 @@ today.
 | `GET /api/fills/{id}` | state, place in the queue, layouts so far | its maker |
 | `POST /api/fills/{id}/stop`, `/more` | stops the search or runs it again, for one printer or all | its maker |
 | `GET /api/fills/{id}/projects/{n}` | the assembled 3MF | its maker |
+| `GET /api/plate-versions/{id}/objects` | which part each object of the version's file is | `catalog.view` |
 | `POST /api/plates/fill` | makes the plates and remembers their beds | `catalog.manage`, `files.confirm` |
 
 `POST /api/fills` answers 403 `fill_in_browser_only` when the setting says always in the browser. Jobs are a table,
@@ -305,6 +323,8 @@ both languages and its screenshots go with the page they describe.
   stay. A job for another plate ends the unfinished one and leaves its beds.
 - The page sends a change to the server by itself, about a second after the last one. Opening the page with a job only
   shows it.
+- From a part's page nothing is asked first: the page takes a plate by itself and shows which, with the others to
+  choose from (2.4).
 - A search needs no memory limit of its own beside the child's: 1 GiB, enough for a part of more than a million
   triangles. A child that says nothing for five minutes is ended.
 
