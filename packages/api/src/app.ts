@@ -50,6 +50,7 @@ import {
   type FilamentChangeRepository,
   type FilamentCurveRepository,
   type FileStore,
+  type FillBedRepository,
   type HeaterActionRepository,
   type IdentityRepository,
   IMAGE_MEDIA_TYPES,
@@ -238,6 +239,7 @@ import { pauseRoutes } from './routes/pauses.ts';
 import { permissionRoutes } from './routes/permissions.ts';
 import { placeRoutes } from './routes/places.ts';
 import { plateFileRoutes } from './routes/plate-files.ts';
+import { plateFillRoutes } from './routes/plate-fill.ts';
 import { PROJECT_MEDIA_TYPES, plateProjectRoutes } from './routes/plate-projects.ts';
 import { plateVersionSettingsRoutes } from './routes/plate-version-settings.ts';
 import { plateVersionRoutes } from './routes/plate-versions.ts';
@@ -370,6 +372,7 @@ export interface AppDeps {
   versionProjects: PlateVersionProjectRepository;
   /** Slicer plates linked to farm plates (OrcaSlicer plugin design, release 2). */
   slicerLinks: SlicerPlateLinkRepository;
+  fillBeds: FillBedRepository;
   printerFiles: PrinterFileRepository;
   distributions: DistributionRepository;
   /** Print runs with their allocations and filaments (M2b spec 4). */
@@ -1442,6 +1445,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   plateFileRoutes(app, deps);
   plateVersionSettingsRoutes(app, deps);
+  plateFillRoutes(app, { ...deps, projects });
   plateProjectRoutes(app, { ...deps, projects, uploadSessions });
   slicerEndpointRoutes(app, deps);
   slicerRoutes(app, { ...deps, uploadService });

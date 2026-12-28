@@ -292,6 +292,19 @@ export class ProjectService {
     return this.#deps.versionProjects.get(versionId);
   }
 
+  /**
+   * The objects of the version's plate in its project, with the copies of each; null without a
+   * project whose plate the farm knows.
+   */
+  async plateObjects(versionId: string): Promise<Array<{ name: string; copies: number }> | null> {
+    const project = await this.project(versionId);
+    if (project === null || project.plateIndex === null) return null;
+    const file = await this.#deps.files.stat(project.sha256);
+    if (file === null) return null;
+    const { plates } = await this.check(file, { objectNames: [], settings: null });
+    return plates.find((plate) => plate.index === project.plateIndex)?.objects ?? null;
+  }
+
   /** Removes a version's project; false when it had none. */
   remove(versionId: string): Promise<boolean> {
     return this.#deps.versionProjects.remove(versionId);

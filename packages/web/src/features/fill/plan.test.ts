@@ -4,7 +4,6 @@ import {
   baseName,
   bedsOf,
   type Found,
-  fileName,
   groupsOf,
   leftOut,
   MOST,
@@ -25,12 +24,6 @@ describe('names', () => {
 
   it('an object loses the extension of its file', () => {
     expect(['handle.stl', 'clip.STEP', 'v1.5'].map(partName)).toEqual(['handle', 'clip', 'v1.5']);
-  });
-
-  it('a file name has no characters a file system refuses', () => {
-    expect(fileName(['Cat: wand/ball', 'Cat Tower 0.4'], '3mf')).toBe(
-      'Cat wand ball Cat Tower 0.4.3mf',
-    );
   });
 });
 
@@ -119,6 +112,7 @@ describe('what is missing', () => {
     beds: new Map(counts.map((count) => [count, []])),
     most: Math.max(0, ...counts),
     aimed,
+    tried: aimed,
   });
 
   it('everything at the start', () => {
@@ -133,8 +127,8 @@ describe('what is missing', () => {
   it('nothing once the search ended, though 20 did not fit', () => {
     const wanted = { counts: [1, 5, 20], most: true };
     expect(missing(found([1, 5, 14], MOST), wanted)).toBeNull();
-    expect(leftOut(found([1, 5, 14], MOST), wanted)).toEqual([20]);
-    expect(leftOut(found([1, 5], 0), wanted)).toEqual([]);
+    expect(leftOut(found([1, 5, 14], MOST), wanted)).toEqual({ tooMany: [20], unfinished: [] });
+    expect(leftOut(found([1, 5], 0), wanted)).toEqual({ tooMany: [], unfinished: [] });
   });
 
   it('a count added below the largest needs a bed but no climb', () => {

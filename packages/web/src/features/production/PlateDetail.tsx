@@ -243,6 +243,8 @@ function PrintPlate({ plate, onPress }: { plate: Plate; onPress: () => void }) {
   const reasonId = useId();
   const reason = plate.archived ? (
     <Trans>An archived plate does not print.</Trans>
+  ) : plate.waitsForFile ? (
+    <Trans>Waiting for its file from OrcaSlicer.</Trans>
   ) : versionToPrint(plate) !== null ? null : plate.versions.some((version) => version.hasFile) ? (
     <Trans>No version file gives the print time and bed temperature.</Trans>
   ) : (
@@ -521,8 +523,15 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
         </Trans>
       </p>
       {newestFirst.length === 0 ? (
-        <p className="m-0 text-muted">
-          <Trans>No versions yet.</Trans>
+        <p className="m-0 max-w-prose text-muted">
+          {plate.waitsForFile ? (
+            <Trans>
+              Waiting for its file from OrcaSlicer. Open the project that was filled for it, slice
+              the bed and send it with the farm’s plugin: that makes the first version.
+            </Trans>
+          ) : (
+            <Trans>No versions yet.</Trans>
+          )}
         </p>
       ) : (
         <table aria-labelledby={captionId} className="block w-full border-collapse desk:table">

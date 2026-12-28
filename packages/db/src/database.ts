@@ -350,6 +350,20 @@ export interface SlicerPlateLinksTable {
   updated_at: Date;
 }
 
+export interface FillBedsTable {
+  id: Generated<string>;
+  plate_id: string;
+  source_version_id: string | null;
+  file_name: string;
+  name: string;
+  count: number;
+  /** `FillObject[]` as JSON. */
+  objects: Json;
+  made_by: string | null;
+  made_at: Date;
+  sent_at: Generated<Date | null>;
+}
+
 export interface SlicerEndpointsTable {
   id: Generated<string>;
   printer_profile_id: string;
@@ -1364,6 +1378,7 @@ export interface Database {
   plate_version_objects: PlateVersionObjectsTable;
   slicer_endpoints: SlicerEndpointsTable;
   slicer_plate_links: SlicerPlateLinksTable;
+  fill_beds: FillBedsTable;
   printer_files: PrinterFilesTable;
   distributions: DistributionsTable;
   distribution_targets: DistributionTargetsTable;

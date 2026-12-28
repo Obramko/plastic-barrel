@@ -111,16 +111,17 @@ function useLastPrinted(): (at: string | null) => string {
 }
 
 /**
- * The marks a plate's name carries: a service plate, which gives no parts, and a colour no slot
- * prints.
+ * The marks a plate's name carries: a service plate, which gives no parts, one whose first file is
+ * still to come, and a colour no slot prints.
  */
 function PlateMarks({ plate, compact = false }: { plate: Plate; compact?: boolean }) {
   const { t } = useLingui();
   const unmapped = hasUnmapped(plate);
-  if (!plate.service && !unmapped) return null;
+  if (!plate.service && !unmapped && !plate.waitsForFile) return null;
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {plate.service && <ServiceMark />}
+      {plate.waitsForFile && <Chip>{t`Waiting for its file`}</Chip>}
       {unmapped &&
         (compact ? (
           <span

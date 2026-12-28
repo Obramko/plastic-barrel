@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react';
 import { Button } from '../../ui/Button.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { BedDrawing } from './BedDrawing.tsx';
-import { bedsOf, type Group, leftOut, partName, type Wanted } from './plan.ts';
+import { bedsOf, type Group, leftOut, MOST, partName, type Wanted } from './plan.ts';
 import type { SourcePart } from './projects.ts';
 import type { SearchView } from './searches.ts';
 
@@ -26,10 +26,11 @@ export function SearchState({
   onMore: () => void;
 }) {
   const { state, found } = view;
+  const out = leftOut(found, wanted);
   const canGoOn =
     state === 'failed' ||
     ((state === 'ended' || state === 'stopped') &&
-      (wanted.most || leftOut(found, wanted).length > 0));
+      (wanted.most || out.tooMany.length + out.unfinished.length > 0));
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-x-1">
       <State group={group} parts={parts} view={view} most={wanted.most} />
@@ -65,10 +66,13 @@ export function Beds({
   const { t, i18n } = useLingui();
   const counts = bedsOf(found, wanted);
   if (bed === null || counts.length === 0) return null;
-  const out = state === 'searching' ? [] : leftOut(found, wanted);
-  const outList = new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(
-    out.map((count) => `×${i18n.number(count)}`),
-  );
+  const { tooMany, unfinished } = leftOut(found, wanted);
+  const listed = (out: number[]) =>
+    new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(
+      out.map((count) => `×${i18n.number(count)}`),
+    );
+  const outList = listed(tooMany);
+  const unfinishedList = listed(unfinished);
   const outlines = group.items.map(({ part }) => parts[part]?.outline ?? []);
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -98,14 +102,22 @@ export function Beds({
           );
         })}
       </ul>
-      {out.length > 0 && (
+      {state !== 'searching' && tooMany.length > 0 && (
         <p className="m-0 text-meta text-muted">
           {t({
-            message: plural(out.length, {
+            message: plural(tooMany.length, {
               one: `${outList} does not fit, so the project gets no such bed.`,
               other: `${outList} do not fit, so the project gets no such beds.`,
             }),
           })}
+        </p>
+      )}
+      {state !== 'searching' && unfinished.length > 0 && (
+        <p className="m-0 text-meta text-muted">
+          <Trans>
+            No bed was found for {unfinishedList} before the search was stopped. “Search more” goes
+            on looking.
+          </Trans>
         </p>
       )}
     </div>
@@ -190,7 +202,8 @@ function State({
           <StatusMark icon={CheckmarkOutline} tone="text-done" label={t`The beds are ready`} />
         );
       }
-      if (state === 'stopped') {
+      // Also after a smaller count was added to a search that a person had stopped.
+      if (state === 'stopped' || found.tried < MOST) {
         const label = sets
           ? t({
               message: plural(found.most, { one: `${most} set fits`, other: `${most} sets fit` }),

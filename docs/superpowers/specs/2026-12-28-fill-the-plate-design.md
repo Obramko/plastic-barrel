@@ -177,16 +177,17 @@ uses.
 
 ## 6. Plates on the farm
 
-`POST /api/plates/fill` takes the source version and the beds: name, profile, project name, and the objects with their
-counts. In one transaction it makes a plate for each and remembers the bed in a new table, `fill_beds`. The route
-needs `catalog.manage` and `files.confirm`. Such a plate has no version until its bed is sent. It says "Waiting for
-its file from OrcaSlicer" and does not print.
+`POST /api/plates/fill` takes the source version and the projects: name, profile, the objects of one set and the
+counts. In one transaction it makes a plate for each bed and remembers it in a new table, `fill_beds`. It answers with
+the names of the projects and their beds, and the page writes the files under those names: only the farm knows which
+names are taken. The route needs `catalog.manage` and `files.confirm`. Such a plate has no version until its bed is
+sent. It says "Waiting for its file from OrcaSlicer" and does not print.
 
 **Which plate a bed gets.** A bed for the source's own profile that holds the same parts as the source plate goes to
 that plate: ×1 of a one-bracket plate makes nothing new. A bed with the same name, profile and contents as an earlier
-one keeps that plate while it is active, so filling the same part twice makes no copies. When only the contents
-differ, such as ×5 of sets with two clips instead of three, the project and its beds get the next number: "Cat wand 2
-×5".
+one keeps that plate while it is active, so filling the same part twice makes no copies. An active plate made by hand
+with the bed's name and the same parts is taken as well. When only the contents differ, such as ×5 of sets with two
+clips instead of three, the project and its beds get the next number: "Cat wand 2 ×5".
 
 **How a sent bed finds its plate.** OrcaSlicer names a job after the project's file and the bed, "Bracket Cat Tower
 0.4_Bracket ×5", so an ordinary slicer plate link cannot be made ahead: its name would never match. The plugin's

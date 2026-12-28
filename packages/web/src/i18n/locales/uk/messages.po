@@ -105,7 +105,7 @@ msgstr "{0, plural, one {Вміщується {most} набір, пробуєм�
 msgid "{0, plural, one {{most} set fits} other {{most} sets fit}}"
 msgstr "{0, plural, one {Вміщується {most} набір} few {Вміщується {most} набори} many {Вміщується {most} наборів} other {Вміщується {most} набору}}"
 
-#. placeholder {0}: out.length
+#. placeholder {0}: tooMany.length
 #: src/features/fill/BedResults.tsx
 msgid "{0, plural, one {{outList} does not fit, so the project gets no such bed.} other {{outList} do not fit, so the project gets no such beds.}}"
 msgstr "{0, plural, one {{outList} не вміщується, тож такого столу в проєкті не буде.} few {{outList} не вміщуються, тож таких столів у проєкті не буде.} many {{outList} не вміщуються, тож таких столів у проєкті не буде.} other {{outList} не вміщуються, тож таких столів у проєкті не буде.}}"
@@ -241,6 +241,11 @@ msgstr "{0, plural, one {Вміщується щонайбільше {most} на
 #: src/features/printer/MeasureBed.tsx
 msgid "{0, plural, one {Controlled measurement overdue: no free time for # day.} other {Controlled measurement overdue: no free time for # days.}}"
 msgstr "{0, plural, one {Контрольне вимірювання прострочене: # день без вільного часу.} few {Контрольне вимірювання прострочене: # дні без вільного часу.} many {Контрольне вимірювання прострочене: # днів без вільного часу.} other {Контрольне вимірювання прострочене: # дня без вільного часу.}}"
+
+#. placeholder {0}: requests.length
+#: src/features/fill/FillPage.tsx
+msgid "{0, plural, one {Create plates and download # project} other {Create plates and download # projects}}"
+msgstr "{0, plural, one {Створити плити й завантажити # проєкт} few {Створити плити й завантажити # проєкти} many {Створити плити й завантажити # проєктів} other {Створити плити й завантажити # проєкту}}"
 
 #. placeholder {0}: requests.length
 #: src/features/fill/FillPage.tsx
@@ -1090,6 +1095,10 @@ msgstr "{fraction} оберта"
 msgid "{free} was free"
 msgstr "Було вільно {free}"
 
+#: src/features/fill/FillPage.tsx
+msgid "{fresh, plural, one {# plate was created on the farm.} other {# plates were created on the farm.}}"
+msgstr "{fresh, plural, one {На фермі створено # плиту.} few {На фермі створено # плити.} many {На фермі створено # плит.} other {На фермі створено # плити.}}"
+
 #. placeholder {0}: plate.name
 #: src/features/printing/PrintForPart.tsx
 msgid "{gives} per print · {0}"
@@ -1226,6 +1235,10 @@ msgstr "у черзі: {inLine}"
 #: src/features/files/OneOffFiles.tsx
 msgid "{keepDays, plural, one {Printed without a plate or parts. The farm keeps them for # day after the last print.} other {Printed without a plate or parts. The farm keeps them for # days after the last print.}}"
 msgstr "{keepDays, plural, one {Друкуються без плити й деталей. Ферма тримає їх # день після останнього друку.} few {Друкуються без плити й деталей. Ферма тримає їх # дні після останнього друку.} many {Друкуються без плити й деталей. Ферма тримає їх # днів після останнього друку.} other {Друкуються без плити й деталей. Ферма тримає їх # дня після останнього друку.}}"
+
+#: src/features/fill/FillPage.tsx
+msgid "{kept, plural, one {# bed goes to a plate that was there.} other {# beds go to plates that were there.}}"
+msgstr "{kept, plural, one {# стіл має плиту, яка вже була.} few {# столи мають плити, які вже були.} many {# столів мають плити, які вже були.} other {# стола мають плити, які вже були.}}"
 
 #: src/features/files/VersionFiles.tsx
 msgid "{kilobytes} KB"
@@ -7394,6 +7407,14 @@ msgstr "Створити замовлення"
 msgid "Create part"
 msgstr "Створити деталь"
 
+#: src/features/fill/FillPage.tsx
+msgid "Create plates and download the project"
+msgstr "Створити плити й завантажити проєкт"
+
+#: src/features/fill/FillPage.tsx
+msgid "Create plates and download the projects"
+msgstr "Створити плити й завантажити проєкти"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Create the plate"
 msgstr "Створити плиту"
@@ -8675,6 +8696,18 @@ msgstr "Кожні"
 #: src/features/printing/PlatePicker.tsx
 msgid "Every active order has the parts it needs."
 msgstr "Кожне активне замовлення має потрібні деталі."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every bed gets a plate on the farm, and a bed sent from OrcaSlicer goes into its plate by itself."
+msgstr "Кожен стіл отримає плиту на фермі, а стіл, надісланий з OrcaSlicer, сам потрапить у свою плиту."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every bed gets a plate on the farm, such as “{example}”, and a bed sent from OrcaSlicer goes into its plate by itself. A bed that has a plate already gets no second one."
+msgstr "Кожен стіл отримає плиту на фермі, наприклад «{example}», а стіл, надісланий з OrcaSlicer, сам потрапить у свою плиту. Якщо стіл уже має плиту, другої не буде."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every bed has a plate on the farm already."
+msgstr "Усі столи вже мають плити на фермі."
 
 #: src/features/production/FilamentsView.tsx
 msgid "Every filament has a colour name."
@@ -14034,6 +14067,10 @@ msgstr "У конфігурації принтера немає розділу �
 msgid "No bed probe"
 msgstr "Немає щупа столу"
 
+#: src/features/fill/BedResults.tsx
+msgid "No bed was found for {unfinishedList} before the search was stopped. “Search more” goes on looking."
+msgstr "Пошук зупинено раніше, ніж знайшовся стіл для {unfinishedList}. «Шукати ще» продовжить його."
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "No blocks. Printers start whenever the scheduler sends a plate."
 msgstr "Блокувань немає. Принтери стартують, щойно планувальник надсилає плиту."
@@ -14448,6 +14485,10 @@ msgstr "Без плит для {printerName}: {names}."
 #: src/features/production/PlateBrowser.tsx
 msgid "No plates here."
 msgstr "Тут немає плит."
+
+#: src/features/fill/FillPage.tsx
+msgid "No plates were created. The projects can still be downloaded without them."
+msgstr "Плит не створено. Проєкти все одно можна завантажити, без плит."
 
 #: src/features/production/PlateBrowser.tsx
 msgid "No plates yet. A plate is made from a file sliced in your slicer."
@@ -15142,6 +15183,10 @@ msgstr "Примітка, її бачать усі"
 #: src/features/settings/AiConnections.tsx
 msgid "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;"
 msgstr "нотатки до заборон зняття, блокувань друку й ремонтів і повідомлення принтерів про помилки, такими, як вони написані;"
+
+#: src/features/fill/FillPage.tsx
+msgid "Nothing changes on the farm."
+msgstr "На фермі нічого не зміниться."
 
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Nothing counts grams; no warnings about the spool running out."
@@ -16033,6 +16078,10 @@ msgstr "Лише адміністратор може запустити попр
 msgid "Only an archived printer can be deleted. Archive it first."
 msgstr "Видалити можна лише архівований принтер. Спершу архівуйте його."
 
+#: src/features/fill/FillPage.tsx
+msgid "Only download the projects"
+msgstr "Лише завантажити проєкти"
+
 #: src/features/control/refusals.ts
 msgid "Only during a print"
 msgstr "Лише під час друку"
@@ -16120,6 +16169,10 @@ msgstr "Відкрити {name}"
 #: src/features/fill/FillPage.tsx
 msgid "Open a project in OrcaSlicer, slice its beds and send them to the farm as usual."
 msgstr "Відкрийте проєкт в OrcaSlicer, наріжте його столи й надішліть на ферму як завжди."
+
+#: src/features/fill/FillPage.tsx
+msgid "Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin. Keep the names of the file and its beds: the farm knows a bed by them."
+msgstr "Відкрийте проєкт в OrcaSlicer, наріжте столи й надішліть їх плагіном ферми. Не змінюйте назв файлу й столів: за ними ферма впізнає стіл."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
@@ -26440,6 +26493,18 @@ msgstr "Чекає на роль"
 msgid "Waiting for Google"
 msgstr "Чекає на Google"
 
+#: src/features/production/PlateBrowser.tsx
+msgid "Waiting for its file"
+msgstr "Чекає на файл"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Waiting for its file from OrcaSlicer."
+msgstr "Чекає на файл з OrcaSlicer."
+
+#: src/features/production/PlateDetail.tsx
+msgid "Waiting for its file from OrcaSlicer. Open the project that was filled for it, slice the bed and send it with the farm’s plugin: that makes the first version."
+msgstr "Чекає на файл з OrcaSlicer. Відкрийте проєкт, у якому заповнено цей стіл, наріжте його й надішліть плагіном ферми: так з’явиться перша версія."
+
 #: src/features/printer/MeasureBed.tsx
 msgid "Waiting for Klipper to finish starting"
 msgstr "Чекає, доки Klipper завершить запуск"
@@ -26730,6 +26795,7 @@ msgstr "Для чого вони використовуються"
 msgid "What to check"
 msgstr "Що перевірити"
 
+#: src/features/fill/FillPage.tsx
 #: src/features/printing/PrinterChooser.tsx
 msgid "What to do"
 msgstr "Що зробити"
