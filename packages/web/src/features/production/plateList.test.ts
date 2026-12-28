@@ -78,6 +78,7 @@ function plate(
     versions,
     currentVersionId: options.current === undefined ? null : `${name}-v${options.current}`,
     lastPrintedAt: options.lastPrintedAt ?? null,
+    waitsForFile: false,
   };
 }
 

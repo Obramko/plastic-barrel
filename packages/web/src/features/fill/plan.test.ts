@@ -4,7 +4,6 @@ import {
   baseName,
   bedsOf,
   type Found,
-  fileName,
   groupsOf,
   leftOut,
   MOST,
@@ -25,12 +24,6 @@ describe('names', () => {
 
   it('an object loses the extension of its file', () => {
     expect(['handle.stl', 'clip.STEP', 'v1.5'].map(partName)).toEqual(['handle', 'clip', 'v1.5']);
-  });
-
-  it('a file name has no characters a file system refuses', () => {
-    expect(fileName(['Cat: wand/ball', 'Cat Tower 0.4'], '3mf')).toBe(
-      'Cat wand ball Cat Tower 0.4.3mf',
-    );
   });
 });
 

@@ -31,21 +31,6 @@ export function partName(object: string): string {
   return object.replace(/\.(stl|step|stp|obj|amf|3mf)$/i, '').trim() || object;
 }
 
-export function bedName(name: string, count: number): string {
-  return `${name} ×${count}`;
-}
-
-/** The words joined as a file's name, without what file systems and slicers refuse in one. */
-export function fileName(words: readonly string[], extension: string): string {
-  const name = words
-    .join(' ')
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are refused in names
-    .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return `${name}.${extension}`;
-}
-
 /** The projects a printer gets: one of all parts together, or one for every part. */
 export function groupsOf(
   base: string,

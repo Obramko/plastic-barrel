@@ -1,15 +1,18 @@
 import { Add, ArrowLeft, Download } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { fillBedName, fillFileName } from '@plastic-barrel/core';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
-import { type Api, ApiError, type PrinterProfile, useApi } from '../../app/api.ts';
+import { type Api, ApiError, errorMessage, type PrinterProfile, useApi } from '../../app/api.ts';
 import { modelsQuery, profilesQuery } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
+import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
+import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
@@ -17,16 +20,14 @@ import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { BackLink, LoadState } from '../production/bits.tsx';
 import { shownVersion } from '../production/currentVersion.ts';
-import { type Plate, platesQuery } from '../production/queries.ts';
+import { PLATES_KEY, type Plate, platesQuery } from '../production/queries.ts';
 import { CountChoice } from './CountChoice.tsx';
 import type { Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
 import {
   baseName,
-  bedName,
   bedsOf,
-  fileName,
   fillRefusal,
   groupsOf,
   type How,
@@ -267,19 +268,25 @@ function Fill({
     });
   const results = chosen.flatMap((row) => resultsOf(row).map((result) => ({ row, ...result })));
   const widest = Math.max(1, ...results.map(({ view }) => view.bed?.bed.width ?? 0));
-  const requests = results.flatMap(({ row, group, view }): ProjectRequest[] => {
+  const filled = results.flatMap(({ row, group, view }): FilledProject[] => {
     const counts = bedsOf(view.found, wanted);
     if (view.bed === null || counts.length === 0) return [];
     return [
       {
-        file: fileName([group.name, profileOf(row.profileId)?.name ?? ''], '3mf'),
-        versionId: row.versionId,
-        parts: group.items.map(({ part }) => part),
-        offset: view.bed.offset,
-        beds: counts.map((count) => ({
-          name: bedName(group.name, count),
-          placements: view.found.beds.get(count) ?? [],
-        })),
+        name: group.name,
+        printerProfileId: row.profileId,
+        objects: group.items.map(({ part, count }) => ({ name: parts[part]?.name ?? '', count })),
+        counts,
+        request: {
+          file: `${fillFileName([group.name, profileOf(row.profileId)?.name ?? ''])}.3mf`,
+          versionId: row.versionId,
+          parts: group.items.map(({ part }) => part),
+          offset: view.bed.offset,
+          beds: counts.map((count) => ({
+            name: fillBedName(group.name, count),
+            placements: view.found.beds.get(count) ?? [],
+          })),
+        },
       },
     ];
   });
@@ -388,8 +395,9 @@ function Fill({
           )}
         </Section>
         <DownloadSection
-          archive={fileName([baseName(plate.name)], 'zip')}
-          requests={requests}
+          archive={`${fillFileName([baseName(plate.name)])}.zip`}
+          versionId={versionId}
+          projects={filled}
           searching={searching}
           write={engine.write}
         />
@@ -518,31 +526,84 @@ function AddPrinter({
   );
 }
 
+/** A project ready to be written, with what the farm needs to give its beds plates. */
+interface FilledProject {
+  name: string;
+  printerProfileId: string;
+  /** The objects of one set, by their names in the source project. */
+  objects: Array<{ name: string; count: number }>;
+  counts: number[];
+  request: ProjectRequest;
+}
+
+type PlateOfBed = { plateId: string; plateName: string; made: boolean };
+
 interface Made {
   url: string;
   name: string;
-  /** "×1, ×5": the beds in it; empty for the archive of all. */
   beds: number;
+  /** The plates its beds go to; empty when only the projects were asked for. */
+  plates: PlateOfBed[];
 }
 
 const linkOf = (bytes: Uint8Array<ArrayBuffer>, type: string) =>
   URL.createObjectURL(new Blob([bytes], { type }));
 
+/**
+ * Asks the farm for a plate for every bed. The projects come back under the names the farm gave
+ * them, which is how it knows a bed that is sent.
+ */
+async function givePlates(
+  api: Api,
+  versionId: string,
+  projects: readonly FilledProject[],
+): Promise<Array<{ request: ProjectRequest; plates: PlateOfBed[] }>> {
+  const { data, error, response } = await api.POST('/api/plates/fill', {
+    body: { versionId, projects: projects.map(({ request: _, ...project }) => project) },
+  });
+  if (data === undefined) {
+    throw new NoPlates(errorMessage(error) ?? `POST /api/plates/fill ${response.status}`);
+  }
+  return projects.map(({ request }, index) => {
+    const given = data.projects[index];
+    if (given === undefined) throw new NoPlates('POST /api/plates/fill');
+    return {
+      request: {
+        ...request,
+        file: `${given.fileName}.3mf`,
+        beds: request.beds.map((bed, at) => ({ ...bed, name: given.beds[at]?.name ?? bed.name })),
+      },
+      plates: given.beds,
+    };
+  });
+}
+
+/** The farm made no plates; the message says why. */
+class NoPlates extends Error {}
+
 /** Makes the projects of the beds found so far and downloads them; asks before they are lost. */
 function DownloadSection({
   archive,
-  requests,
+  versionId,
+  projects,
   searching,
   write,
 }: {
   archive: string;
-  requests: ProjectRequest[];
+  versionId: string;
+  projects: FilledProject[];
   searching: boolean;
   write: (requests: ProjectRequest[]) => Promise<Written>;
 }) {
   const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const me = useMe().data;
+  const mayMake = me != null && can(me, 'catalog.manage') && can(me, 'files.confirm');
+  const [wanted, setWanted] = useState<'plates' | 'files'>('plates');
+  const plates = mayMake && wanted === 'plates';
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'write' | { noPlates: string } | null>(null);
   const [made, setMade] = useState<Made[]>([]);
   const [taken, setTaken] = useState('');
   const urls = useRef<string[]>([]);
@@ -552,6 +613,7 @@ function DownloadSection({
     },
     [],
   );
+  const requests = projects.map(({ request }) => request);
   const beds = requests
     .map((request) => [request.file, ...request.beds.map((bed) => bed.name)].join('/'))
     .join('|');
@@ -564,14 +626,19 @@ function DownloadSection({
 
   async function download() {
     setPending(true);
-    setFailed(false);
+    setFailed(null);
     try {
-      const { files, archive: zip } = await write(requests);
+      const given = plates
+        ? await givePlates(api, versionId, projects)
+        : requests.map((request) => ({ request, plates: [] }));
+      if (plates) void queryClient.invalidateQueries({ queryKey: PLATES_KEY });
+      const { files, archive: zip } = await write(given.map(({ request }) => request));
       for (const url of urls.current) URL.revokeObjectURL(url);
       const next = files.map(({ name, bytes }, index) => ({
         name,
         url: linkOf(bytes, 'model/3mf'),
-        beds: requests[index]?.beds.length ?? 0,
+        beds: given[index]?.request.beds.length ?? 0,
+        plates: given[index]?.plates ?? [],
       }));
       const whole = zip === null ? next[0]?.url : linkOf(zip, 'application/zip');
       urls.current = [...next.map(({ url }) => url), ...(zip === null ? [] : [whole as string])];
@@ -581,14 +648,40 @@ function DownloadSection({
       link.click();
       setMade(next);
       setTaken(beds);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(error instanceof NoPlates ? { noPlates: error.message } : 'write');
     }
     setPending(false);
   }
 
+  const example = requests[0]?.beds.at(-1)?.name;
   return (
-    <Section title={t`Projects for the slicer`}>
+    <Section title={mayMake ? t`What to do` : t`Projects for the slicer`}>
+      {mayMake && (
+        <div className="max-w-prose">
+          <ChoiceCards
+            label={t`What to do`}
+            labelHidden
+            options={[
+              {
+                id: 'plates',
+                label: t`Create plates and download the projects`,
+                description:
+                  example === undefined
+                    ? t`Every bed gets a plate on the farm, and a bed sent from OrcaSlicer goes into its plate by itself.`
+                    : t`Every bed gets a plate on the farm, such as “${example}”, and a bed sent from OrcaSlicer goes into its plate by itself. A bed that has a plate already gets no second one.`,
+              },
+              {
+                id: 'files',
+                label: t`Only download the projects`,
+                description: t`Nothing changes on the farm.`,
+              },
+            ]}
+            value={wanted}
+            onChange={setWanted}
+          />
+        </div>
+      )}
       <div className="flex flex-col items-start gap-2">
         <Button
           variant="brass"
@@ -597,20 +690,34 @@ function DownloadSection({
           onPress={() => void download()}
         >
           {!pending && <Download size={16} aria-hidden="true" />}
-          {requests.length < 2
-            ? t`Download the project`
-            : t({
-                message: plural(requests.length, {
-                  one: 'Download # project',
-                  other: 'Download # projects',
-                }),
-              })}
+          {plates
+            ? requests.length < 2
+              ? t`Create plates and download the project`
+              : t({
+                  message: plural(requests.length, {
+                    one: 'Create plates and download # project',
+                    other: 'Create plates and download # projects',
+                  }),
+                })
+            : requests.length < 2
+              ? t`Download the project`
+              : t({
+                  message: plural(requests.length, {
+                    one: 'Download # project',
+                    other: 'Download # projects',
+                  }),
+                })}
         </Button>
         <p className="m-0 max-w-prose text-meta text-muted">
           {requests.length === 0 ? (
             <Trans>There is no bed to put into a project yet.</Trans>
           ) : searching ? (
             <Trans>A search is still running. The project gets the beds found so far.</Trans>
+          ) : plates ? (
+            <Trans>
+              Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin.
+              Keep the names of the file and its beds: the farm knows a bed by them.
+            </Trans>
           ) : (
             <Trans>
               Open a project in OrcaSlicer, slice its beds and send them to the farm as usual.
@@ -618,37 +725,18 @@ function DownloadSection({
           )}
         </p>
       </div>
-      {failed && (
+      {failed === 'write' && (
         <Alert tone="error">
           <Trans>The browser could not make the projects. Try again with fewer printers.</Trans>
         </Alert>
       )}
-      {made.length > 0 && (
-        <ul className="m-0 flex list-none flex-col p-0">
-          {made.map(({ name, url, beds: count }) => (
-            <li
-              key={url}
-              className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-rule border-t py-2"
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="mono break-all">{name}</span>
-                <span className="text-meta text-muted">
-                  {t({ message: plural(count, { one: '# bed', other: '# beds' }) })}
-                </span>
-              </span>
-              <a
-                href={url}
-                download={name}
-                aria-label={t`Download ${name}`}
-                className={buttonClass('plain')}
-              >
-                <Download size={16} aria-hidden="true" />
-                <Trans>Download</Trans>
-              </a>
-            </li>
-          ))}
-        </ul>
+      {failed !== null && failed !== 'write' && (
+        <Alert tone="error">
+          {failed.noPlates}{' '}
+          <Trans>No plates were created. The projects can still be downloaded without them.</Trans>
+        </Alert>
       )}
+      {made.length > 0 && <MadeProjects made={made} />}
       <ConfirmDialog
         title={t`Leave without the projects?`}
         isOpen={blocker.status === 'blocked'}
@@ -663,5 +751,79 @@ function DownloadSection({
         <Trans>The beds found here are kept only while this page is open.</Trans>
       </ConfirmDialog>
     </Section>
+  );
+}
+
+/** What was made: every project with a download of its own and the plates its beds go to. */
+function MadeProjects({ made }: { made: readonly Made[] }) {
+  const { t } = useLingui();
+  const plates = made.flatMap((project) => project.plates);
+  const fresh = plates.filter((plate) => plate.made).length;
+  const kept = plates.length - fresh;
+  return (
+    <div className="flex flex-col gap-2">
+      {plates.length > 0 && (
+        <p role="status" className="m-0">
+          {fresh === 0
+            ? t`Every bed has a plate on the farm already.`
+            : t({
+                message: plural(fresh, {
+                  one: '# plate was created on the farm.',
+                  other: '# plates were created on the farm.',
+                }),
+              })}
+          {fresh > 0 && kept > 0 && (
+            <>
+              {' '}
+              {t({
+                message: plural(kept, {
+                  one: '# bed goes to a plate that was there.',
+                  other: '# beds go to plates that were there.',
+                }),
+              })}
+            </>
+          )}
+        </p>
+      )}
+      <ul className="m-0 flex list-none flex-col p-0">
+        {made.map(({ name, url, beds: count, plates: own }) => (
+          <li
+            key={url}
+            className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-rule border-t py-2"
+          >
+            <span className="flex min-w-0 flex-col">
+              <span className="mono break-all">{name}</span>
+              {own.length === 0 ? (
+                <span className="text-meta text-muted">
+                  {t({ message: plural(count, { one: '# bed', other: '# beds' }) })}
+                </span>
+              ) : (
+                <span className="flex flex-wrap gap-x-4">
+                  {own.map(({ plateId, plateName }) => (
+                    <Link
+                      key={plateId}
+                      to="/plates/$plateId"
+                      params={{ plateId }}
+                      className="inline-flex min-h-11 items-center text-brass-hi no-underline hover:underline"
+                    >
+                      {plateName}
+                    </Link>
+                  ))}
+                </span>
+              )}
+            </span>
+            <a
+              href={url}
+              download={name}
+              aria-label={t`Download ${name}`}
+              className={buttonClass('plain')}
+            >
+              <Download size={16} aria-hidden="true" />
+              <Trans>Download</Trans>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

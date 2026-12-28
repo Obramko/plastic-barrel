@@ -244,6 +244,11 @@ msgstr "{0, plural, one {Controlled measurement overdue: no free time for # day.
 
 #. placeholder {0}: requests.length
 #: src/features/fill/FillPage.tsx
+msgid "{0, plural, one {Create plates and download # project} other {Create plates and download # projects}}"
+msgstr "{0, plural, one {Create plates and download # project} other {Create plates and download # projects}}"
+
+#. placeholder {0}: requests.length
+#: src/features/fill/FillPage.tsx
 msgid "{0, plural, one {Download # project} other {Download # projects}}"
 msgstr "{0, plural, one {Download # project} other {Download # projects}}"
 
@@ -1090,6 +1095,10 @@ msgstr "{fraction} turn"
 msgid "{free} was free"
 msgstr "{free} was free"
 
+#: src/features/fill/FillPage.tsx
+msgid "{fresh, plural, one {# plate was created on the farm.} other {# plates were created on the farm.}}"
+msgstr "{fresh, plural, one {# plate was created on the farm.} other {# plates were created on the farm.}}"
+
 #. placeholder {0}: plate.name
 #: src/features/printing/PrintForPart.tsx
 msgid "{gives} per print · {0}"
@@ -1226,6 +1235,10 @@ msgstr "{inLine} in line"
 #: src/features/files/OneOffFiles.tsx
 msgid "{keepDays, plural, one {Printed without a plate or parts. The farm keeps them for # day after the last print.} other {Printed without a plate or parts. The farm keeps them for # days after the last print.}}"
 msgstr "{keepDays, plural, one {Printed without a plate or parts. The farm keeps them for # day after the last print.} other {Printed without a plate or parts. The farm keeps them for # days after the last print.}}"
+
+#: src/features/fill/FillPage.tsx
+msgid "{kept, plural, one {# bed goes to a plate that was there.} other {# beds go to plates that were there.}}"
+msgstr "{kept, plural, one {# bed goes to a plate that was there.} other {# beds go to plates that were there.}}"
 
 #: src/features/files/VersionFiles.tsx
 msgid "{kilobytes} KB"
@@ -7394,6 +7407,14 @@ msgstr "Create order"
 msgid "Create part"
 msgstr "Create part"
 
+#: src/features/fill/FillPage.tsx
+msgid "Create plates and download the project"
+msgstr "Create plates and download the project"
+
+#: src/features/fill/FillPage.tsx
+msgid "Create plates and download the projects"
+msgstr "Create plates and download the projects"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Create the plate"
 msgstr "Create the plate"
@@ -8675,6 +8696,18 @@ msgstr "Every"
 #: src/features/printing/PlatePicker.tsx
 msgid "Every active order has the parts it needs."
 msgstr "Every active order has the parts it needs."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every bed gets a plate on the farm, and a bed sent from OrcaSlicer goes into its plate by itself."
+msgstr "Every bed gets a plate on the farm, and a bed sent from OrcaSlicer goes into its plate by itself."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every bed gets a plate on the farm, such as “{example}”, and a bed sent from OrcaSlicer goes into its plate by itself. A bed that has a plate already gets no second one."
+msgstr "Every bed gets a plate on the farm, such as “{example}”, and a bed sent from OrcaSlicer goes into its plate by itself. A bed that has a plate already gets no second one."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every bed has a plate on the farm already."
+msgstr "Every bed has a plate on the farm already."
 
 #: src/features/production/FilamentsView.tsx
 msgid "Every filament has a colour name."
@@ -14449,6 +14482,10 @@ msgstr "No plates for {printerName}: {names}."
 msgid "No plates here."
 msgstr "No plates here."
 
+#: src/features/fill/FillPage.tsx
+msgid "No plates were created. The projects can still be downloaded without them."
+msgstr "No plates were created. The projects can still be downloaded without them."
+
 #: src/features/production/PlateBrowser.tsx
 msgid "No plates yet. A plate is made from a file sliced in your slicer."
 msgstr "No plates yet. A plate is made from a file sliced in your slicer."
@@ -15142,6 +15179,10 @@ msgstr "Note, shown to everyone"
 #: src/features/settings/AiConnections.tsx
 msgid "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;"
 msgstr "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;"
+
+#: src/features/fill/FillPage.tsx
+msgid "Nothing changes on the farm."
+msgstr "Nothing changes on the farm."
 
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Nothing counts grams; no warnings about the spool running out."
@@ -16033,6 +16074,10 @@ msgstr "Only an admin can start through a print block. Ask one, or start later."
 msgid "Only an archived printer can be deleted. Archive it first."
 msgstr "Only an archived printer can be deleted. Archive it first."
 
+#: src/features/fill/FillPage.tsx
+msgid "Only download the projects"
+msgstr "Only download the projects"
+
 #: src/features/control/refusals.ts
 msgid "Only during a print"
 msgstr "Only during a print"
@@ -16120,6 +16165,10 @@ msgstr "Open {name}"
 #: src/features/fill/FillPage.tsx
 msgid "Open a project in OrcaSlicer, slice its beds and send them to the farm as usual."
 msgstr "Open a project in OrcaSlicer, slice its beds and send them to the farm as usual."
+
+#: src/features/fill/FillPage.tsx
+msgid "Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin. Keep the names of the file and its beds: the farm knows a bed by them."
+msgstr "Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin. Keep the names of the file and its beds: the farm knows a bed by them."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
@@ -26440,6 +26489,18 @@ msgstr "Waiting for a role"
 msgid "Waiting for Google"
 msgstr "Waiting for Google"
 
+#: src/features/production/PlateBrowser.tsx
+msgid "Waiting for its file"
+msgstr "Waiting for its file"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Waiting for its file from OrcaSlicer."
+msgstr "Waiting for its file from OrcaSlicer."
+
+#: src/features/production/PlateDetail.tsx
+msgid "Waiting for its file from OrcaSlicer. Open the project that was filled for it, slice the bed and send it with the farm’s plugin: that makes the first version."
+msgstr "Waiting for its file from OrcaSlicer. Open the project that was filled for it, slice the bed and send it with the farm’s plugin: that makes the first version."
+
 #: src/features/printer/MeasureBed.tsx
 msgid "Waiting for Klipper to finish starting"
 msgstr "Waiting for Klipper to finish starting"
@@ -26730,6 +26791,7 @@ msgstr "What they are used for"
 msgid "What to check"
 msgstr "What to check"
 
+#: src/features/fill/FillPage.tsx
 #: src/features/printing/PrinterChooser.tsx
 msgid "What to do"
 msgstr "What to do"

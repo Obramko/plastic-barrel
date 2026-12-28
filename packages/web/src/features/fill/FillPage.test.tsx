@@ -98,6 +98,7 @@ function plate(
     versions: [version],
     currentVersionId: version.id,
     lastPrintedAt: null,
+    waitsForFile: false,
   };
 }
 
@@ -122,12 +123,39 @@ const wand = save({
   ],
 });
 
+interface FillBody {
+  versionId: string;
+  projects: Array<{
+    name: string;
+    printerProfileId: string;
+    objects: Array<{ name: string; count: number }>;
+    counts: number[];
+  }>;
+}
+
+/** What the page asked the farm for plates with. */
+let asked: FillBody[];
+/** The farm's answer to it; null for a refusal. */
+let answer: ((body: FillBody) => object) | null;
+/** The rights to make plates, for the person on the page. */
+const MAKER = ['catalog.manage', 'files.confirm'];
+let rights: string[];
+
 function serve(files: Record<string, Uint8Array>, plates = [BRACKET, MOUSE]) {
-  const json = fakeFetch((_method, path) => {
+  const json = fakeFetch((_method, path, body) => {
+    if (path === '/api/plates/fill') {
+      asked.push(body as FillBody);
+      return answer === null
+        ? { status: 404, body: { code: 'version_not_found', error: 'No such plate version' } }
+        : { status: 200, body: answer(body as FillBody) };
+    }
     if (path === '/api/auth/me') {
       return {
         status: 200,
-        body: me({ username: 'tabby', permissions: ['printers.view', ...PRODUCTION_VIEWS] }),
+        body: me({
+          username: 'tabby',
+          permissions: ['printers.view', ...PRODUCTION_VIEWS, ...rights],
+        }),
       };
     }
     if (path === '/api/plates') return { status: 200, body: plates };
@@ -162,6 +190,9 @@ let downloads: Array<{ name: string; blob: Blob }>;
 
 beforeEach(() => {
   paused = false;
+  asked = [];
+  answer = null;
+  rights = [];
   downloads = [];
   vi.stubGlobal('WebSocket', SilentSocket);
   const blobs = new Map<string, Blob>();
@@ -330,6 +361,108 @@ describe('filling a bed', () => {
     await waitFor(() => expect(history.location.pathname).not.toMatch(/fill$/));
   });
 
+  describe('for someone who may make plates', () => {
+    /** Names every project with a number, as the farm does when the name is taken. */
+    const numbered = ({ projects }: FillBody) => ({
+      projects: projects.map(({ name, counts }) => ({
+        name: `${name} 2`,
+        fileName: `${name} 2 Cat Tower 0.4`,
+        beds: counts.map((count) => ({
+          count,
+          name: `${name} 2 ×${count}`,
+          plateId: id(`d${String(count).padStart(4, '0')}`),
+          plateName: `${name} 2 ×${count}`,
+          made: count > 1,
+        })),
+      })),
+    });
+
+    it('creates the plates first and names the project as the farm says', async () => {
+      const user = userEvent.setup();
+      rights = MAKER;
+      answer = numbered;
+      open(serve({ [versionOf(BRACKET)]: wand }));
+      await within(await rowOf('Cat Tower')).findByText(/^At most \d+ sets fit$/);
+      expect(
+        screen.getByRole('radio', { name: /^Create plates and download the projects/ }),
+      ).toBeChecked();
+      for (const count of ['5', '10', '20']) {
+        await user.click(screen.getByRole('checkbox', { name: count }));
+      }
+      await user.click(
+        screen.getByRole('button', { name: 'Create plates and download the project' }),
+      );
+      await waitFor(() => expect(downloads).toHaveLength(1));
+      expect(asked).toEqual([
+        {
+          versionId: versionOf(BRACKET),
+          projects: [
+            {
+              name: 'Bracket',
+              printerProfileId: TOWER.id,
+              objects: [
+                { name: 'Handle & 100', count: 1 },
+                { name: 'Clip & 101', count: 3 },
+              ],
+              counts: [1, expect.any(Number)],
+            },
+          ],
+        },
+      ]);
+      const most = asked[0]?.projects[0]?.counts[1];
+      expect(downloads[0]?.name).toBe('Bracket 2 Cat Tower 0.4.3mf');
+      expect(openProject(await bytesOf(0)).plates.map(({ name }) => name)).toEqual([
+        'Bracket 2 ×1',
+        `Bracket 2 ×${most}`,
+      ]);
+      expect(
+        screen.getByText('1 plate was created on the farm. 1 bed goes to a plate that was there.'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: `Bracket 2 ×${most}` })).toHaveAttribute(
+        'href',
+        expect.stringMatching(/^\/plates\//),
+      );
+    });
+
+    it('only downloads when asked to', async () => {
+      const user = userEvent.setup();
+      rights = MAKER;
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      await within(await rowOf('Cat Tower')).findByText('At most 9 fit');
+      await user.click(screen.getByRole('radio', { name: /^Only download the projects/ }));
+      await user.click(screen.getByRole('button', { name: 'Download the project' }));
+      await waitFor(() => expect(downloads).toHaveLength(1));
+      expect(asked).toEqual([]);
+      expect(downloads[0]?.name).toBe('Bracket Cat Tower 0.4.3mf');
+    });
+
+    it('says that no plates were created and still downloads without them', async () => {
+      const user = userEvent.setup();
+      rights = MAKER;
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      await within(await rowOf('Cat Tower')).findByText('At most 9 fit');
+      await user.click(
+        screen.getByRole('button', { name: 'Create plates and download the project' }),
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent('No plates were created.');
+      expect(downloads).toEqual([]);
+      await user.click(screen.getByRole('radio', { name: /^Only download the projects/ }));
+      await user.click(screen.getByRole('button', { name: 'Download the project' }));
+      await waitFor(() => expect(downloads).toHaveLength(1));
+    });
+  });
+
+  it.each([['catalog.manage'], ['files.confirm']])(
+    'offers no plates to someone with only %s',
+    async (right) => {
+      rights = [right];
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      await rowOf('Cat Tower');
+      expect(screen.getByRole('button', { name: /^Download/ })).toBeInTheDocument();
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    },
+  );
+
   it('gives the reason in place of the parts for a damaged project', async () => {
     open(serve({ [versionOf(BRACKET)]: new Uint8Array([1, 2, 3]) }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The project is damaged.');
@@ -341,6 +474,16 @@ describe('filling a bed', () => {
     const history = open(serve({ [versionOf(BRACKET)]: bracket }), BRACKET, '');
     await user.click(await screen.findByRole('button', { name: 'Fill the bed' }));
     await waitFor(() => expect(history.location.pathname).toBe(`/plates/${BRACKET.id}/fill`));
+  });
+
+  it('a plate made for a bed says that it waits for its file', async () => {
+    const empty = { ...BRACKET, versions: [], currentVersionId: null, waitsForFile: true };
+    rights = ['prints.start'];
+    open(serve({}, [empty] as never), BRACKET, '');
+    const button = await screen.findByRole('button', { name: 'Print' });
+    expect(button).toHaveAccessibleDescription('Waiting for its file from OrcaSlicer.');
+    expect(screen.getByText(/that makes the first version/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fill the bed' })).not.toBeInTheDocument();
   });
 
   it('a version without a project turns the button off with the reason', async () => {
