@@ -1,0 +1,21 @@
+{
+  "name": "@plastic-barrel/nest",
+  "version": "0.0.0",
+  "description": "Fills a 3D printer's bed with copies of parts",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sparrow.wasm": "./rust/sparrow.wasm",
+    "./test/project-file": "./test/project-file.ts",
+    "./test/shapes": "./test/shapes.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "clipper2-ts": "3.0.1",
+    "fflate": "0.8.4"
+  }
+}

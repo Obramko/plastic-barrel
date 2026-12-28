@@ -212,7 +212,8 @@ Each **Send** also saves a copy of the open project, unsaved changes included, a
 gcode. It goes to the version the file became, or to the waiting upload or the one-off file, which hands
 it to the version when someone links the file (see the plate version's **Project**). OrcaSlicer's send
 window shows "Sending the project 40 %" after the gcode. A version or a one-off file that has a project
-already keeps it.
+already keeps it. From a version with a project the farm can make beds with more copies of the part: see
+[Fill the bed](../daily-work/fill-the-bed.md).
 
 When the copy cannot be saved or sent, the gcode stays as it is and a notification says "Sent the file;
 the project was not sent", with the reason. To send the gcode alone, untick **Send the project with each

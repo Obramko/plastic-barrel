@@ -31,7 +31,8 @@ function appPolicy(host: string | undefined): string {
   const socket = host !== undefined && PLAIN_HOST.test(host) ? ` ws://${host} wss://${host}` : '';
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    // The page that fills a bed compiles its layout module; the word allows no other code.
+    "script-src 'self' 'wasm-unsafe-eval'",
     `style-src 'self' ${REACT_ARIA_STYLES}`,
     "font-src 'self'",
     "img-src 'self' data: blob: http: https:",

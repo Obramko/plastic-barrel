@@ -4858,6 +4858,13 @@ export interface paths {
                                         sentByName: string | null;
                                         /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                                         thumbnailUrl: string | null;
+                                        /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                                        project: {
+                                            /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                            plate: number | null;
+                                            /** @description Whether the server could read the project. */
+                                            checked: boolean;
+                                        } | null;
                                         /** @description The filament changes at a pause, in file order. */
                                         pauseChanges: {
                                             toSlot: number | null;
@@ -5218,6 +5225,13 @@ export interface paths {
                                     sentByName: string | null;
                                     /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                                     thumbnailUrl: string | null;
+                                    /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                                    project: {
+                                        /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                        plate: number | null;
+                                        /** @description Whether the server could read the project. */
+                                        checked: boolean;
+                                    } | null;
                                     /** @description The filament changes at a pause, in file order. */
                                     pauseChanges: {
                                         toSlot: number | null;
@@ -10005,6 +10019,13 @@ export interface paths {
                                 sentByName: string | null;
                                 /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                                 thumbnailUrl: string | null;
+                                /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                                project: {
+                                    /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                    plate: number | null;
+                                    /** @description Whether the server could read the project. */
+                                    checked: boolean;
+                                } | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -10122,6 +10143,13 @@ export interface paths {
                                 sentByName: string | null;
                                 /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                                 thumbnailUrl: string | null;
+                                /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                                project: {
+                                    /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                    plate: number | null;
+                                    /** @description Whether the server could read the project. */
+                                    checked: boolean;
+                                } | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -10320,6 +10348,13 @@ export interface paths {
                                 sentByName: string | null;
                                 /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                                 thumbnailUrl: string | null;
+                                /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                                project: {
+                                    /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                    plate: number | null;
+                                    /** @description Whether the server could read the project. */
+                                    checked: boolean;
+                                } | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -10632,6 +10667,13 @@ export interface paths {
                                 sentByName: string | null;
                                 /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                                 thumbnailUrl: string | null;
+                                /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                                project: {
+                                    /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                    plate: number | null;
+                                    /** @description Whether the server could read the project. */
+                                    checked: boolean;
+                                } | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -11788,6 +11830,13 @@ export interface paths {
                                     sentByName: string | null;
                                     /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                                     thumbnailUrl: string | null;
+                                    /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                                    project: {
+                                        /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                        plate: number | null;
+                                        /** @description Whether the server could read the project. */
+                                        checked: boolean;
+                                    } | null;
                                     /** @description The filament changes at a pause, in file order. */
                                     pauseChanges: {
                                         toSlot: number | null;
@@ -12413,6 +12462,13 @@ export interface paths {
                             sentByName: string | null;
                             /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                             thumbnailUrl: string | null;
+                            /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                            project: {
+                                /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                plate: number | null;
+                                /** @description Whether the server could read the project. */
+                                checked: boolean;
+                            } | null;
                             /** @description The filament changes at a pause, in file order. */
                             pauseChanges: {
                                 toSlot: number | null;
@@ -67100,6 +67156,13 @@ export interface paths {
                                 sentByName: string | null;
                                 /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                                 thumbnailUrl: string | null;
+                                /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                                project: {
+                                    /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                    plate: number | null;
+                                    /** @description Whether the server could read the project. */
+                                    checked: boolean;
+                                } | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -67254,6 +67317,13 @@ export interface paths {
                                 sentByName: string | null;
                                 /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
                                 thumbnailUrl: string | null;
+                                /** @description The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one. */
+                                project: {
+                                    /** @description The number of the plate of the project the version was sliced from; null when none matched. */
+                                    plate: number | null;
+                                    /** @description Whether the server could read the project. */
+                                    checked: boolean;
+                                } | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;

@@ -85,6 +85,31 @@ msgstr "(with a photo)"
 msgid "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
 msgstr "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
 
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{most} fits, trying {next}} other {{most} fit, trying {next}}}"
+msgstr "{0, plural, one {{most} fits, trying {next}} other {{most} fit, trying {next}}}"
+
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{most} fits} other {{most} fit}}"
+msgstr "{0, plural, one {{most} fits} other {{most} fit}}"
+
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{most} set fits, trying {next}} other {{most} sets fit, trying {next}}}"
+msgstr "{0, plural, one {{most} set fits, trying {next}} other {{most} sets fit, trying {next}}}"
+
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{most} set fits} other {{most} sets fit}}"
+msgstr "{0, plural, one {{most} set fits} other {{most} sets fit}}"
+
+#. placeholder {0}: out.length
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{outList} does not fit, so the project gets no such bed.} other {{outList} do not fit, so the project gets no such beds.}}"
+msgstr "{0, plural, one {{outList} does not fit, so the project gets no such bed.} other {{outList} do not fit, so the project gets no such beds.}}"
+
 #. placeholder {0}: entry.spools
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
@@ -104,6 +129,11 @@ msgstr "{0, plural, one {# browser, kiosk or bot} other {# browsers, kiosks and 
 #: src/features/printer/HostPanel.tsx
 msgid "{0, plural, one {# core} other {# cores}}"
 msgstr "{0, plural, one {# core} other {# cores}}"
+
+#. placeholder {0}: parts.length
+#: src/features/fill/FillPage.tsx
+msgid "{0, plural, one {# different part from the project of version {number}} other {# different parts from the project of version {number}}}"
+msgstr "{0, plural, one {# different part from the project of version {number}} other {# different parts from the project of version {number}}}"
 
 #. placeholder {0}: data.entries
 #: src/features/settings/system/DebugLogsSection.tsx
@@ -197,10 +227,25 @@ msgstr "{0, plural, one {An archived plate does not print. One queue row prints 
 msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 msgstr "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {At most {most} fits} other {At most {most} fit}}"
+msgstr "{0, plural, one {At most {most} fits} other {At most {most} fit}}"
+
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {At most {most} set fits} other {At most {most} sets fit}}"
+msgstr "{0, plural, one {At most {most} set fits} other {At most {most} sets fit}}"
+
 #. placeholder {0}: printer.bedLevel.overdueDays
 #: src/features/printer/MeasureBed.tsx
 msgid "{0, plural, one {Controlled measurement overdue: no free time for # day.} other {Controlled measurement overdue: no free time for # days.}}"
 msgstr "{0, plural, one {Controlled measurement overdue: no free time for # day.} other {Controlled measurement overdue: no free time for # days.}}"
+
+#. placeholder {0}: requests.length
+#: src/features/fill/FillPage.tsx
+msgid "{0, plural, one {Download # project} other {Download # projects}}"
+msgstr "{0, plural, one {Download # project} other {Download # projects}}"
 
 #. placeholder {0}: end.nights
 #: src/features/queues/queueText.ts
@@ -496,6 +541,12 @@ msgstr "{0}, per core {1}"
 msgid "{0}, since {began}, end unknown"
 msgstr "{0}, since {began}, end unknown"
 
+#. placeholder {0}: plate.name
+#. placeholder {1}: version.number
+#: src/features/fill/PrinterRow.tsx
+msgid "{0}, version {1}"
+msgstr "{0}, version {1}"
+
 #. placeholder {0}: printer.name
 #. placeholder {1}: describedWith(status.text, warnings, status.filamentNote === null ? filamentWords : null)
 #: src/features/farm/PrinterCards.tsx
@@ -667,6 +718,10 @@ msgstr "{count, plural, one {{who} is here at {at}} other {{who} are here at {at
 #: src/features/scheduler/decisionText.tsx
 msgid "{count, plural, one {{who} is here too at {at}} other {{who} are here too at {at}}}"
 msgstr "{count, plural, one {{who} is here too at {at}} other {{who} are here too at {at}}}"
+
+#: src/features/fill/FillPage.tsx
+msgid "{count, plural, one {# bed} other {# beds}}"
+msgstr "{count, plural, one {# bed} other {# beds}}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{count, plural, one {# day} other {# days}}"
@@ -3301,6 +3356,10 @@ msgstr "A screen asks to sign in. Choose the kiosk it works as."
 msgid "A screw closer than this to the base screw counts as level. 0.05 mm is about 6 minutes of a turn on an M3 screw."
 msgstr "A screw closer than this to the base screw counts as level. 0.05 mm is about 6 minutes of a turn on an M3 screw."
 
+#: src/features/fill/FillPage.tsx
+msgid "A search is still running. The project gets the beds found so far."
+msgstr "A search is still running. The project gets the beds found so far."
+
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
@@ -3356,6 +3415,10 @@ msgstr "A source limits how many printers heat their beds at once. Each printer 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "A source stays in its location; only printers there can use it."
 msgstr "A source stays in its location; only printers there can use it."
+
+#: src/features/fill/BedResults.tsx
+msgid "A spiral vase prints one part at a time."
+msgstr "A spiral vase prints one part at a time."
 
 #: src/features/printing/ToolSpools.tsx
 msgid "A spool for each tool"
@@ -3515,6 +3578,7 @@ msgctxt "order state"
 msgid "Active"
 msgstr "Active"
 
+#: src/features/fill/CountChoice.tsx
 #: src/features/production/BomEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
@@ -3542,6 +3606,10 @@ msgstr "Add a colour"
 #: src/features/queues/ConditionTree.tsx
 msgid "Add a condition"
 msgstr "Add a condition"
+
+#: src/features/fill/CountChoice.tsx
+msgid "Add a count"
+msgstr "Add a count"
 
 #: src/features/production/OrderDatesFields.tsx
 msgid "Add a date"
@@ -3603,6 +3671,7 @@ msgid "Add a person to {name}"
 msgstr "Add a person to {name}"
 
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/fill/FillPage.tsx
 msgid "Add a printer"
 msgstr "Add a printer"
 
@@ -4262,6 +4331,10 @@ msgstr "Another AI connection already has this name."
 msgid "Another API token already answers for this scheduler."
 msgstr "Another API token already answers for this scheduler."
 
+#: src/features/fill/CountChoice.tsx
+msgid "Another count"
+msgstr "Another count"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Another download of the farm is still running. Wait for it to end."
 msgstr "Another download of the farm is still running. Wait for it to end."
@@ -4483,6 +4556,10 @@ msgstr "As in the profile"
 #: src/features/files/LinkFileDialog.tsx
 msgid "As in version {version}."
 msgstr "As in version {version}."
+
+#: src/features/fill/CountChoice.tsx
+msgid "As many as fit"
+msgstr "As many as fit"
 
 #: src/features/settings/GroupPickField.tsx
 msgid "As on the farm"
@@ -4866,6 +4943,10 @@ msgstr "Bed"
 #: src/features/control/ScrewsDialog.tsx
 msgid "bed {0} °C"
 msgstr "bed {0} °C"
+
+#: src/features/fill/PrinterRow.tsx
+msgid "bed {size}"
+msgstr "bed {size}"
 
 #: src/features/condition/columns.tsx
 msgctxt "condition card"
@@ -6937,6 +7018,10 @@ msgstr "Could not load the prints."
 msgid "Could not load the profile’s own settings."
 msgstr "Could not load the profile’s own settings."
 
+#: src/features/fill/PrinterRow.tsx
+msgid "Could not load the project. Reload the page."
+msgstr "Could not load the project. Reload the page."
+
 #: src/features/production/ArchivePlateDialog.tsx
 msgid "Could not load the queue rows of this plate."
 msgstr "Could not load the queue rows of this plate."
@@ -7925,6 +8010,14 @@ msgstr "Done switches the bed off."
 msgid "Done, back to auto"
 msgstr "Done, back to auto"
 
+#: src/features/fill/FillPage.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/features/fill/FillPage.tsx
+msgid "Download {name}"
+msgstr "Download {name}"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Download the farm"
 msgstr "Download the farm"
@@ -7937,6 +8030,10 @@ msgstr "Download the farm"
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "Download the plugin for OrcaSlicer 2.5"
 msgstr "Download the plugin for OrcaSlicer 2.5"
+
+#: src/features/fill/FillPage.tsx
+msgid "Download the project"
+msgstr "Download the project"
 
 #. placeholder {0}: look.label
 #: src/features/settings/GroupOrderField.tsx
@@ -7999,6 +8096,10 @@ msgstr "During a print the file sets this fan and overrides your speed at the ne
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 
+#: src/features/fill/CountChoice.tsx
+msgid "Each count becomes a bed of its own in the project. A count that does not fit a printer is left out for it."
+msgstr "Each count becomes a bed of its own in the project. A count that does not fit a printer is left out for it."
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Each day the bot posts a message here, pins it and keeps it up to date: when to go, today’s visits and who will be there. Its replies quote that message."
 msgstr "Each day the bot posts a message here, pins it and keeps it up to date: when to go, today’s visits and who will be there. Its replies quote that message."
@@ -8019,6 +8120,10 @@ msgstr "Each filament slot moves to the filament profile of the same name for {t
 msgctxt "set for"
 msgid "each kiosk"
 msgstr "each kiosk"
+
+#: src/features/fill/FillPage.tsx
+msgid "Each on its own"
+msgstr "Each on its own"
 
 #: src/features/settings/LightFields.tsx
 msgid "Each one left empty follows the farm."
@@ -8446,6 +8551,11 @@ msgstr "Enforced by the manager"
 msgid "Enlarge the picture of {name}"
 msgstr "Enlarge the picture of {name}"
 
+#: src/features/fill/BedResults.tsx
+msgctxt "ends a search"
+msgid "Enough"
+msgstr "Enough"
+
 #: src/features/help/AskPanel.tsx
 msgid "Enough questions for now. Ask again after {time}."
 msgstr "Enough questions for now. Ask again after {time}."
@@ -8589,6 +8699,14 @@ msgstr "Every other queue here has a row of this order for these parts already."
 #: src/features/settings/SpoolDisplay.tsx
 msgid "Every page and the chat bot show a spool the same way: its colour, a first line and a second line with the details."
 msgstr "Every page and the chat bot show a spool the same way: its colour, a first line and a second line with the details."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every part gets projects of its own."
+msgstr "Every part gets projects of its own."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every part has 0, so there is nothing to lay out."
+msgstr "Every part has 0, so there is nothing to lay out."
 
 #: src/features/farm/NeedsYou.tsx
 msgid "every part is good"
@@ -9196,6 +9314,12 @@ msgstr "Files volume"
 #: src/features/access/permissions.ts
 msgid "files, starts, pauses, rejects and alarms"
 msgstr "files, starts, pauses, rejects and alarms"
+
+#: src/features/fill/FillPage.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/pages/FillPlatePage.tsx
+msgid "Fill the bed"
+msgstr "Fill the bed"
 
 #: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PlatePicker.tsx
@@ -10531,9 +10655,17 @@ msgstr "How many one print gives"
 msgid "How many parts of each kind are rejected? The rest go on."
 msgstr "How many parts of each kind are rejected? The rest go on."
 
+#: src/features/fill/FillPage.tsx
+msgid "How many parts on the bed"
+msgstr "How many parts on the bed"
+
 #: src/features/settings/texts.ts
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
 msgstr "How many printers may stand idle before anyone is called. Anyone can still go for them."
+
+#: src/features/fill/FillPage.tsx
+msgid "How many sets on the bed"
+msgstr "How many sets on the bed"
 
 #: src/features/queues/RowDialog.tsx
 msgid "How many to make"
@@ -10590,6 +10722,10 @@ msgstr "How to create a GitHub token"
 #: src/features/help/AskPanel.tsx
 msgid "How to do that is in the documentation."
 msgstr "How to do that is in the documentation."
+
+#: src/features/fill/FillPage.tsx
+msgid "How to fill"
+msgstr "How to fill"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "How to replace a farm that holds data"
@@ -11517,6 +11653,10 @@ msgstr "Layer shift"
 msgid "Layers from {from} to {to} mm"
 msgstr "Layers from {from} to {to} mm"
 
+#: src/features/fill/FillPage.tsx
+msgid "Leave"
+msgstr "Leave"
+
 #: src/features/settings/texts.ts
 msgid "Leave as sent"
 msgstr "Leave as sent"
@@ -11549,6 +11689,10 @@ msgstr "Leave the print on the bed until the hold ends."
 #: src/features/printer/SpoolCard.tsx
 msgid "Leave the spool on."
 msgstr "Leave the spool on."
+
+#: src/features/fill/FillPage.tsx
+msgid "Leave without the projects?"
+msgstr "Leave without the projects?"
 
 #: src/features/schedule/PersonPresence.tsx
 msgctxt "another person"
@@ -11611,6 +11755,10 @@ msgstr "Less"
 #: src/features/settings/GroupPickField.tsx
 msgid "Less idle time"
 msgstr "Less idle time"
+
+#: src/features/fill/FillPage.tsx
+msgid "Less space"
+msgstr "Less space"
 
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
@@ -12261,6 +12409,7 @@ msgstr "Loading the parts…"
 msgid "Loading the past…"
 msgstr "Loading the past…"
 
+#: src/features/fill/FillPage.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "Loading the plate…"
 msgstr "Loading the plate…"
@@ -12521,6 +12670,10 @@ msgstr "looking at a camera switches its light"
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Looking for colours and effects…"
 msgstr "Looking for colours and effects…"
+
+#: src/features/fill/BedResults.tsx
+msgid "Looking for room"
+msgstr "Looking for room"
 
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
@@ -13193,6 +13346,10 @@ msgstr "More rows"
 #: src/features/settings/Personalisation.tsx
 msgid "More seconds"
 msgstr "More seconds"
+
+#: src/features/fill/FillPage.tsx
+msgid "More space"
+msgstr "More space"
 
 #: src/features/printing/ClearButton.tsx
 msgid "More ways to clear {name}"
@@ -14412,6 +14569,10 @@ msgstr "No products yet. A product is what an order asks for, such as a cat wand
 msgid "No profile"
 msgstr "No profile"
 
+#: src/features/fill/FillPage.tsx
+msgid "No project for this profile yet. Send any plate for it from OrcaSlicer."
+msgstr "No project for this profile yet. Send any plate for it from OrcaSlicer."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
@@ -14999,6 +15160,10 @@ msgstr "nothing fits {0}"
 msgctxt "printer tile"
 msgid "Nothing fits its spool"
 msgstr "Nothing fits its spool"
+
+#: src/features/fill/BedResults.tsx
+msgid "Nothing fits this bed"
+msgstr "Nothing fits this bed"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Nothing for “{search}” on {printerName}"
@@ -15678,11 +15843,16 @@ msgstr "One kind apart from its shelf, such as “Print paused: silent in Telegr
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
 msgstr "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
 
+#: src/features/fill/CountChoice.tsx
 #: src/features/production/OrderDatesFields.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "One less"
 msgstr "One less"
+
+#: src/features/fill/FillPage.tsx
+msgid "One less {label}"
+msgstr "One less {label}"
 
 #: src/features/settings/Personalisation.tsx
 msgid "One list"
@@ -15708,11 +15878,16 @@ msgstr "One minute more"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/ProductCards.tsx
+#: src/features/fill/CountChoice.tsx
 #: src/features/production/OrderDatesFields.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "One more"
 msgstr "One more"
+
+#: src/features/fill/FillPage.tsx
+msgid "One more {label}"
+msgstr "One more {label}"
 
 #: src/features/printing/RejectsDialog.tsx
 msgid "One more rejected {name}"
@@ -15763,6 +15938,10 @@ msgstr "One question more"
 #: src/features/production/OrderForm.tsx
 msgid "One rule per colour of a part. A colour without a rule accepts any filament."
 msgstr "One rule per colour of a part. A colour without a rule accepts any filament."
+
+#: src/features/fill/BedResults.tsx
+msgid "One set does not fit this bed"
+msgstr "One set does not fit this bed"
 
 #: src/features/farm/display.ts
 msgid "One table"
@@ -15937,6 +16116,10 @@ msgstr "Open {0}"
 #: src/features/scheduler/ConfirmStartGroup.tsx
 msgid "Open {name}"
 msgstr "Open {name}"
+
+#: src/features/fill/FillPage.tsx
+msgid "Open a project in OrcaSlicer, slice its beds and send them to the farm as usual."
+msgstr "Open a project in OrcaSlicer, slice its beds and send them to the farm as usual."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
@@ -16305,6 +16488,10 @@ msgstr "part"
 msgid "Part"
 msgstr "Part"
 
+#: src/features/fill/FillPage.tsx
+msgid "Part “{first}” from the project of version {number}"
+msgstr "Part “{first}” from the project of version {number}"
+
 #: src/features/printing/Recount.tsx
 msgid "Part and filament"
 msgstr "Part and filament"
@@ -16373,6 +16560,10 @@ msgstr "Parts of the system tab"
 #: src/features/control/ControlTab.tsx
 msgid "Parts of the tab"
 msgstr "Parts of the tab"
+
+#: src/features/fill/FillPage.tsx
+msgid "Parts on the bed"
+msgstr "Parts on the bed"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "parts only"
@@ -16991,6 +17182,7 @@ msgid "Plate: {name} ×{count}"
 msgstr "Plate: {name} ×{count}"
 
 #: src/app/navItems.tsx
+#: src/features/fill/FillPage.tsx
 #: src/features/production/PlateBrowser.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
@@ -17518,6 +17710,7 @@ msgstr "printers"
 #: src/features/access/permissions.ts
 #: src/features/aiClients/parts.ts
 #: src/features/farm/Places.tsx
+#: src/features/fill/FillPage.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
@@ -17812,6 +18005,10 @@ msgstr "Project"
 #: src/features/files/VersionProject.tsx
 msgid "Project added"
 msgstr "Project added"
+
+#: src/features/fill/FillPage.tsx
+msgid "Projects for the slicer"
+msgstr "Projects for the slicer"
 
 #: src/features/production/RenamePlateDialog.tsx
 msgid "Proposals come from version {number}, the newest one."
@@ -18166,6 +18363,14 @@ msgstr "Reading the health of the manager…"
 #: src/features/models/OrcaPicker.tsx
 msgid "Reading the models from the printer database…"
 msgstr "Reading the models from the printer database…"
+
+#: src/features/fill/FillPage.tsx
+msgid "Reading the project…"
+msgstr "Reading the project…"
+
+#: src/features/fill/PrinterRow.tsx
+msgid "Reading the settings…"
+msgstr "Reading the settings…"
 
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Reading what would start…"
@@ -19391,6 +19596,10 @@ msgstr "Search"
 msgid "Search in {folderName}"
 msgstr "Search in {folderName}"
 
+#: src/features/fill/BedResults.tsx
+msgid "Search more"
+msgstr "Search more"
+
 #: src/features/production/PartsView.tsx
 msgid "Search parts"
 msgstr "Search parts"
@@ -19762,6 +19971,10 @@ msgstr "Settings for all blocks"
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "Settings for the plugin"
 msgstr "Settings for the plugin"
+
+#: src/features/fill/PrinterRow.tsx
+msgid "Settings from the file"
+msgstr "Settings from the file"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
@@ -20301,6 +20514,10 @@ msgstr "Sort by"
 msgid "Sort files"
 msgstr "Sort files"
 
+#: src/features/fill/FillPage.tsx
+msgid "Space between parts, mm"
+msgstr "Space between parts, mm"
+
 #: src/features/settings/FilesSettings.tsx
 msgid "Space on printers"
 msgstr "Space on printers"
@@ -20770,6 +20987,7 @@ msgstr "State: {states}"
 msgid "State: worst first"
 msgstr "State: worst first"
 
+#: src/features/fill/FillPage.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Stay"
 msgstr "Stay"
@@ -21284,6 +21502,7 @@ msgstr "That place or cell no longer exists. Pick another one."
 msgid "That plate is for another printer profile than the one that printed this."
 msgstr "That plate is for another printer profile than the one that printed this."
 
+#: src/features/fill/FillPage.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "That plate no longer exists."
 msgstr "That plate no longer exists."
@@ -21521,6 +21740,14 @@ msgstr "The bed temperature of a controlled measurement. As the next plate measu
 msgid "The bed temperature when no plate is queued for the printer."
 msgstr "The bed temperature when no plate is queued for the printer."
 
+#: src/features/fill/BedResults.tsx
+msgid "The beds are ready"
+msgstr "The beds are ready"
+
+#: src/features/fill/FillPage.tsx
+msgid "The beds found here are kept only while this page is open."
+msgstr "The beds found here are kept only while this page is open."
+
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The bot is reachable"
 msgstr "The bot is reachable"
@@ -21536,6 +21763,10 @@ msgstr "The bot replies to it with"
 #: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "The bot reported a new username."
+
+#: src/features/fill/FillPage.tsx
+msgid "The browser could not make the projects. Try again with fewer printers."
+msgstr "The browser could not make the projects. Try again with fewer printers."
 
 #: src/features/push/PushPanel.tsx
 msgid "The browser could not turn push on. Check the connection and try again."
@@ -21716,6 +21947,10 @@ msgstr "The end must differ from the start."
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
 msgstr "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
+
+#: src/features/fill/FillRefusal.tsx
+msgid "The farm cannot read this version’s project."
+msgstr "The farm cannot read this version’s project."
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "The farm cannot tell which printer profile this file is for."
@@ -22487,6 +22722,11 @@ msgstr "The month after"
 msgid "The month before"
 msgstr "The month before"
 
+#: src/features/fill/BedResults.tsx
+msgctxt "the bed with the largest count"
+msgid "the most"
+msgstr "the most"
+
 #: src/features/settings/AiConnections.tsx
 msgid "The name of the file"
 msgstr "The name of the file"
@@ -22697,6 +22937,18 @@ msgstr "The other printer is printing from this spool, so it cannot be taken off
 msgid "the pages of parts, products, plates and filaments; Manage the catalog includes it"
 msgstr "the pages of parts, products, plates and filaments; Manage the catalog includes it"
 
+#: src/features/fill/BedResults.tsx
+msgid "The part “{part}” has no area on the bed"
+msgstr "The part “{part}” has no area on the bed"
+
+#: src/features/fill/BedResults.tsx
+msgid "The part “{part}” is larger than this bed"
+msgstr "The part “{part}” is larger than this bed"
+
+#: src/features/fill/BedResults.tsx
+msgid "The part “{part}” is taller than this printer prints"
+msgstr "The part “{part}” is taller than this printer prints"
+
 #: src/features/production/PlateDetail.tsx
 msgid "The part {partName} got a new colour, “{colour}”, after version {last}."
 msgstr "The part {partName} got a new colour, “{colour}”, after version {last}."
@@ -22828,6 +23080,10 @@ msgstr "The plate of {printerName} is not cleared."
 #: src/app/api.ts
 msgid "The plate of this print has not been cleared yet. Clear it first."
 msgstr "The plate of this print has not been cleared yet. Clear it first."
+
+#: src/features/fill/FillPage.tsx
+msgid "The plate of this version has no parts in the project."
+msgstr "The plate of this version has no parts in the project."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the plate prints with several tools, so the spools are picked in the start dialog"
@@ -23393,6 +23649,14 @@ msgstr "The project changes nothing on single objects of this plate."
 msgid "The project does not fit this version."
 msgstr "The project does not fit this version."
 
+#: src/features/fill/FillPage.tsx
+msgid "The project is damaged. Save it again in the slicer and attach it anew."
+msgstr "The project is damaged. Save it again in the slicer and attach it anew."
+
+#: src/features/fill/FillPage.tsx
+msgid "The project is too large: unpacked, it takes more than 512 MB."
+msgstr "The project is too large: unpacked, it takes more than 512 MB."
+
 #: src/features/files/VersionProject.tsx
 msgid "The project was not removed."
 msgstr "The project was not removed."
@@ -23592,6 +23856,10 @@ msgstr "The screen was not disconnected."
 #: src/features/kiosk/KiosksTab.tsx
 msgid "The screen was not renamed."
 msgstr "The screen was not renamed."
+
+#: src/features/fill/BedResults.tsx
+msgid "The search broke off"
+msgstr "The search broke off"
 
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
@@ -24044,6 +24312,10 @@ msgstr "The server’s environment sets this value. Change it there and restart 
 msgid "the service account key"
 msgstr "the service account key"
 
+#: src/features/fill/PrinterRow.tsx
+msgid "The settings of this file cannot be read. Choose another file."
+msgstr "The settings of this file cannot be read. Choose another file."
+
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The settings were not saved."
@@ -24060,6 +24332,10 @@ msgstr "The shortest clearing time cannot be longer than the longest."
 #: src/features/settings/texts.ts
 msgid "The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun."
 msgstr "The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun."
+
+#: src/features/fill/FillPage.tsx
+msgid "The slicer decides on the brim here, so it is not counted. Leave more space if the parts get one."
+msgstr "The slicer decides on the brim here, so it is not counted. Leave more space if the parts get one."
 
 #: src/features/production/VersionSettings.tsx
 msgid "The slicer did not write its settings into this file."
@@ -24355,6 +24631,10 @@ msgstr "Then homing and a measurement over each screw."
 msgid "Then look at the nozzle: the new filament comes out of it."
 msgstr "Then look at the nozzle: the new filament comes out of it."
 
+#: src/features/fill/FillPage.tsx
+msgid "There is no bed to put into a project yet."
+msgstr "There is no bed to put into a project yet."
+
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
 msgstr "There is no slicer project here. Reload the page."
@@ -24412,6 +24692,10 @@ msgstr "These group chats keep getting messages. Remove the person from them in 
 msgid "These macros can be run from the Control tab, by people with the permission to run macros and never from a kiosk. Internal macros (starting with “_”, PRINT_START, PAUSE and the like) are not listed."
 msgstr "These macros can be run from the Control tab, by people with the permission to run macros and never from a kiosk. Internal macros (starting with “_”, PRINT_START, PAUSE and the like) are not listed."
 
+#: src/features/fill/BedResults.tsx
+msgid "These settings print a prime tower, and its place is known only after slicing."
+msgstr "These settings print a prime tower, and its place is known only after slicing."
+
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "These start right away:"
 msgstr "These start right away:"
@@ -24468,6 +24752,10 @@ msgstr "This browser cannot reach the camera at {host}. Check that this device c
 #: src/features/account/PasskeysPanel.tsx
 msgid "This browser cannot use passkeys."
 msgstr "This browser cannot use passkeys."
+
+#: src/features/fill/FillPage.tsx
+msgid "This browser could not run the denser search, so more parts may fit than it found."
+msgstr "This browser could not run the denser search, so more parts may fit than it found."
 
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
@@ -24568,6 +24856,10 @@ msgstr "This farm’s colours"
 #: src/app/api.ts
 msgid "This feature is switched off on the farm. Reload the page."
 msgstr "This feature is switched off on the farm. Reload the page."
+
+#: src/features/fill/BedResults.tsx
+msgid "This file has fewer filaments than the parts use. Choose another file or printer."
+msgstr "This file has fewer filaments than the parts use. Choose another file or printer."
 
 #: src/app/api.ts
 msgid "This file is no longer among one-off files. Reload the page."
@@ -24779,6 +25071,10 @@ msgstr "This machine name is already taken."
 #: src/app/api.ts
 msgid "This macro is not allowed on this printer."
 msgstr "This macro is not allowed on this printer."
+
+#: src/features/fill/FillPage.tsx
+msgid "This many of each part make one set. With 0 a part stays off the bed."
+msgstr "This many of each part make one set. With 0 a part stays off the bed."
 
 #: src/app/api.ts
 msgid "This named colour holds filaments of another colour combination. A named colour holds either single colours or one combination."
@@ -25007,9 +25303,21 @@ msgstr "This version has no file, print time or bed temperature, so it cannot pr
 msgid "This version has no file, print time or bed temperature."
 msgstr "This version has no file, print time or bed temperature."
 
+#: src/features/fill/FillRefusal.tsx
+msgid "This version has no slicer project."
+msgstr "This version has no slicer project."
+
 #: src/app/api.ts
 msgid "This version has no such file."
 msgstr "This version has no such file."
+
+#: src/features/fill/PrinterRow.tsx
+msgid "This version no longer has its project. Choose another file."
+msgstr "This version no longer has its project. Choose another file."
+
+#: src/features/fill/FillRefusal.tsx
+msgid "This version’s plate was not found in its project."
+msgstr "This version’s plate was not found in its project."
 
 #: src/app/api.ts
 msgid "This visit cannot be put off: no printer follows soon enough."
@@ -25213,6 +25521,10 @@ msgstr "Today’s visits"
 msgid "Together with the printer"
 msgstr "Together with the printer"
 
+#: src/features/fill/FillPage.tsx
+msgid "Together, in sets"
+msgstr "Together, in sets"
+
 #: src/features/aiClients/AiClientsPanel.tsx
 msgid "token"
 msgstr "token"
@@ -25396,6 +25708,10 @@ msgstr "Turns on the camera light of the printers on each side of the one on scr
 #: src/app/api.ts
 msgid "Two dates of the order are the same."
 msgstr "Two dates of the order are the same."
+
+#: src/features/fill/PrinterRow.tsx
+msgid "Two heads print this bed at once, so one print gives twice as many."
+msgstr "Two heads print this bed at once, so one print gives twice as many."
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
@@ -26178,6 +26494,10 @@ msgstr "Waits for a person: {why}"
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits for a start confirmation"
 msgstr "Waits for a start confirmation"
+
+#: src/features/fill/BedResults.tsx
+msgid "Waits for another search"
+msgstr "Waits for another search"
 
 #: src/features/queues/bars/Legend.tsx
 #: src/features/queues/bars/PastSheet.tsx

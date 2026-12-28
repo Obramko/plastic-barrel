@@ -8,8 +8,10 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { ACCESS_PARTS, type AccessPart } from '@plastic-barrel/core';
-import { GCODE_KIND } from '@plastic-barrel/db';
+import { ACCESS_PARTS, type AccessPart, rectangleBed } from '@plastic-barrel/core';
+import { GCODE_KIND, PROJECT_KIND } from '@plastic-barrel/db';
+import { save } from '@plastic-barrel/nest/test/project-file';
+import { box, bracket } from '@plastic-barrel/nest/test/shapes';
 import type { Page } from 'playwright-core';
 import {
   type Account,
@@ -963,6 +965,95 @@ async function threeHandleVersions(farm: DocsFarm): Promise<void> {
       }
     });
   }
+}
+
+/** Attaches a slicer project to the newest version of a plate. */
+async function attachProject(farm: DocsFarm, plateId: string, project: Uint8Array): Promise<void> {
+  const { t } = farm;
+  const version = (await t.plates.get(plateId))?.versions[0];
+  if (version === undefined) throw new Error('The plate has no version');
+  const { sha256 } = await t.files.put(Readable.from([Buffer.from(project)]), PROJECT_KIND);
+  const report = {
+    plateIndex: 1,
+    slicer: { name: 'OrcaSlicer', version: '2.5.4', checked: true },
+    objectSettings: [],
+    differences: [],
+  };
+  await t.versionProjects.attach(version.id, sha256, report, null, farm.now());
+}
+
+/**
+ * Projects to fill a bed from: one feather clip on "Feather clips x10", a wand handle with three clips
+ * on "Wand handles x4", and a second printer profile with a plate of its own.
+ */
+async function projectsToFill(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const settings = {
+    printable_area: ['0x0', '220x0', '220x220', '0x220'],
+    printable_height: '250',
+    brim_type: 'no_brim',
+  };
+  const clip = { file: 'clip', settings: { name: 'Feather clip' } };
+  const large = bracket(84, 58, 16);
+  await attachProject(
+    farm,
+    catalog.plates.clips,
+    save({ meshes: { clip: large }, objects: [{ id: 100, ...clip }], settings }),
+  );
+  await attachProject(
+    farm,
+    catalog.plates.handles,
+    save({
+      meshes: { handle: box(120, 18), clip: bracket(48, 36, 10) },
+      objects: [
+        { id: 100, file: 'handle', settings: { name: 'Wand handle' } },
+        { id: 101, ...clip },
+        { id: 102, ...clip },
+        { id: 103, ...clip },
+      ],
+      settings,
+    }),
+  );
+  const model = await t.models.createModel({
+    vendor: 'Whisker Works',
+    name: 'Mittens 180',
+    bed: { polygon: rectangleBed(180, 180), exclude: [], maxHeight: 180 },
+  });
+  const profile = await t.models.createProfile({
+    modelId: model.id,
+    name: 'Mittens 180 0.4',
+    variant: '0.4',
+    nozzleDiameters: [0.4],
+  });
+  const plate = await t.plates.create({
+    name: 'Scratching post feet x2',
+    printerProfileId: profile.id,
+    requiredTags: [],
+  });
+  const filament = await t.colours.createProfile({
+    name: 'Cat PLA on Mittens',
+    printerProfileId: profile.id,
+    material: 'PLA',
+  });
+  const yields = (await t.plates.get(catalog.plates.clips))?.versions[0]?.yields ?? {};
+  await t.plates.addVersion(plate.id, {
+    yields,
+    slots: [{ slot: 0, filamentProfileId: filament.id, grams: 12 }],
+  });
+  await attachProject(
+    farm,
+    plate.id,
+    save({
+      meshes: { foot: box(60, 60) },
+      settings: { ...settings, printable_area: ['0x0', '180x0', '180x180', '0x180'] },
+    }),
+  );
+}
+
+/** Waits until no search of the page runs any more, so every run takes the same beds. */
+async function searchesEnded(page: Page, count: number): Promise<void> {
+  const more = page.getByRole('button', { name: /^(Search more|Шукати ще)$/ });
+  await more.nth(count - 1).waitFor({ timeout: 120_000 });
 }
 
 /** Six versions of "Wand handles x4" made 200 days ago, each with moves of its own, for Old versions. */
@@ -2995,6 +3086,26 @@ export const shots: readonly Shot[] = [
       await page.getByRole('button', { name: /^(Actions for version 2|Дії з версією 2)$/ }).click();
       await page.getByRole('menu').waitFor();
     },
+  },
+  {
+    name: 'fill-the-bed',
+    route: '/plates/{plate:clips}/fill',
+    viewport: 'desktop',
+    height: 1080,
+    setUp: projectsToFill,
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Add a printer|Додати принтер)$/ }).click();
+      await page.getByRole('menuitem', { name: 'Mittens 180 0.4' }).click();
+      await searchesEnded(page, 2);
+    },
+  },
+  {
+    name: 'fill-the-bed-sets',
+    route: '/plates/{plate:handles}/fill',
+    viewport: 'desktop',
+    height: 1080,
+    setUp: projectsToFill,
+    prepare: (_farm, page) => searchesEnded(page, 1),
   },
   {
     name: 'plate-slicer-links',

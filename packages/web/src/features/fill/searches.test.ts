@@ -1,0 +1,137 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { SearchEvent, SearchTask } from './layouts.ts';
+import { MOST } from './plan.ts';
+import { Searches, type SearchFor } from './searches.ts';
+
+const FOR: SearchFor = { settings: {}, farmBed: null, items: [], spacing: 2 };
+
+function start(limit = 2) {
+  const tasks: Array<{
+    task: SearchTask;
+    on: (event: SearchEvent) => void;
+    failed: () => void;
+    ended: boolean;
+  }> = [];
+  const searches = new Searches((task, on, failed) => {
+    const entry = { task, on, failed, ended: false };
+    tasks.push(entry);
+    return () => {
+      entry.ended = true;
+    };
+  }, limit);
+  const last = () => tasks.at(-1) as (typeof tasks)[number];
+  const finds = (...counts: number[]) => {
+    for (const sets of counts) last().on({ kind: 'layout', sets, placements: [] });
+  };
+  return { searches, tasks, last, finds };
+}
+
+const wants = (counts: number[], most = true) =>
+  new Map([['tower', { for: FOR, wanted: { counts, most } }]]);
+
+describe('Searches', () => {
+  it('starts a search and keeps what it finds', () => {
+    const { searches, last, finds } = start();
+    const changed = vi.fn();
+    searches.subscribe(changed);
+    searches.update(wants([1, 5]));
+    expect(last().task).toMatchObject({ counts: [1, 5], upTo: MOST, known: null });
+    finds(1, 5, 9);
+    expect(searches.view().get('tower')).toMatchObject({ state: 'searching', found: { most: 9 } });
+    last().on({ kind: 'end', dense: true });
+    expect(searches.view().get('tower')).toMatchObject({
+      state: 'ended',
+      found: { most: 9, aimed: MOST },
+    });
+    expect(changed).toHaveBeenCalled();
+  });
+
+  it('runs no more than the limit at once and starts the next when one ends', () => {
+    const { searches, tasks } = start(1);
+    const wanted = { counts: [1], most: true };
+    searches.update(
+      new Map([
+        ['tower', { for: FOR, wanted }],
+        ['mittens', { for: FOR, wanted }],
+      ]),
+    );
+    expect(tasks).toHaveLength(1);
+    expect(searches.view().get('mittens')?.state).toBe('waiting');
+    tasks[0]?.on({ kind: 'end', dense: true });
+    expect(tasks).toHaveLength(2);
+    expect(searches.view().get('mittens')?.state).toBe('searching');
+  });
+
+  it('a count added later goes on from the layouts already found', () => {
+    const { searches, tasks, last, finds } = start();
+    searches.update(wants([1]));
+    finds(1, 9);
+    searches.update(wants([1, 7]));
+    expect(tasks[0]?.ended).toBe(true);
+    expect(last().task).toMatchObject({ counts: [7], upTo: MOST, known: { sets: 9 } });
+    finds(7);
+    last().on({ kind: 'end', dense: true });
+    // Nothing is missing: the search is not started again.
+    searches.update(wants([1, 7, 20]));
+    expect(tasks).toHaveLength(2);
+  });
+
+  it('a search nobody wants any more is ended and forgotten', () => {
+    const { searches, tasks } = start();
+    searches.update(wants([1]));
+    searches.update(new Map());
+    expect(tasks[0]?.ended).toBe(true);
+    expect(searches.view().size).toBe(0);
+  });
+
+  it('"Enough" keeps the layouts and "Search more" tries others from there', () => {
+    const { searches, tasks, last, finds } = start();
+    searches.update(wants([1]));
+    finds(1, 14);
+    searches.enough('tower');
+    expect(tasks[0]?.ended).toBe(true);
+    expect(searches.view().get('tower')).toMatchObject({ state: 'stopped', found: { most: 14 } });
+    const seed = last().task.seed;
+    searches.more('tower');
+    expect(last().task).toMatchObject({ counts: [], upTo: MOST, known: { sets: 14 } });
+    expect(last().task.seed).not.toBe(seed);
+  });
+
+  it('keeps why a printer was refused and starts nothing for it again', () => {
+    const { searches, tasks, last } = start();
+    searches.update(wants([1]));
+    last().on({ kind: 'refused', reason: 'too_large', part: 0 });
+    expect(searches.view().get('tower')).toMatchObject({
+      state: 'refused',
+      refusal: { reason: 'too_large', part: 0 },
+    });
+    searches.update(wants([1, 2]));
+    expect(tasks).toHaveLength(1);
+  });
+
+  it('a search that broke off keeps what it found and can go on', () => {
+    const { searches, last, finds } = start();
+    searches.update(wants([1]));
+    finds(1);
+    last().failed();
+    expect(searches.view().get('tower')).toMatchObject({ state: 'failed', found: { most: 1 } });
+    searches.more('tower');
+    expect(searches.view().get('tower')?.state).toBe('searching');
+  });
+
+  it('tells nobody when an update changes nothing', () => {
+    const { searches } = start();
+    searches.update(wants([1]));
+    const changed = vi.fn();
+    searches.subscribe(changed);
+    searches.update(wants([1]));
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('closing ends everything', () => {
+    const { searches, tasks } = start();
+    searches.update(wants([1]));
+    searches.close();
+    expect(tasks[0]?.ended).toBe(true);
+  });
+});

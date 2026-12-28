@@ -38,6 +38,7 @@ All product packages are in `packages/` and named `@plastic-barrel/<name>`.
 | `adapter-moonraker` | Talks to Klipper printers through Moonraker: one WebSocket per printer for state and commands, HTTP for files. Turns Moonraker's data into core types at its edge (`normalize.ts`). `write-guard.ts` holds the only G-code the farm ever sends, as typed steps. |
 | `adapter-wled` | A light driver for WLED controllers, used by the camera light. |
 | `catalog-orca` | Imports printer models and profiles from OrcaSlicer's profile files, from GitHub or a local folder. |
+| `nest` | Lays out copies of a part on a bed and writes the slicer project (3MF) that holds them. Follows platenest, with Sparrow as a WebAssembly module for the densest beds; knows nothing of the farm. The web app runs it in workers. |
 | `sdk` | The typed API client, generated from `openapi.json` (`pnpm api:generate`). The web app and every extension use it. |
 | `notification-texts` | The line a notification reads as in a message, in English and Ukrainian, and the mark it gets when it closes. The server uses it for push, the bots through `channel-kit`. It depends on `core` only. |
 | `channel-kit` | What the chat bots share: their other texts, `/status`, visit messages, the day thread, presence replies, shift-end questions, the event stream client. |
@@ -191,6 +192,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | queues and the player | `queues.ts`, `queue-walk.ts`, `player/` | `player-*.ts`, `routes/queues.ts` | `features/queues`, `pages/QueuesPage.tsx` |
 | orders, parts, products, plates | `production/` | `routes/orders.ts`, `catalog.ts` | `features/production` |
 | printing by hand, uploads, files | `printing/` | `print-start.ts`, `uploads.ts`, `files.ts` | `features/printing`, `features/files` |
+| filling a bed | the package `nest` | `routes/plate-projects.ts` (the source project) | `features/fill` |
 | files that repeat their plate | `printing/gcode-read.ts`, `printing/repeat.ts` | `run-loops.ts`, `loop-ends.ts` | `features/printing/PassBars.tsx`, `features/queues/bars/loops.ts` |
 | teams | `teams.ts` | `routes/teams.ts` | `features/calendar` |
 | visits and presence | `visits/`, `presence/` | `routes/visits-*.ts`, `presence.ts` | `features/calendar`, `features/schedule` |

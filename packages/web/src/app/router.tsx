@@ -82,6 +82,10 @@ const NeedsDetailsPage = lazyRouteComponent(
   'NeedsDetailsPage',
 );
 const PlatesPage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'PlatesPage');
+const FillPlatePage = lazyRouteComponent(
+  () => import('../pages/FillPlatePage.tsx'),
+  'FillPlatePage',
+);
 const PlatePage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'PlatePage');
 const PrintBlocksPage = lazyRouteComponent(
   () => import('../pages/PrintBlocksPage.tsx'),
@@ -218,6 +222,11 @@ const routeTree = rootRoute.addChildren([
     component: PlatesPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: '/plates/$plateId', component: PlatePage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/plates/$plateId/fill',
+    component: FillPlatePage,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/filaments',

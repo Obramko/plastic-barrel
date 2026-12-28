@@ -1,7 +1,8 @@
-import { Add, Close, Edit, OverflowMenuVertical, Play } from '@carbon/icons-react';
+import { Add, Close, Edit, Grid, OverflowMenuVertical, Play } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Input, Menu, MenuItem, MenuTrigger, Popover, TextField } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
@@ -18,6 +19,8 @@ import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
 import { SlicerLinks } from '../files/SlicerLinksLazy.tsx';
 import { VersionFilesCell } from '../files/VersionFiles.tsx';
 import { VersionProjectCell } from '../files/VersionProjectLazy.tsx';
+import { FillRefusal } from '../fill/FillRefusal.tsx';
+import { fillRefusal } from '../fill/plan.ts';
 import { PrinterChooser, versionToPrint } from '../printing/PrinterChooser.tsx';
 import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { PlateRuns } from '../printing/RunHistory.tsx';
@@ -147,9 +150,10 @@ export function PlateDetail({ plateId }: { plateId: string }) {
           </>
         }
         actions={
-          (starter || manage) && (
+          (starter || manage || (shown !== undefined && !plate.service)) && (
             <div className="flex flex-wrap items-start gap-2">
               {starter && <PrintPlate plate={plate} onPress={() => setPrinting(true)} />}
+              {shown !== undefined && !plate.service && <FillFrom plate={plate} />}
               {manage && (
                 <>
                   <Button variant="quiet" onPress={() => setRenaming(true)}>
@@ -257,6 +261,32 @@ function PrintPlate({ plate, onPress }: { plate: Plate; onPress: () => void }) {
       {reason !== null && (
         <span id={reasonId} className="max-w-60 text-meta text-muted desk:text-right">
           {reason}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** "Fill the bed", off with the reason when the shown version has no project to take parts from. */
+function FillFrom({ plate }: { plate: Plate }) {
+  const reasonId = useId();
+  const navigate = useNavigate();
+  const reason = fillRefusal(shownVersion(plate));
+  return (
+    <div className="flex flex-col items-start gap-1.5 desk:items-end">
+      <Button
+        isDisabled={reason !== null}
+        {...(reason === null ? {} : { 'aria-describedby': reasonId })}
+        onPress={() =>
+          void navigate({ to: '/plates/$plateId/fill', params: { plateId: plate.id } })
+        }
+      >
+        <Grid size={16} aria-hidden="true" />
+        <Trans>Fill the bed</Trans>
+      </Button>
+      {reason !== null && (
+        <span id={reasonId} className="max-w-60 text-meta text-muted desk:text-right">
+          <FillRefusal reason={reason} />
         </span>
       )}
     </div>

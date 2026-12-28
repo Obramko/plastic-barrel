@@ -37,6 +37,7 @@ export const PAGE_HELP: Partial<Record<PageId, string | Partial<Record<Tab, stri
   '/products/$productId': 'getting-started/first-print',
   '/plates': 'getting-started/first-print',
   '/plates/$plateId': 'getting-started/first-print',
+  '/plates/$plateId/fill': 'daily-work/fill-the-bed',
   '/filaments': 'getting-started/spoolman',
   '/print-blocks': 'daily-work/holds-and-blocks',
   '/rejects': 'daily-work/rejects',

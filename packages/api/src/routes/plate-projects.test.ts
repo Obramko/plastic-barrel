@@ -102,6 +102,23 @@ afterAll(async () => {
   await t?.close();
 });
 
+describe('GET /api/plates', () => {
+  it('says which versions have a project and its plate', async () => {
+    const v = await version('Listed handles', HANDLES);
+    const read = async () => {
+      const plates: Array<{ versions: Array<{ id: string; project: unknown }> }> = (
+        await send('GET', '/api/plates', viewer)
+      ).json();
+      return plates.flatMap((plate) => plate.versions).find((listed) => listed.id === v.id)
+        ?.project;
+    };
+    expect(await read()).toBeNull();
+    const attached = await send('PUT', `/api/plate-versions/${v.id}/project`, operator, CAT_WAND);
+    expect(attached.statusCode).toBe(200);
+    expect(await read()).toEqual({ plate: 1, checked: true });
+  });
+});
+
 describe('POST /api/plate-versions/{id}/project/check', () => {
   it('finds the plate and keeps nothing', async () => {
     const v = await version('Wand handles x4', HANDLES);
