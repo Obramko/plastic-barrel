@@ -1,7 +1,7 @@
 # Fill the plate
 
-Status: designed with the owner on 28 December 2026, waiting for approval. Another agent read it as a builder before
-that, and sections 5 and 6 changed after its questions. Section 13 lists what the session decided by itself.
+Status: approved by the owner on 28 December 2026, and being built. Another agent read it as a builder before that,
+and sections 5 and 6 changed after its questions. Section 13 lists what the session decided by itself.
 
 A person slices one bracket in OrcaSlicer and sends it to the farm. On the farm they press **Fill the bed**, tick 1,
 5, 10, 20 and "As many as fit", pick two printer profiles and get two projects. The one for the 230 mm bed has beds
@@ -137,8 +137,8 @@ fails is dropped, whichever method made it.
 ### 4.3 The Sparrow module
 
 A small Rust crate in `packages/nest/rust` around Sparrow (MIT) and jagua-rs (MPL-2.0), pinned to a revision, built
-for `wasm32-wasip1`. It reads one JSON request and writes a JSON line per better count, so a browser, Node and Python
-can all run the same file. The built module, about 1 MB and 0.4 MB compressed, is committed: neither CI nor the image
+for `wasm32-wasip1`. It reads one JSON request, makes one attempt at a count and writes one JSON answer; the library
+asks again for one copy more. A browser, Node and Python can all run the same file. The built module, about 1 MB and 0.4 MB compressed, is committed: neither CI nor the image
 needs Rust. `pnpm nest:wasm` builds it in a pinned container and `--check` compares the result with the committed
 file. The web app loads it only on this page.
 
@@ -168,7 +168,7 @@ with their licences.
   **Each on its own** the part's name is added.
 
 A bed that would print a prime tower, so several filaments with `enable_prime_tower` on, is refused with that reason:
-the tower's size is known only after slicing.
+the tower's size is known only after slicing. So is a spiral vase, which prints one object at a time.
 
 The source project is limited as today, and to 512 MB unpacked. Archives are read with the bounds `project-zip.ts`
 uses.
@@ -273,18 +273,18 @@ and spacing, and what must hold:
 - the same parts refused for the same reason.
 
 Coordinates, angles, order and bitmaps are not compared: the rasterisers differ by about one percent of pixels along
-an edge, and searches depend on time. A small Python script in the same folder runs the cases against an installed
-platenest; it is not part of `pnpm check`. Nothing is opened in the author's repository without the owner's word.
+an edge, and searches depend on time. A checker in Python, kept in the library, runs the cases against either
+implementation; it is not part of `pnpm check`. Nothing is opened in the author's repository without the owner's word.
 
 The project writer is tested on projects with modifiers, painted supports, several objects and several beds, and by
 slicing them once in OrcaSlicer by hand. Search tests stop at a given count, not after a given time.
 
 ## 12. Order of work
 
-The WebAssembly module and the browser page for a rectangular bed first, then the TypeScript packer for other beds,
-then server jobs, then plates. That last stage starts with one real send of a named bed from OrcaSlicer's window
+Stacked pull requests in stages (owner), in the order of the plan: the shared cases, the module and the TypeScript
+library first, then the page, the plates and the server jobs. The stage with the plates starts with one real send of a named bed from OrcaSlicer's window
 through the plugin to a test farm, since the names in section 6 come from the plugin's code. User documentation in
-both languages and its screenshots go in the same pull request.
+both languages and its screenshots go with the page they describe.
 
 ## 13. Decided alone
 
@@ -293,7 +293,7 @@ both languages and its screenshots go in the same pull request.
 - An existing plate is reused when the same bed with the same contents is made again.
 - Walls, infill, supports and brim always follow the source part, never the file chosen for its settings.
 - A bed that fits a waiting plate becomes its first version without a question.
-- Beds with a prime tower are refused.
+- Beds with a prime tower or a spiral vase are refused.
 - Parts turn by quarter turns only.
 - Counts 1, 5, 10, 20 and "As many as fit" are ticked at first.
 - `files.upload` is enough to compute on the server.

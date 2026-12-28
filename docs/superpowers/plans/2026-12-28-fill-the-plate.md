@@ -32,8 +32,8 @@ stages on the same day, so this plan sets the order instead of section 12.
 | L1 | platenest | shared cases and one checker for every language | |
 | L2 | platenest | the Rust module as WebAssembly, run on the cases | L1 |
 | L3 | platenest | TypeScript: outlines, rows, the exact check, running the module | L2 |
-| L4 | platenest | TypeScript: reading and writing project 3MFs | L1 |
-| L5 | platenest | TypeScript: round beds, excluded areas, parts inside holes | L3 |
+| L4 | platenest | TypeScript: reading and writing project 3MFs | L3 |
+| L5 | platenest | TypeScript: round beds, excluded areas, parts inside holes | L4 |
 | L6 | platenest | Python uses the same module in place of spyrrow | L2 |
 | F1 | plastic-barrel | the page, computed in the browser, projects to download | L3, L4 |
 | F2 | plastic-barrel | plates on the farm and finding a sent bed | F1 |
@@ -52,8 +52,8 @@ flowchart TB
   python["Python on the module"]
   tests --> wasm
   wasm --> layout
-  tests --> project
-  layout --> zones
+  layout --> project
+  project --> zones
   wasm --> python
   classDef current fill:#d9b064,stroke:#8a6a2c,color:#24190a
   class tests current
@@ -72,8 +72,8 @@ flowchart TB
   python["Python on the module"]
   tests --> wasm
   wasm --> layout
-  tests --> project
-  layout --> zones
+  layout --> project
+  project --> zones
   wasm --> python
   subgraph plastic-barrel
     page["page in the browser"]
@@ -270,10 +270,35 @@ All paths are in platenest; the branch stands on L2. `optimize` keeps its signat
 | `src/platenest/optimization.py` | calls it where it called spyrrow |
 | `pyproject.toml` | extra `optimize` is `shapely`, `wasmtime`; the wheel gets `rust/sparrow.wasm` as `platenest/sparrow.wasm` |
 
-- [ ] Tests: the ring of `shapes.py` filled for a few seconds ends with a layout (it crashes with spyrrow); a filling
+- [x] Tests: the ring of `shapes.py` filled for a few seconds ends with a layout (it crashes with spyrrow); a filling
   attempt ends at the first fit; a refused outline keeps the layout and reports a diagnostic; `platenest` imports
   without `wasmtime`; the built wheel holds the module.
-- [ ] Replace spyrrow. The module keeps half the spacing to the edges itself, so it gets the bed and not the shrunken
+- [x] Replace spyrrow. The module keeps half the spacing to the edges itself, so it gets the bed and not the shrunken
   area; filling passes the bed's width and ends early.
-- [ ] Compare counts before and after on the same shapes and time. If the module finds fewer, say so in the pull request.
-- [ ] README, changelog, licences in the wheel. Commit `feat: optimize with the WebAssembly module`.
+- [x] Compare counts before and after on the same shapes and time. If the module finds fewer, say so in the pull request.
+- [x] README, changelog, licences in the wheel. Commit `feat: optimize with the WebAssembly module`.
+
+Measured for 45 s each on 230 x 230 mm: L bracket 21 with spyrrow and 23 with the module, crescent 20 and 21, counted
+parts equal.
+
+## L4: TypeScript projects
+
+Files: `typescript/src/project.ts` (reading, writing, bed, obstacles, brim), `typescript/src/xml.ts`,
+`typescript/test/project.test.ts`, `typescript/test/project-file.ts`. New dependency `fflate`.
+
+- [x] Tests: parts, copies and tilt of a plate; placements against the contract; what is kept and what is left out;
+  pauses and height ranges; settings of another project; damaged and too large files.
+- [x] `openProject`, `bedOf`, `obstacle`, `brimOf`, `writeProject`.
+- [x] A real slicer: OrcaSlicer 2.5.4 slices a project with a modifier, a height range and a pause, and the filament of
+  a copy equals the original's.
+
+OrcaSlicer gives the settings of an object to its first copy only when the model does not name the program that wrote
+it. The writer copies that line from the source, and a test holds it.
+
+## L5: TypeScript round beds
+
+Files: `typescript/src/bitmap.ts`, `typescript/src/bed.ts`, and `allowed` and `excluded` on `Bed`.
+
+- [x] Tests: the bitmap, round beds, an excluded corner, parts in holes, separate feet, several beds, the exact check.
+- [x] The bitmap packer. `search` runs rows, bitmap, Sparrow; `spread` lays a set on several beds.
+- [x] All 33 shared cases hold.
