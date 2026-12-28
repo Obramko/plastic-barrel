@@ -51,10 +51,10 @@ export type LotFilament =
 /** Whether a filament the farm's list knows is of a material the rule takes; unknown ones pass. */
 function materialFits(
   rule: ColourRule,
-  byId: Map<string, SpoolmanFilament> | null,
+  filamentOf: (filamentId: string) => SpoolmanFilament | undefined,
   filamentId: string,
 ): boolean {
-  const known = byId?.get(filamentId);
+  const known = filamentOf(filamentId);
   return known === undefined || materialAccepted(rule.materials, known.material);
 }
 
@@ -91,8 +91,9 @@ export function resolveRule(rule: ColourRule | null, world: ColourWorld): string
   if (rule === null || (rule.mode === 'any' && rule.effects === null)) return null;
   const byId =
     world.filaments === null ? null : new Map(world.filaments.map((f) => [f.id, f] as const));
+  const filamentOf = (id: string) => byId?.get(id);
   const keep = (ids: string[]) =>
-    ids.filter((id) => materialFits(rule, byId, id) && effectFits(rule, world, id));
+    ids.filter((id) => materialFits(rule, filamentOf, id) && effectFits(rule, world, id));
   switch (rule.mode) {
     case 'any':
       return [keep((world.filaments ?? []).map((filament) => filament.id))];
@@ -119,10 +120,11 @@ export function lotMatches(
   namedOf: (filamentId: string) => string | null,
 ): boolean {
   if (rule === null) return true;
-  const byId =
-    world.filaments === null ? null : new Map(world.filaments.map((f) => [f.id, f] as const));
   if (lot.kind === 'filaments') {
-    const fits = (id: string) => materialFits(rule, byId, id) && effectFits(rule, world, id);
+    // Looked up without an index of the whole list: a lot has a filament or two, and a forecast asks
+    // this thousands of times.
+    const filamentOf = (id: string) => world.filaments?.find((filament) => filament.id === id);
+    const fits = (id: string) => materialFits(rule, filamentOf, id) && effectFits(rule, world, id);
     if (!lot.filamentIds.every(fits)) return false;
   } else if (rule.effects !== null && rule.mode !== 'filament') {
     return false;
