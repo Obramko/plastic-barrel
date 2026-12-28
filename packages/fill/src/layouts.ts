@@ -10,12 +10,18 @@ import {
   obstacle,
   type Placement,
   type Point,
+  type ProjectPart,
   type Refusal,
   refusal,
   type Settings,
   search,
-  type WasmModule,
-} from '@plastic-barrel/nest';
+} from 'platenest';
+
+/**
+ * A compiled `sparrow.wasm`, such as `WebAssembly.compile` gives. TypeScript has its own name for it only with the DOM,
+ * which a server lacks.
+ */
+export type WasmModule = object;
 
 /** A printer's bed as the farm knows it, in the slicer's coordinates. */
 export interface FarmBed {
@@ -130,7 +136,9 @@ export function* layouts(
   const { bed, offset } = bedFor(settings, task.farmBed);
   yield { kind: 'bed', bed, offset };
   const rotations = DEFAULTS.rotations;
-  const stop = obstacle(settings, items);
+  // It asks for whole parts of a project and reads only their filaments.
+  const parts: ReadonlyArray<Pick<ProjectPart, 'filaments'>> = items;
+  const stop = obstacle(settings, parts as readonly ProjectPart[]);
   if (stop !== null) {
     yield { kind: 'refused', reason: stop, part: null };
     return;

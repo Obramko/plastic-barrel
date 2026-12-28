@@ -2,9 +2,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { getPriority, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { SearchEvent } from '@plastic-barrel/fill';
-import { openProject } from '@plastic-barrel/nest';
-import { save } from '@plastic-barrel/nest/test/project-file';
-import { box } from '@plastic-barrel/nest/test/shapes';
+import { box, save } from '@plastic-barrel/fill/testing';
+import { openProject } from 'platenest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ChildOptions, type FillChild, startFillChild } from './child-process.ts';
 

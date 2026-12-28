@@ -6,7 +6,7 @@ import type {
   SearchTask,
   Source,
 } from '@plastic-barrel/fill';
-import type { Settings } from '@plastic-barrel/nest';
+import type { Settings } from 'platenest';
 import type { ProjectCall } from './project.worker.ts';
 
 export interface Written {

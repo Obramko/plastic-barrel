@@ -1,6 +1,6 @@
+import { zipSync } from 'fflate';
 import {
   brimOf,
-  grow,
   heightOf,
   type Outline,
   openProject,
@@ -12,8 +12,8 @@ import {
   type ProjectPlate,
   type Settings,
   writeProject,
-} from '@plastic-barrel/nest';
-import { zipSync } from 'fflate';
+} from 'platenest';
+import { grow } from './grow.ts';
 
 /** What the page knows of a part of the source plate; its mesh stays where the project was opened. */
 export interface SourcePart {

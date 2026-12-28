@@ -1,4 +1,4 @@
-import type { Bed, Outline, Placement, Point } from '@plastic-barrel/nest';
+import type { Bed, Outline, Placement, Point } from 'platenest';
 
 /** Parts of a set in the order of the set: neighbouring kinds must differ, not mean anything. */
 const TONES = ['fill-muted', 'fill-control-edge', 'fill-brass-lo', 'fill-furniture'];
