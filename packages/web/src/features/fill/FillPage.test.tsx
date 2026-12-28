@@ -134,6 +134,7 @@ const catalogPart = (end: string, name: string) => ({
   archived: false,
   imageId: null,
   roles: [],
+  mergedNames: [],
 });
 const CLIP = catalogPart('000a1', 'Feather clip');
 const HANDLE = catalogPart('000a2', 'Wand handle');
