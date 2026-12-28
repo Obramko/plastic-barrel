@@ -8138,6 +8138,213 @@ describe('unlinking the spool of one tool (untracked filament per head design)',
     expect(tools()[0]).toMatchObject({ spool: { id: '70' }, untracked: null });
   });
 
+  describe('an active spool set at the printer without naming a tool (2.5)', () => {
+    /** The spools the farm has on Tiger's tools, as shown and as kept. */
+    const spools = (context: Awaited<ReturnType<typeof tiger>>) => {
+      const shown = context.tools().map(({ spool }) => spool?.id ?? null);
+      expect(context.store.tools.get('a')?.map(({ spoolId }) => spoolId)).toEqual(shown);
+      return shown;
+    };
+    const activate = async (context: Awaited<ReturnType<typeof tiger>>, id: string | null) => {
+      context.adapter.emit({ type: 'spool', spool: id === null ? null : reading(id) });
+      await context.farm.whenIdle();
+    };
+    /** Tiger after a person made spool 70 active while T0 printed; T0's macro still names 57. */
+    const switched = async () => {
+      const context = await tiger();
+      await activate(context, '70');
+      return context;
+    };
+    /** The printer connects again: the adapter sends all it knows, the tools before the spool. */
+    const reconnect = async (context: Awaited<ReturnType<typeof tiger>>, active: string | null) => {
+      context.adapter.push({ ...online(), connection: 'unreachable' });
+      context.adapter.push(online());
+      context.report();
+      await activate(context, active);
+    };
+    /** The farm starts again on what it kept, with Tiger as its adapter now reports it. */
+    const restartFarm = async (
+      context: Awaited<ReturnType<typeof tiger>>,
+      map: Record<number, string | null>,
+      active: string | null,
+    ) => {
+      const next = await setup([
+        printer('a', {
+          name: 'Tiger',
+          tools: context.store.tools.get('a') ?? [],
+          spoolmanSpoolId: context.store.spoolmanSpools.get('a') ?? null,
+        }),
+      ]);
+      const adapter = fakeAdapter(next.adapters, 'a');
+      adapter.toolSpoolMap = map;
+      adapter.push(online());
+      adapter.emit({ type: 'tool_spools', spools: map });
+      adapter.emit({ type: 'spool', spool: active === null ? null : reading(active) });
+      await next.farm.whenIdle();
+      return next.farm.view('a')?.tools?.map(({ spool }) => spool?.id ?? null);
+    };
+
+    it('goes on the active tool, and the history changes the spool there', async () => {
+      const context = await switched();
+      expect(spools(context)).toEqual(['70', '61']);
+      expect(context.farm.view('a')?.spool?.id).toBe('70');
+      expect(context.adapter.setTools).toEqual([]);
+      expect(lastRecord(context.store)).toMatchObject({
+        cause: 'printer',
+        loaded: [
+          { tool: null },
+          { tool: 0, spool: { id: '70' } },
+          { tool: 1, spool: { id: '61' } },
+        ],
+      });
+    });
+
+    it('goes on T1 while T1 is the active one', async () => {
+      const context = await tiger();
+      context.adapter.push({ ...online(), activeTool: 1 });
+      await activate(context, '61');
+      await activate(context, '70');
+      expect(spools(context)).toEqual(['57', '70']);
+    });
+
+    it('stays when the printer repeats the old value or connects again', async () => {
+      const context = await switched();
+      context.store.spoolRecords = [];
+      context.report();
+      await context.farm.whenIdle();
+      expect(spools(context)).toEqual(['70', '61']);
+      await reconnect(context, '70');
+      expect(spools(context)).toEqual(['70', '61']);
+      expect(JSON.stringify(context.store.spoolRecords)).not.toContain('"57"');
+    });
+
+    it('stays when another tool gets a new spool, and across tool changes', async () => {
+      const context = await switched();
+      context.adapter.toolSpoolMap[1] = '62';
+      context.report();
+      await activate(context, '62');
+      expect(spools(context)).toEqual(['70', '62']);
+      // T0's macro makes the spool it still names active; the snapshot of the change comes later.
+      context.adapter.push({ ...online(), activeTool: 1 });
+      await activate(context, '57');
+      expect(spools(context)).toEqual(['70', '62']);
+      await activate(context, '62');
+      context.adapter.push(online());
+      await activate(context, '57');
+      expect(spools(context)).toEqual(['70', '62']);
+    });
+
+    it('gives way to a new spool the printer names for the tool', async () => {
+      const context = await switched();
+      context.adapter.toolSpoolMap[0] = '58';
+      context.report();
+      await context.farm.whenIdle();
+      expect(spools(context)).toEqual(['58', '61']);
+    });
+
+    it('gives way to the old spool once a person makes that one active again', async () => {
+      const context = await switched();
+      await activate(context, '57');
+      expect(spools(context)).toEqual(['57', '61']);
+    });
+
+    it('leaves a spool a macro just got on its tool, though the active one stayed', async () => {
+      const context = await tiger();
+      context.adapter.toolSpoolMap[0] = '58';
+      context.report();
+      await reconnect(context, '57');
+      expect(spools(context)).toEqual(['58', '61']);
+    });
+
+    it('leaves its tool when the printer names it for another', async () => {
+      const context = await switched();
+      context.adapter.toolSpoolMap[1] = '70';
+      context.report();
+      await context.farm.whenIdle();
+      expect(spools(context)).toEqual(['57', '70']);
+    });
+
+    it('stays after a restart of the farm, and of a Klipper that forgot its macros', async () => {
+      const context = await switched();
+      expect(await restartFarm(context, { 0: '57', 1: '61' }, '70')).toEqual(['70', '61']);
+      expect(await restartFarm(context, { 0: '57', 1: '61' }, '61')).toEqual(['70', '61']);
+      context.adapter.toolSpoolMap = { 0: null, 1: '61' };
+      await reconnect(context, '70');
+      expect(spools(context)).toEqual(['70', '61']);
+    });
+
+    it('is found after a change made while the farm was off', async () => {
+      const context = await tiger();
+      expect(await restartFarm(context, { 0: '57', 1: '61' }, '70')).toEqual(['70', '61']);
+      expect(await restartFarm(context, { 0: '57', 1: '61' }, '61')).toEqual(['57', '61']);
+      expect(await restartFarm(context, { 0: '58', 1: '61' }, '58')).toEqual(['58', '61']);
+      expect(await restartFarm(context, { 0: '58', 1: '61' }, '70')).toEqual(['70', '61']);
+    });
+
+    it('a cleared active spool leaves what the tools have, unless no macro names it', async () => {
+      const context = await switched();
+      await activate(context, null);
+      expect(spools(context)).toEqual(['70', '61']);
+      expect(context.farm.view('a')?.spool).toBeNull();
+      await activate(context, '70');
+      // A person takes the spool off T0 at the printer: its macro, then the active spool.
+      context.adapter.toolSpoolMap[0] = null;
+      context.report();
+      await activate(context, null);
+      expect(spools(context)).toEqual([null, '61']);
+    });
+
+    it('a spool picked or taken off in the farm wins, also the one the macro names', async () => {
+      const context = await switched();
+      await context.farm.setSpool('a', '57', undefined, 0);
+      await activate(context, '57');
+      expect(spools(context)).toEqual(['57', '61']);
+      await activate(context, '70');
+      await context.farm.unlinkSpool('a', { kind: 'empty' }, 0);
+      context.report();
+      await activate(context, null);
+      expect(context.tools()[0]).toMatchObject({ spool: null, empty: { by: 'by_hand' } });
+      await activate(context, '71');
+      expect(spools(context)).toEqual(['71', '61']);
+      expect(context.tools()[0]?.empty).toBeNull();
+    });
+
+    it('stays on a tool whose macro has no place for one when the other tool prints', async () => {
+      const context = await tiger();
+      context.adapter.toolSpoolMap = { 0: null, 1: null };
+      context.adapter.toolsWithoutSpool = new Set([0, 1]);
+      context.report();
+      await context.farm.whenIdle();
+      await context.farm.setSpool('a', '62', undefined, 0);
+      context.adapter.push({ ...online(), activeTool: 1 });
+      await activate(context, '62');
+      expect(spools(context)).toEqual(['62', null]);
+      await context.farm.unlinkSpool('a', { kind: 'empty' }, 0);
+      expect(context.tools()[0]).toMatchObject({ spool: null, empty: { by: 'by_hand' } });
+    });
+
+    it('goes under a filament entered by hand, which still shows', async () => {
+      const context = await tiger();
+      const pla = { material: 'PLA', colour: 'white', remainingG: 300, initialG: null };
+      await context.farm.changeFilament('a', pla);
+      await activate(context, '70');
+      expect(context.tools()[0]?.spool).toMatchObject({ source: 'manual', id: null });
+      await context.farm.changeFilament('a', null);
+      expect(spools(context)).toEqual(['70', '61']);
+    });
+
+    it('answers what the tools hold to whoever asks, a new value of the printer first', async () => {
+      const context = await switched();
+      expect(await context.farm.toolSpools('a')).toEqual({ 0: '70', 1: '61' });
+      context.adapter.toolSpoolMap[1] = '62';
+      expect(await context.farm.toolSpools('a')).toEqual({ 0: '70', 1: '62' });
+      expect(await context.farm.toolSpools('b')).toEqual({});
+      expect(await context.farm.toolSpools('nobody')).toBeNull();
+      context.adapter.toolSpoolsDown = true;
+      expect(await context.farm.toolSpools('a')).toBeNull();
+    });
+  });
+
   it('puts a spool on the tool asked for, and makes it active only when the tool is', async () => {
     const { farm, adapter, tools } = await tiger();
     await farm.unlinkSpool('a', { kind: 'untracked', entries: white }, 1);
@@ -8229,11 +8436,19 @@ describe('unlinking the spool of one tool (untracked filament per head design)',
           {
             tool: 0,
             spoolId: null,
+            reported: null,
             untracked: { since, changedAt: since, entries: white },
             untrackedLast: white,
             empty: null,
           },
-          { tool: 1, spoolId: '61', untracked: null, untrackedLast: null, empty: null },
+          {
+            tool: 1,
+            spoolId: '61',
+            reported: '61',
+            untracked: null,
+            untrackedLast: null,
+            empty: null,
+          },
         ],
       }),
     ]);

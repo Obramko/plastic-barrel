@@ -263,6 +263,60 @@ describe('a start on a printer that keeps a spool per tool', () => {
   });
 });
 
+describe('a spool made active at the printer without naming a tool', () => {
+  const history = async () => {
+    const stretches = await farm.t.spoolHistory.list({ printerId: twins.id });
+    const open = stretches.filter((one) => one.tool === 0 && one.unloadedAt === null);
+    return open.map(({ spoolId }) => spoolId);
+  };
+  const spoolIds = async (runId: string) => {
+    const run = await farm.t.runs.get(runId);
+    return {
+      slots: run?.slots.map((slot) => slot.spoolId),
+      changes: run?.spoolChanges.map((change) => change.spoolId),
+    };
+  };
+  /** Makes spool 3 active, as Fluidd does at a print start: T0's macro and saved value stay at 1. */
+  const switchSpool = async () => {
+    twins.sim.setActiveSpool(3);
+    await until('the spool on T0', () => tool(0)?.spool?.id === '3');
+    expect(twins.sim.toolSpool(0)).toEqual({ macro: 1, saved: 1 });
+  };
+
+  it('is on the tool everywhere, also after Klipper and the connection come back', async () => {
+    await switchSpool();
+    expect(tool(1)?.spool?.id).toBe('2');
+    await until('the history', async () => (await history()).join() === '3');
+    expect((await preview(onT0)).tools[0]).toMatchObject({ slot: 0, spool: { id: '3' } });
+    const seen = () => farm.t.farm.view(twins.id)?.snapshot;
+    twins.sim.dropConnections();
+    await until('the lost link', () => seen()?.connection !== 'online');
+    await until('the link', () => seen()?.connection === 'online' && seen()?.klippy === 'ready');
+    twins.sim.restartKlipper();
+    await until('Klipper to go', () => seen()?.klippy !== 'ready');
+    twins.sim.tick(20);
+    await until('Klipper', () => seen()?.klippy === 'ready');
+    twins.sim.setStatus({ save_variables: { variables: { t0__spool_id: 1, t1__spool_id: 4 } } });
+    twins.sim.setStatus({ 'gcode_macro T1': { spool_id: 4 } });
+    await until('the new spool on T1', () => tool(1)?.spool?.id === '4');
+    expect(tool(0)?.spool?.id).toBe('3');
+    expect(await history()).toEqual(['3']);
+  });
+
+  it('is what a print records, from its start and when it changes during the print', async () => {
+    await switchSpool();
+    const started = await print(onT0);
+    expect(started.statusCode).toBe(202);
+    const { runId } = started.json();
+    await until('printing', () => farm.t.farm.view(twins.id)?.state === 'printing');
+    expect(await spoolIds(runId)).toEqual({ slots: ['3'], changes: [] });
+    twins.sim.setActiveSpool(4);
+    await until('the change', async () => (await spoolIds(runId)).changes?.length === 1);
+    expect(await spoolIds(runId)).toEqual({ slots: ['3'], changes: ['4'] });
+    expect(tool(0)?.spool?.id).toBe('4');
+  });
+});
+
 describe('the player on a printer that keeps a spool per tool', () => {
   it('goes by the effects of the filaments on the list of the tool that prints', async () => {
     const { t } = farm;

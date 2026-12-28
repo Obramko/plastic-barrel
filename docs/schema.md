@@ -870,6 +870,7 @@ erDiagram
     timestamptz empty_since
     text empty_by
     boolean empty_sensor_seen
+    text reported_spool_id
   }
   printers {
     uuid id PK
@@ -3116,12 +3117,13 @@ What each tool of a printer with tool macros (`T0`, `T1`) holds, as the printer 
 |---|---|---|---|---|
 | `printer_id` | `uuid` | no |  | The printer. |
 | `tool` | `integer` | no |  | The tool, from 0. |
-| `spool_id` | `text` | yes |  | Spoolman's id of the spool the tool's macro or saved variable names, as text; null when it names none. |
+| `spool_id` | `text` | yes |  | Spoolman's id of the spool on the tool, as text: the one the tool's macro or saved variable names, or one made active at the printer without naming a tool while this tool was the active one; null for none. |
 | `untracked` | `jsonb` | yes |  | Filament the farm does not track on the tool: `{ since, changedAt, entries }`, as `printers.untracked_filament`. Null unless a person said so. |
 | `untracked_last` | `jsonb` | yes |  | The last list `untracked` held, as its `entries`, offered again the next time the spool is unlinked from the tool; null before the first. |
 | `empty_since` | `timestamp with time zone` | yes |  | When the tool became empty: a person said nothing is loaded, or its spool went elsewhere. No print that uses the tool starts while it is set. Null unless empty. |
 | `empty_by` | `text` | yes |  | How it became empty: `by_hand` or `taken`; null unless empty. |
 | `empty_sensor_seen` | `boolean` | no | `false` | Whether the tool’s own filament sensor has read none since the tool became empty; only then does it end the mark by reading filament. |
+| `reported_spool_id` | `text` | yes |  | Spoolman's id of the spool the tool's macro or saved variable last named, as text; null when it named none. A report of the same value changes nothing. |
 
 - Primary key: `printer_id`, `tool`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)

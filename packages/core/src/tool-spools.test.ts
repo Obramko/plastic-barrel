@@ -18,6 +18,7 @@ const untracked = { since, changedAt: since, entries };
 const tool = (number: number, rest: Partial<StoredTool> = {}): StoredTool => ({
   tool: number,
   spoolId: null,
+  reported: rest.spoolId ?? null,
   untracked: null,
   untrackedLast: null,
   empty: null,
@@ -30,19 +31,21 @@ describe('toolsAfterReport', () => {
       tool(0, { untracked, untrackedLast: entries }),
       tool(1, { empty: { since, by: 'by_hand' } }),
     ];
-    expect(toolsAfterReport(before, { 0: null, 1: '57' })).toEqual([
+    expect(toolsAfterReport(before, { 0: null, 1: '57' }, null)).toEqual([
       tool(0, { untracked, untrackedLast: entries }),
       tool(1, { spoolId: '57' }),
     ]);
-    expect(toolsAfterReport(before, { 0: '58', 1: null })).toEqual([
+    expect(toolsAfterReport(before, { 0: '58', 1: null }, null)).toEqual([
       tool(0, { spoolId: '58', untrackedLast: entries }),
       before[1],
     ]);
   });
 
   it('follows the tools the printer has', () => {
-    expect(toolsAfterReport([tool(0), tool(1)], { 0: '57' })).toEqual([tool(0, { spoolId: '57' })]);
-    expect(toolsAfterReport([], {})).toEqual([]);
+    expect(toolsAfterReport([tool(0), tool(1)], { 0: '57' }, null)).toEqual([
+      tool(0, { spoolId: '57' }),
+    ]);
+    expect(toolsAfterReport([], {}, null)).toEqual([]);
   });
 });
 

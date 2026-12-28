@@ -175,6 +175,7 @@ import {
   foldToolMarks,
   isMarked,
   type StoredTool,
+  toolsAfterActive,
   toolsAfterReport,
   withTool,
 } from './tool-spools.ts';
@@ -874,7 +875,7 @@ function sensedEntry(entry: Entry) {
 }
 
 /**
- * The spool on a tool: what its macro names, else the active spool while the tool is the active one
+ * The spool on a tool: the one the farm keeps for it, else the active spool while it is the active tool
  * and no other tool names that spool. Null while the tool is empty or not tracked.
  */
 function readingOn(entry: Entry, tool: StoredTool): SpoolReading | null {
@@ -2327,8 +2328,8 @@ export class FarmRuntime {
     }
     if (tool !== null) {
       entry.toolReadings.set(reading.id, reading);
-      const marks = { untracked: null, empty: null };
-      await this.#saveTools(entry, withTool(toolsOf(entry), tool, marks));
+      const holds = { spoolId: reading.id, untracked: null, empty: null };
+      await this.#saveTools(entry, withTool(toolsOf(entry), tool, holds));
     }
     return null;
   }
@@ -2341,8 +2342,14 @@ export class FarmRuntime {
     if (entry.adapter.setToolSpool === undefined) throw new Error('The printer has no tool spools');
     const spools = await entry.adapter.setToolSpool(tool, spoolId);
     entry.toolReports.outdated = entry.toolReports.seen;
-    await this.#saveTools(entry, toolsAfterReport(toolsOf(entry), spools));
-    return spools[tool] ?? null;
+    const tools = toolsAfterReport(toolsOf(entry), spools, entry.printer.spoolmanSpoolId);
+    const holds = spools[tool] ?? null;
+    // What the printer named already is no news in a report, but here it is what was asked for.
+    await this.#saveTools(
+      entry,
+      holds === spoolId ? withTool(tools, tool, { spoolId: holds }) : tools,
+    );
+    return holds;
   }
 
   /** Leaves the printer without an active spool in its Spoolman; rejects when it cannot be done. */
@@ -2675,9 +2682,20 @@ export class FarmRuntime {
   }
 
   /**
-   * The spool of each tool its macros keep; empty for a printer without them, or one whose macros
-   * cannot be read and that was never seen with them. Null when they cannot be read on a printer
-   * that has them.
+   * The spool on each tool of a printer with tool macros, by tool, asked from the printer now. A spool
+   * made active without naming a tool counts for the tool it went on, though the macro names another.
+   * Empty for a printer without tool macros; null for an unknown printer or one that has them and
+   * does not answer.
+   */
+  async toolSpools(printerId: string): Promise<Record<number, string | null> | null> {
+    const entry = this.#entries.get(printerId);
+    return entry === undefined ? null : this.#toolSpools(entry);
+  }
+
+  /**
+   * The spool on each tool, asked from the printer now; empty for a printer without tool macros, or
+   * one whose macros cannot be read and that was never seen with them. Null when they cannot be read
+   * on a printer that has them.
    */
   async #toolSpools(entry: Entry): Promise<Record<number, string | null> | null> {
     const read = entry.adapter.toolSpools?.bind(entry.adapter);
@@ -2685,7 +2703,8 @@ export class FarmRuntime {
     try {
       const tools = await read();
       entry.toolMacros = Object.keys(tools).length > 0;
-      return tools;
+      const after = toolsAfterReport(toolsOf(entry), tools, entry.printer.spoolmanSpoolId);
+      return Object.fromEntries(after.map(({ tool, spoolId }) => [tool, spoolId]));
     } catch {
       return entry.toolMacros === true ? null : {};
     }
@@ -3750,7 +3769,8 @@ export class FarmRuntime {
         } else if (event.type === 'tool_spools') {
           if (report <= entry.toolReports.outdated) return;
           const before = toolsOf(entry);
-          const tools = toolsAfterReport(before, event.spools);
+          const active = entry.printer.spoolmanSpoolId;
+          const tools = toolsAfterReport(before, event.spools, active);
           if (JSON.stringify(tools) === JSON.stringify(before)) return;
           // What a person said about the printer before it was seen with tools says nothing of them.
           if (before.length === 0) await this.#endUnlinked(entry);
@@ -3759,22 +3779,16 @@ export class FarmRuntime {
           await this.#publish(entry);
         } else if (event.type === 'spool') {
           const before = entry.spoolman?.id ?? null;
+          const active = { before: entry.printer.spoolmanSpoolId, now: event.spool?.id ?? null };
           entry.spoolman = this.#corrected(entry, event.spool);
-          await this.#rememberSpool(entry, event.spool?.id ?? null);
+          await this.#rememberSpool(entry, active.now);
           const unlinked =
             (entry.printer.untracked ?? null) !== null || entry.runtime.emptied !== null;
           // No spool while the printer is empty or untracked is the echo of the farm's own clearing
           // (untracked filament design 7.9); a spool ends both (5.6, 6.4).
           if (event.spool !== null && unlinked) await this.#endUnlinked(entry);
-          // A spool set without naming a tool is on the active one, unless another tool names it:
-          // then a tool change made it active (untracked filament per head design 2.5).
-          const reported = event.spool?.id;
-          if (
-            reported !== undefined &&
-            toolsOf(entry).every(({ spoolId }) => spoolId !== reported)
-          ) {
-            await this.#endUnlinked(entry);
-          }
+          const tool = activeToolOf(entry);
+          await this.#saveTools(entry, toolsAfterActive(toolsOf(entry), { ...active, tool }));
           if (event.spool !== null || !unlinked)
             this.#recordSpools(
               entry,

@@ -171,14 +171,12 @@ export function startChecks(deps: StartCheckDeps) {
   }
 
   /**
-   * What the printer keeps for each tool of a version: its macro variable, or the active spool for
-   * the active tool when the variable is missing (spec 6.2). A printer that cannot be asked leaves
-   * the rest unknown; a person confirms them.
+   * What the printer keeps for each tool of a version: the spool on the tool, or the active spool for
+   * the active tool when the farm knows none (spec 6.2). A printer that cannot be asked leaves the
+   * rest unknown; a person confirms them.
    */
   async function toolSpools(view: PrinterView, version: PlateVersion): Promise<ToolSpool[]> {
-    const macros = await Promise.resolve(deps.farm.adapter(view.id)?.toolSpools?.()).catch(
-      () => undefined,
-    );
+    const macros = await deps.farm.toolSpools(view.id);
     const activeTool = view.snapshot.activeTool ?? 0;
     return Promise.all(
       version.slots.map(async ({ slot }): Promise<ToolSpool> => {

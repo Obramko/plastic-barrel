@@ -142,6 +142,7 @@ type PrinterRow = Selectable<PrintersTable> & {
 interface ToolRow {
   tool: number;
   spool_id: string | null;
+  reported_spool_id: string | null;
   untracked: unknown;
   untracked_last: unknown;
   empty_since: string | null;
@@ -174,6 +175,7 @@ function toolOf(row: ToolRow): StoredTool {
   return {
     tool: row.tool,
     spoolId: row.spool_id,
+    reported: row.reported_spool_id,
     untracked: untrackedOf(row.untracked),
     untrackedLast: (row.untracked_last ?? null) as UntrackedEntry[] | null,
     empty:
@@ -946,6 +948,7 @@ export class PrinterRepository {
             printer_id: id,
             tool: tool.tool,
             spool_id: tool.spoolId,
+            reported_spool_id: tool.reported,
             untracked: untrackedJson(tool.untracked),
             untracked_last: tool.untrackedLast === null ? null : JSON.stringify(tool.untrackedLast),
             empty_since: tool.empty?.since ?? null,
