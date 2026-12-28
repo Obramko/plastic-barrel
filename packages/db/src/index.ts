@@ -120,6 +120,13 @@ export { FilamentChangeRepository } from './filament-changes.ts';
 export { FilamentCurveRepository, type StoredRunoutCheck } from './filament-curves.ts';
 export * from './files/index.ts';
 export {
+  FillBedRepository,
+  type FilledBed,
+  type FilledProject,
+  type FillInput,
+  type WaitingBed,
+} from './fill-beds.ts';
+export {
   type HeaterAction,
   type HeaterActionInput,
   HeaterActionRepository,

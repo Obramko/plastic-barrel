@@ -4,14 +4,18 @@ import { Readable } from 'node:stream';
 import {
   autoVersionFits,
   type Clock,
+  type ConfirmedObject,
   callSafely,
+  copyRoleMap,
   createGcodeReader,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
+  fillBedObjects,
   formatThumbnailList,
   type GcodeAnalysis,
   linkFits,
+  matchFillBed,
   matchPlate,
   matchProfile,
   type NewestVersion,
@@ -33,6 +37,7 @@ import {
   type ColourRepository,
   FileStorageError,
   type FileStore,
+  type FillBedRepository,
   fillOverrides,
   GCODE_KIND,
   IMAGE_KIND,
@@ -56,6 +61,7 @@ import {
   type StoredPlateVersion,
   UploadNotFoundError,
   UploadStateError,
+  type WaitingBed,
 } from '@plastic-barrel/db';
 import { readPlateMatching } from './plate-matching.ts';
 
@@ -208,6 +214,8 @@ export interface UploadDeps {
   hooks: FarmHooks;
   /** Slicer plates linked to farm plates (OrcaSlicer plugin design, release 2). */
   slicerLinks: Pick<SlicerPlateLinkRepository, 'find' | 'put'>;
+  /** Beds the farm laid out whose first file is still to come (fill the plate design 6). */
+  fillBeds: Pick<FillBedRepository, 'waiting' | 'markSent'>;
   /** Records a confirmed file on the printer it was imported from (R16). */
   adoptFile?: (input: {
     printerId: string;
@@ -339,12 +347,19 @@ export class UploadService {
         p.printerProfileId === profileId &&
         linkFits(objects, matching.candidate(p), parts, matching.known),
     );
+    const targetPlate = target !== null && 'plate' in target ? target.plate.id : null;
+    // A plate named in the window or linked by a person comes before the bed's own.
+    const chosen = targetPlate ?? linked?.id ?? null;
+    const waitingBed =
+      slicer === undefined || profileId === null || (target !== null && targetPlate === null)
+        ? null
+        : matchFillBed({ ...slicer, objects }, await this.#deps.fillBeds.waiting(profileId));
+    const bed = chosen === null || waitingBed?.plateId === chosen ? waitingBed : null;
     const matchedPlate =
-      target === null && linked === undefined && profileId !== null
+      target === null && linked === undefined && bed === null && profileId !== null
         ? matchPlate({ baseName, objects }, matching.candidates(profileId), parts, matching.known)
         : null;
-    const targetPlate = target !== null && 'plate' in target ? target.plate.id : null;
-    const plateId = targetPlate ?? linked?.id ?? matchedPlate?.plateId ?? null;
+    const plateId = chosen ?? bed?.plateId ?? matchedPlate?.plateId ?? null;
     const plate = plateId === null ? null : (all.find((p) => p.id === plateId) ?? null);
     const newPlateName = target !== null && 'newPlateName' in target ? target.newPlateName : null;
     const waiting = await uploads.findWaitingBySha(file.sha256);
@@ -357,11 +372,12 @@ export class UploadService {
     // A re-slice is compared with the current version, else the newest (plate current version 4.4).
     const newestVersion = plate === null ? null : matching.compared(plate);
     const previous = newestVersion === null ? null : await plateFiles.objects(newestVersion.id);
+    const ofBed = bed === null ? null : fillBedObjects(objects, bed);
     const proposal = {
       profileId,
       plateId,
       newPlateName: newPlateName ?? baseName,
-      objectMap: proposeObjectMap(objects, parts, previous, matching.known),
+      objectMap: proposeObjectMap(objects, parts, previous ?? ofBed, matching.known),
       mismatch,
     };
     const newest =
@@ -434,22 +450,31 @@ export class UploadService {
         return { kind: 'version_added', version: made.version, plateName: newPlateName };
       }
     }
-    if (
-      autoVersion &&
-      plate !== null &&
-      newestVersion !== null &&
-      mismatch === null &&
-      autoVersionFits(analysis, newest)
-    ) {
-      const version = await this.#autoVersion(
-        upload,
-        analysis,
-        plate.printerProfileId,
-        plate.id,
-        newestVersion,
-        proposal.objectMap,
-      );
+    if (plate !== null && mismatch === null) {
+      let version: StoredPlateVersion | null = null;
+      if (newestVersion !== null) {
+        if (autoVersion && autoVersionFits(analysis, newest)) {
+          version = await this.#autoVersion(
+            upload,
+            analysis,
+            plate.printerProfileId,
+            plate.id,
+            newestVersion,
+            proposal.objectMap,
+          );
+        }
+      } else if (bed !== null && ofBed !== null && (target === null || choice?.autoVersion)) {
+        // Whoever asked for the plate said what goes there, whatever the farm's switch says.
+        version = await this.#firstVersion(upload, analysis, plate, bed, ofBed);
+      }
       if (version !== null) {
+        if (bed !== null) {
+          // The sender's own choice about the link was taken with the target above.
+          if (linkKey !== null && target === null) {
+            await slicerLinks.put(linkKey, plate.id, bed.madeBy, this.#deps.clock.now());
+          }
+          await this.#deps.fillBeds.markSent(bed.id, this.#deps.clock.now());
+        }
         await this.#tell('plate_version_added', meta.by, {
           ...this.#notice(upload, plate.name),
           uploadId: null,
@@ -720,6 +745,66 @@ export class UploadService {
       if (error instanceof CatalogRuleError || error instanceof UploadInputError) return null;
       throw error;
     }
+  }
+
+  /**
+   * Makes the first file of a filled bed version 1 of the bed's plate (fill the plate design 6): the
+   * parts and colours are the source version's, and every slot finds exactly one filament profile of
+   * the profile by name. Null when a slot does not or the version cannot be stored so, such as a
+   * part with colours the source has no map for; the upload then waits for a person.
+   */
+  async #firstVersion(
+    upload: PlateUpload,
+    analysis: GcodeAnalysis,
+    plate: { id: string; printerProfileId: string },
+    bed: WaitingBed,
+    confirmed: ConfirmedObject[],
+  ): Promise<StoredPlateVersion | null> {
+    const slots = await this.#slotsByName(analysis, plate.printerProfileId);
+    if (slots === null) return null;
+    const objects =
+      confirmed.length > 0
+        ? confirmed.map(({ name, partId }) => ({ object: name, partId }))
+        : bed.objects.map(({ partId, count }) => ({
+            object: '',
+            partId: partId ?? null,
+            count: count * bed.count,
+          }));
+    const roles = await this.#rolesOf(bed, new Set(objects.map(({ partId }) => partId)), slots);
+    try {
+      return await this.confirm(
+        upload.id,
+        {
+          profileId: plate.printerProfileId,
+          plate: { id: plate.id },
+          objects,
+          ...(roles === null ? {} : { roles }),
+          slots,
+          durationS: analysis.printTimeS,
+          bedTempC: analysis.slots[0]?.firstLayerBedC ?? null,
+        },
+        null,
+      );
+    } catch (error) {
+      if (error instanceof CatalogRuleError || error instanceof UploadInputError) return null;
+      throw error;
+    }
+  }
+
+  /** The source version's colour map for the parts on the bed; null when it does not fit the slots. */
+  async #rolesOf(
+    bed: WaitingBed,
+    partIds: ReadonlySet<string | null>,
+    slots: ConfirmInput['slots'],
+  ): Promise<RoleSlot[] | null> {
+    const { plates, parts } = this.#deps;
+    const source = bed.sourceVersionId === null ? null : await plates.version(bed.sourceVersionId);
+    if (source === null) return null;
+    return copyRoleMap(
+      { ...source, roles: source.roles.filter((role) => partIds.has(role.partId)) },
+      slots.map((slot) => ({ ...slot, nozzleC: null })),
+      (await parts.list({ archived: false })).filter((part) => partIds.has(part.id)),
+    );
   }
 
   /**

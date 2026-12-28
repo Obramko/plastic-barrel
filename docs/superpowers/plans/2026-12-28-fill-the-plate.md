@@ -347,3 +347,67 @@ the source commit; `src/grow.ts` is new.
 - [x] Render at 1728, 1440, 390 and 375 in both languages and run the review of the style guide.
 - [x] A real run in Chromium on the built app, and OrcaSlicer slices what it downloads.
 - [x] `docs/user/{en,uk}/daily-work/fill-the-bed.md` with screenshots.
+
+## F2: plates on the farm
+
+The farm names the beds, since only it knows which names are taken. So the page asks for the plates first, writes the
+projects under the names it gets back and downloads them. A failure leaves the plates; asking again finds them.
+
+A request names sets and counts instead of loose beds. Every bed of a project then holds the same set, which is what
+the numbering rule compares.
+
+### Task 13: rules of a filled bed (`packages/core/src/printing/fill-beds.ts`)
+
+**Produces:**
+
+- `fillBedName(name: string, count: number): string`, `fillFileName(words: readonly string[]): string`; the page's
+  `bedName` and `fileName` use them.
+- `FillObject { name: string; count: number; partId?: string | null }`: an object of one set. `partId` null is "not a
+  part", left out is unknown.
+- `fillParts(objects: { name; count }[], source: { copies: { name; copies }[]; objects: ConfirmedObject[]; yields }):
+  FillObject[]`: the parts of the source version by object name; a name confirmed as two parts stays unknown.
+- `sameSet(a: FillObject[], b: FillObject[]): boolean`
+- `matchFillBed(sent: { projectName; plateKey; objects: string[] }, beds: FillBed[]): FillBed | null`
+- `fillBedObjects(objects: string[], bed: FillBed): ConfirmedObject[] | null`: null when a part is unknown.
+
+- [ ] Tests: OrcaSlicer's job name, characters it drops, "(1)" in the name, one copy too many, another bed name, a
+  name with brackets as G-code spells it, a purge tower, a file without objects, two projects of which one name begins
+  the other.
+
+### Task 14: the table and the repository
+
+`packages/db/src/migrations/0181-fill-beds.ts`, `packages/db/src/fill-beds.ts`.
+
+**Produces:** `FillBedRepository.fill(input): Promise<FilledProject[]>`, `.waiting(printerProfileId)`,
+`.markSent(id, at)`; `PlateWithVersions.waitsForFile: boolean`.
+
+- [ ] Tests: a plate per bed; ×N of the source goes to the source; filling again makes nothing; an archived plate gets
+  a new one; another set takes the next number for the whole project; a plate made by hand with the same parts is taken,
+  one with other parts moves the number on; an unknown profile makes nothing at all.
+
+### Task 15: `POST /api/plates/fill`
+
+`packages/api/src/routes/plate-fill.ts`. Needs `catalog.manage` and `files.confirm`.
+
+- [ ] Tests: the answer, a version without a project, an object the plate has not, a missing right, `waitsForFile` in
+  `GET /api/plates`.
+
+### Task 16: a sent bed finds its plate
+
+`UploadService.receive` and `POST /slicer/{segment}/farm/plate-links/lookup`.
+
+- [ ] Tests: the lookup proposes the plate; a send becomes version 1 with the parts and colours of the source with
+  automatic versions off; the link is made under the sent name; the person's pick wins; a link wins; a filament that
+  does not match waits with the plate proposed; a plain send waits.
+
+### Task 17: the page and the plate
+
+- [ ] **What to do** with two cards, only the second without the rights; making plates, then the download; the plates
+  in the result; a failure that leaves the download.
+- [ ] The plate page and the list say that a plate waits for its file.
+- [ ] Render at 1728, 1440, 390 and 375 in both languages.
+
+### Task 18: the whole way
+
+- [ ] A bed filled on the page, sliced by OrcaSlicer and sent by the plugin becomes version 1 of its plate.
+- [ ] `docs/user` in both languages with screenshots, `docs/architecture.md`, `docs/schema.md`, the SDK.

@@ -1,4 +1,5 @@
 export * from './errors.ts';
+export * from './fill-beds.ts';
 export * from './gcode-mark.ts';
 export * from './gcode-read.ts';
 export * from './one-off.ts';

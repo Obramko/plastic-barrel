@@ -345,7 +345,7 @@ export function projectObjectKey(name: string): string {
 }
 
 /** Objects of a gcode that are no model: a wipe or prime tower. */
-const TOWER = /^(wipe|prime|purge)_tower/;
+export const SLICER_TOWER = /^(wipe|prime|purge)_tower/;
 
 function counts(keys: string[]): Map<string, number> {
   const map = new Map<string, number>();
@@ -368,7 +368,7 @@ export function matchProjectPlate(
   project: Extract<ProjectReading, { kind: 'project' }>,
   objectNames: readonly string[],
 ): PlateMatch {
-  const keys = objectNames.map(projectObjectKey).filter((key) => !TOWER.test(key));
+  const keys = objectNames.map(projectObjectKey).filter((key) => !SLICER_TOWER.test(key));
   if (keys.length === 0) {
     if (project.plates.length === 1)
       return { kind: 'matched', plate: project.plates[0]?.index ?? 1 };

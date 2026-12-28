@@ -92,6 +92,8 @@ export interface PlateWithVersions extends Plate {
   versions: StoredPlateVersion[];
   /** When the newest complete print of any of its versions started; null when none finished. */
   lastPrintedAt: Date | null;
+  /** Whether it has no version yet because the file of its filled bed was not sent (`fill_beds`). */
+  waitsForFile: boolean;
 }
 
 export interface NewPlate {
@@ -601,6 +603,20 @@ export class PlateRepository {
       );
     if (!withDeleted) query = query.where('deleted_at', 'is', null);
     const versionRows = await query.orderBy('number').execute();
+    const waiting = new Set(
+      (
+        await db
+          .selectFrom('fill_beds')
+          .select('plate_id')
+          .where('sent_at', 'is', null)
+          .where(
+            'plate_id',
+            'in',
+            plates.map((plate) => plate.id),
+          )
+          .execute()
+      ).map((row) => row.plate_id),
+    );
     const ids = versionRows.map((version) => version.id);
     const [yields, slots, roles, files, printed, senders, projects] =
       ids.length === 0
@@ -731,6 +747,7 @@ export class PlateRepository {
       ...toPlate(plate),
       versions: (versionsOf.get(plate.id) ?? []).map(([, version]) => version),
       lastPrintedAt: printedAt.get(plate.id) ?? null,
+      waitsForFile: waiting.has(plate.id) && !versionsOf.has(plate.id),
     }));
   }
 }

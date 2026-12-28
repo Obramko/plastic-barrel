@@ -141,6 +141,10 @@ export const PlateSchema = Type.Object({
     description:
       'When the newest complete print of any of its versions started; null when none has finished.',
   }),
+  waitsForFile: Type.Boolean({
+    description:
+      'Whether it was made for a filled bed (`POST /api/plates/fill`) whose file has not come: it has no version and does not print.',
+  }),
 });
 
 /** A version as the API shows it. */
@@ -178,6 +182,7 @@ export function plateOut(plate: PlateWithVersions) {
     versions: plate.versions.map(versionOut),
     currentVersionId: currentVersion(plate, plate.versions)?.id ?? null,
     lastPrintedAt: plate.lastPrintedAt?.toISOString() ?? null,
+    waitsForFile: plate.waitsForFile,
   };
 }
 

@@ -35,6 +35,7 @@ import {
   FilamentChangeRepository,
   FilamentCurveRepository,
   type FileStore,
+  FillBedRepository,
   HeaterActionRepository,
   HoldRepository,
   IdentityRepository,
@@ -169,6 +170,7 @@ export interface TestApp {
   versionSettings: PlateVersionSettingsRepository;
   versionProjects: PlateVersionProjectRepository;
   slicerLinks: SlicerPlateLinkRepository;
+  fillBeds: FillBedRepository;
   printerFiles: PrinterFileRepository;
   distributions: DistributionRepository;
   runs: PrintRunRepository;
@@ -364,6 +366,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const versionSettings = new PlateVersionSettingsRepository(database.db);
   const versionProjects = new PlateVersionProjectRepository(database.db, plateFiles, storage.files);
   const slicerLinks = new SlicerPlateLinkRepository(database.db);
+  const fillBeds = new FillBedRepository(database.db, plates);
   const printerFiles = new PrinterFileRepository(database.db);
   const distributions = new DistributionRepository(database.db);
   const runs = new PrintRunRepository(database.db);
@@ -468,6 +471,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     versionSettings,
     versionProjects,
     slicerLinks,
+    fillBeds,
     printerFiles,
     distributions,
     runs,
@@ -632,6 +636,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     versionSettings,
     versionProjects,
     slicerLinks,
+    fillBeds,
     printerFiles,
     distributions,
     runs,

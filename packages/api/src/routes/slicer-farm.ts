@@ -8,6 +8,7 @@ import {
   LANGUAGES,
   type Language,
   linkFits,
+  matchFillBed,
   matchPlate,
   type PowerBudget,
   plateBaseName,
@@ -17,6 +18,7 @@ import {
   type AccountRepository,
   FileStorageError,
   type FileStore,
+  type FillBedRepository,
   GCODE_KIND,
   type PartRepository,
   type PlateFileRepository,
@@ -155,7 +157,7 @@ const LookupSchema = Type.Object({
   ),
   proposed: Type.Union([PlateRef, Type.Null()], {
     description:
-      'The plate the farm would propose for the file: by its name or the file its newest version came from, else the one plate whose newest version has these objects; null when none or several fit.',
+      'The plate the farm would propose for the file: the one made for this bed (`POST /api/plates/fill`), else by its name or the file its newest version came from, else the one plate whose newest version has these objects; null when none or several fit.',
   }),
   plates: Type.Array(
     Type.Object({
@@ -323,6 +325,7 @@ export function slicerFarmRoutes(
     uploads: Pick<PlateUploadRepository, 'lastFileNames' | 'get'>;
     projects: ProjectService;
     slicerLinks: Pick<SlicerPlateLinkRepository, 'find' | 'findOneOff' | 'putOneOff'>;
+    fillBeds: Pick<FillBedRepository, 'waiting'>;
     farm: Pick<FarmRuntime, 'views' | 'view'>;
     spoolman: Pick<SpoolmanDirectory, 'filaments'>;
     oneOffStarts: Pick<OneOffStarts, 'start' | 'printerRefusals'>;
@@ -568,13 +571,19 @@ export function slicerFarmRoutes(
         linkFits(objects, matching.candidate(linkedPlate), parts, known)
           ? linkedPlate.name
           : undefined;
+      const bed = matchFillBed(
+        { projectName, plateKey, objects },
+        await deps.fillBeds.waiting(profileId),
+      );
       const proposedId =
+        bed?.plateId ??
         matchPlate(
           { baseName: plateBaseName(fileName), objects },
           matching.candidates(profileId),
           parts,
           known,
-        )?.plateId ?? null;
+        )?.plateId ??
+        null;
       const proposedName = proposedId === null ? undefined : nameOf(proposedId);
       return {
         linked:
