@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useAnimations, useFarmPrinting } from './motion.ts';
 
 /**
@@ -15,6 +16,7 @@ export function Brand({ height, animate = 'never' }: { height: number; animate?:
   const animations = useAnimations();
   const printing = useFarmPrinting(animate === 'printing');
   const running = animations && (animate === 'loop' || (animate === 'printing' && printing));
+  const clipId = useId();
   // The lockup is 375 × 64; the width follows from the height.
   return (
     <svg
@@ -27,8 +29,22 @@ export function Brand({ height, animate = 'never' }: { height: number; animate?:
       className={running ? 'block is-running' : 'block'}
     >
       <title>Plastic Barrel</title>
-      {/* The top layer prints: it grows from a dot to a full layer, and the nozzle rides its end. */}
-      <rect className="logo-layer" x="18" y="8" width="17.4" height="7" rx="3.5" fill="#ECE9E2" />
+      {/* The top layer prints: it grows from a dot to a full layer, and the nozzle rides its end. It
+          grows by sliding out of a clip the size of the full layer, so no frame needs a layout. */}
+      <clipPath id={clipId}>
+        <rect x="18" y="8" width="28" height="7" rx="3.5" />
+      </clipPath>
+      <g className="logo-print" clipPath={`url(#${clipId})`}>
+        <rect
+          className="logo-layer"
+          x="18"
+          y="8"
+          width={running ? 28 : 17.4}
+          height="7"
+          rx="3.5"
+          fill="#ECE9E2"
+        />
+      </g>
       {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: the nozzle is decoration and cannot take focus */}
       <g className="logo-nozzle" aria-hidden="true">
         <path d="M20 0 h6 l-3 5 z" fill="#E6C381" />

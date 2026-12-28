@@ -64,6 +64,7 @@ import {
   meetsRules,
   misfitTools,
   type PlateFilament,
+  rememberedMisfits,
 } from './head-fit.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import type { PrinterDensities } from './printer-densities.ts';
@@ -498,15 +499,23 @@ export class PlayerInputs {
       busyUntil,
       endUnknown: occupied.endUnknown,
     });
-    const auto = await Promise.all(
+    const walks = await Promise.all(
       players.map(async (printer) => {
         const walk = await this.#deps.queues.forPrinter(printer.id);
-        const ordered = walkOrder(walk.own, walk.location, walk.ownOnly);
-        for (const queue of ordered) {
-          queues.set(queue.id, queue);
-          contexts.set(queue.id, { location: printer.locationId, queue: queue.id });
-        }
-        return this.#printer(printer, ordered, now, {
+        return { printer, ordered: walkOrder(walk.own, walk.location, walk.ownOnly) };
+      }),
+    );
+    // In the printers' order, not in the order the database answers: a forecast of the same farm is
+    // reused only when its queues read the same.
+    for (const { printer, ordered } of walks) {
+      for (const queue of ordered) {
+        queues.set(queue.id, queue);
+        contexts.set(queue.id, { location: printer.locationId, queue: queue.id });
+      }
+    }
+    const auto = await Promise.all(
+      walks.map(({ printer, ordered }) =>
+        this.#printer(printer, ordered, now, {
           world,
           shelf,
           materialOf,
@@ -517,8 +526,8 @@ export class PlayerInputs {
           fullSpoolG,
           densityOn,
           measurement: needOf(printer.id),
-        });
-      }),
+        }),
+      ),
     );
     const cleared = await this.#clearedAt(chosen, now);
     const groupPick = await this.#groupPicks([...contexts.values()]);
@@ -767,8 +776,7 @@ export class PlayerInputs {
     };
     const nowhere: PlateFilament = { slots: [], roles: [], grams: 0 };
     const useOf = (plateId: string) => context.uses.get(plateId) ?? nowhere;
-    const misfits: NonNullable<DecidePrinter['misfits']> = (row, plateId) =>
-      misfitTools(printer, useOf(plateId), row, fit);
+    const misfits: NonNullable<DecidePrinter['misfits']> = rememberedMisfits(printer, useOf, fit);
     const known = ({ spool, untracked = null }: HeadFilament) =>
       untracked === null
         ? decideSpool(spool, context.colourNames)

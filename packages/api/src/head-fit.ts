@@ -217,6 +217,33 @@ export function misfitTools(
   );
 }
 
+/**
+ * `misfitTools` of one printer, each answer worked out once: a forecast asks about the same rows and
+ * plates at every step. Kept by the rules themselves, which a forecast's copies of a row share, so a
+ * row whose rules changed is judged anew. For one snapshot, whose filaments do not change.
+ */
+export function rememberedMisfits(
+  printer: HeadsPrinter,
+  useOf: (plateId: string) => PlateSlots,
+  context: HeadContext,
+): (row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string) => number[] {
+  const known = new WeakMap<object, Map<string, number[]>>();
+  return (row, plateId) => {
+    let answers = known.get(row.rules);
+    if (answers === undefined) {
+      answers = new Map();
+      known.set(row.rules, answers);
+    }
+    const key = `${row.orderId ?? ''}|${plateId}`;
+    let tools = answers.get(key);
+    if (tools === undefined) {
+      tools = misfitTools(printer, useOf(plateId), row, context);
+      answers.set(key, tools);
+    }
+    return tools;
+  };
+}
+
 /** Whether every head's filament takes the row's colour rules, whatever its material. */
 export function meetsRules(
   printer: HeadsPrinter,
