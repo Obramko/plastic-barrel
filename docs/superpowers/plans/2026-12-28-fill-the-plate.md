@@ -1,0 +1,137 @@
+# Fill the Plate Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+> Steps use checkbox (`- [ ]`) syntax for tracking. The owner asked for native execution, without another question.
+
+**Goal:** Nine pull requests that take a sliced part to filled beds for several printers, starting with tests that the
+Python library and its ports share.
+
+**Architecture:** Six pull requests carry the library and go to platenest when its author agrees; three carry the farm's
+page, plates and server jobs. Each stands on the ones it names. The farm keeps the library in `packages/nest` and does
+not wait for the author.
+
+**Tech Stack:** Python 3.12, pytest, Shapely; Rust, Sparrow, `wasm32-wasip1`; TypeScript, vitest, React.
+
+**Spec:** `docs/superpowers/specs/2026-12-28-fill-the-plate-design.md`. It planned one pull request; the owner chose
+stages on the same day, so this plan sets the order instead of section 12.
+
+## Global Constraints
+
+- platenest: branch from `dev`, `ruff check . && ruff format --check .` and `pytest` pass, a line in `CHANGELOG.md`
+  under `[Unreleased]`, conventional commits, no model files in the repository, no new runtime dependency.
+- Nothing is opened, pushed or published in the author's repository without the owner's explicit yes.
+- No real products, people or printers in any text; cat toys as examples.
+- Ported files keep AGPL-3.0-or-later and the author, Valeriy V. Pushkar, and say what changed.
+- Commits carry `Co-Authored-By: Claude <noreply@anthropic.com>`; pull requests end with the project's AI line.
+- Shared cases never compare coordinates, order or bitmaps.
+
+## The pull requests
+
+| Key | Repository | What it brings | Needs |
+|---|---|---|---|
+| L1 | platenest | shared cases and one checker for every language | |
+| L2 | platenest | the Rust module as WebAssembly, run on the cases | L1 |
+| L3 | platenest | TypeScript: outlines, rows, the exact check, running the module | L2 |
+| L4 | platenest | TypeScript: reading and writing project 3MFs | L1 |
+| L5 | platenest | TypeScript: round beds, excluded areas, parts inside holes | L3 |
+| L6 | platenest | Python uses the same module in place of spyrrow | L2 |
+| F1 | plastic-barrel | the page, computed in the browser, projects to download | L3, L4 |
+| F2 | plastic-barrel | plates on the farm and finding a sent bed | F1 |
+| F3 | plastic-barrel | server jobs and the setting for where to compute | F1 |
+
+Every description carries this diagram. Only the last line differs: it names the pull request being read. Numbers replace
+the keys once all of them exist.
+
+```mermaid
+flowchart LR
+  subgraph platenest
+    L1[L1 shared tests] --> L2[L2 WebAssembly module]
+    L2 --> L3[L3 TypeScript layout]
+    L1 --> L4[L4 TypeScript 3MF]
+    L3 --> L5[L5 round beds and holes]
+    L2 --> L6[L6 Python on the module]
+  end
+  subgraph plastic-barrel
+    F1[F1 page in the browser] --> F2[F2 plates on the farm]
+    F1 --> F3[F3 server jobs]
+  end
+  L3 --> F1
+  L4 --> F1
+  classDef current fill:#d9b064,stroke:#8a6a2c,color:#24190a
+  class L1 current
+```
+
+Each later stage gets its own steps in this file before its first line of code, because its interfaces come from the
+stage before. User documentation goes with F1, F2 and F3.
+
+## Review Focus
+
+- A part placed by an unlisted angle: the checker must refuse it even when nothing overlaps.
+- A layout with a part missing and no rejection for it: refused, naming the part.
+- A runner that prints nothing, prints no JSON or exits with an error: that case fails with the reason, the rest run.
+- A copy placed right at an excluded area: refused when closer than half the spacing.
+- A count of `NaN` or a plate number past the plate count: refused, not a crash in the checker.
+
+## L1: shared cases
+
+All paths are in platenest.
+
+| File | Responsibility |
+|---|---|
+| `cases/README.md` | the format of a case and of an answer, the rules, how to run another implementation |
+| `cases/*.json` | the cases, one file per subject: `pack`, `fill`, `centre`, `zone`, `refused` |
+| `cases/shapes.py` | moved from `tests/`, unchanged; `pythonpath` gains `cases` |
+| `cases/check.py` | loads cases, builds requests, checks an answer, runs a command over all cases |
+| `tests/test_cases.py` | runs the cases against `platenest.pack` |
+| `tests/test_check.py` | feeds the checker bad answers |
+
+### Task 1: the checker
+
+**Interfaces, produced:**
+
+- `load() -> list[dict]`: every case, each with `id` as `"<file>: <name>"`.
+- `request(case) -> dict`: what an implementation gets: `parts` with `vertices`, `triangles`, `quantity`, `fill`; `zone`
+  with `width`, `depth`, `allowed`, `excluded`, `max_height`; `options` with `spacing`, `rotations`, `centre`,
+  `resolution`, `fill_limit`. Every field is present, defaults filled in.
+- `problems(case, answer) -> list[str]`: empty when the answer holds.
+- An answer is `{"plate_count", "placements": [{"part", "plate", "x", "y", "angle"}], "rejected": [{"part", "reason"}],
+  "fill_limited": [part]}`, or `{"error": "<text>"}` for a request it refuses. The names are those of `PackResult`.
+
+A case file is a list of
+`{"name", "parts": [{"shape": {"box": [40, 40, 6]}, "quantity", "fill"}], "zone", "options", "expect"}`. A shape is one
+of `box`, `frame`, `u_shape`, `ring`, `sliver` with the arguments of `shapes.py`, or `mesh` with `vertices` and
+`triangles`. `expect` holds `placed` (copies per part; at least that many for a `fill` part), `plates` (at most),
+`rejected` (`[[part, reason]]`, exact), `fill_limited`, `centre` (`[x, y, within]`), or only `refused: true`.
+
+Always checked: known part and plate numbers, finite positions, listed angles, gaps of at least the spacing less 0.01 mm,
+overlap under 0.01 mm², at least half the spacing less 0.01 mm to the plate's edge and to what is not allowed, fill
+plates after the counted ones and never mixed.
+
+- [x] Move `tests/shapes.py` to `cases/shapes.py`, add `cases` to `pythonpath`; `pytest -q` passes as before.
+- [x] Write `tests/test_check.py`: a good answer of two boxes gives `[]`; then one test per line, each expecting a
+  message that names the fault: gap 1.5 for spacing 2, overlap, outside the plate, inside an excluded area, 0.5 mm from
+  an excluded area, angle 45 of `[0, 90]`, a missing copy, an unexpected rejection, a plate number past the count, `x`
+  of `NaN`, two fill parts on one plate, an answer without `placements`.
+- [x] Run it: fails, no module `check`.
+- [x] Write `cases/check.py` until it passes. Commit `test: a checker for cases shared with other implementations`.
+
+### Task 2: the cases
+
+- [x] Write `tests/test_cases.py`: one parametrised test over `load()`, calling `pack` and asserting
+  `problems(case, answer) == []`; a `ValueError` becomes `{"error": …}`.
+- [x] Write the cases from the existing tests: nine from `test_pack.py`, six from `test_fill.py`, four from
+  `test_centre.py`, the off-grid ones of `test_deferred_minors.py`, the oversized fill part of `test_review_fixes.py`,
+  what JSON can say of `test_types.py`, and the 52-part set of `test_acceptance.py`.
+- [x] Break each kind of rule once in `pack` by hand (spacing, zone, rotation) and see the cases fail.
+- [x] Delete a Python test only when a case checks all it checked. Tests of pixels, speed, determinism, callbacks and
+  numpy input stay. Commit `test: move tests of results into shared cases`.
+
+### Task 3: running another implementation
+
+- [x] Test in `tests/test_check.py`: `main(["python", "<runner>"])` over a runner that wraps `pack` returns 0; one that
+  prints nothing, one that prints `hello` and one that exits with 3 each return 1 and name the case.
+- [x] `main(command: list[str]) -> int`: for each case the command starts once, reads the request on stdin and writes the
+  answer on stdout, 60 seconds at most.
+- [x] Write `cases/README.md` with the format, one full example and the command; a line in `CHANGELOG.md` and in
+  `CONTRIBUTING.md`. Commit `docs: how another implementation runs the shared cases`.
+- [x] Run `ruff check . && ruff format --check . && pytest -q`.
