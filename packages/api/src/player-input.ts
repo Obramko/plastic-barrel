@@ -64,6 +64,7 @@ import {
   meetsRules,
   misfitTools,
   type PlateFilament,
+  rememberedMisfits,
 } from './head-fit.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import type { PrinterDensities } from './printer-densities.ts';
@@ -775,8 +776,7 @@ export class PlayerInputs {
     };
     const nowhere: PlateFilament = { slots: [], roles: [], grams: 0 };
     const useOf = (plateId: string) => context.uses.get(plateId) ?? nowhere;
-    const misfits: NonNullable<DecidePrinter['misfits']> = (row, plateId) =>
-      misfitTools(printer, useOf(plateId), row, fit);
+    const misfits: NonNullable<DecidePrinter['misfits']> = rememberedMisfits(printer, useOf, fit);
     const known = ({ spool, untracked = null }: HeadFilament) =>
       untracked === null
         ? decideSpool(spool, context.colourNames)

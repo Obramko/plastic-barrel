@@ -7,6 +7,7 @@ import {
   headRunouts,
   meetsRules,
   misfitTools,
+  rememberedMisfits,
   rulesOfHead,
 } from './head-fit.ts';
 
@@ -292,5 +293,47 @@ describe('a head’s filament and the plate’s filament profile (rethink spec 6
     const heads = tiger({}, loaded('black', 'PETG'));
     expect(confirmsFilament(heads, plate({ ...bare, grams: 0 }, second), any, farm)).toEqual([]);
     expect(confirmsFilament(heads, plate(bare, second), any, farm)).toEqual(['filament_unmapped']);
+  });
+});
+
+describe('the misfits a printer remembers within a snapshot', () => {
+  /** Tiger with white on both heads, so orange ears do not suit T1, and how often it is judged. */
+  function remembering() {
+    let judged = 0;
+    const counting: HeadContext = {
+      ...context,
+      world: (orderId) => {
+        judged += 1;
+        return context.world(orderId);
+      },
+    };
+    const both = tiger({ spool: white }, { spool: white });
+    const plates: Record<string, typeof mice> = {
+      mice,
+      ears: { slots: [slot(1, 12)], roles: mice.roles },
+    };
+    const useOf = (plateId: string) => plates[plateId] ?? mice;
+    return { misfits: rememberedMisfits(both, useOf, counting), judged: () => judged };
+  }
+
+  it('judges a row and a plate once, also when a forecast copies the row', () => {
+    const { misfits, judged } = remembering();
+    expect(misfits(wanted, 'mice')).toEqual([1]);
+    const once = judged();
+    expect(misfits(wanted, 'mice')).toEqual([1]);
+    expect(misfits({ ...(wanted as object), progress: {} } as never, 'mice')).toEqual([1]);
+    expect(judged()).toBe(once);
+  });
+
+  it('keeps plates, orders and changed rules of a row apart', () => {
+    const { misfits, judged } = remembering();
+    const row = { id: 'row', orderId: null, rules: { mouse: [rule('ears', 'orange')] } };
+    expect(misfits(row as never, 'mice')).toEqual([1]);
+    const changed = { ...row, rules: { mouse: [rule('ears', 'white')] } };
+    expect(misfits(changed as never, 'mice')).toEqual([]);
+    const before = judged();
+    misfits({ ...row, orderId: 'order-7' } as never, 'mice');
+    expect(judged()).toBeGreaterThan(before);
+    expect(misfits(row as never, 'ears')).toEqual([1]);
   });
 });
