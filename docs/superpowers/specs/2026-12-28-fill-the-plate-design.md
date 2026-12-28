@@ -1,0 +1,304 @@
+# Fill the plate
+
+Status: designed with the owner on 28 December 2026, waiting for approval. Another agent read it as a builder before
+that, and sections 5 and 6 changed after its questions. Section 13 lists what the session decided by itself.
+
+A person slices one bracket in OrcaSlicer and sends it to the farm. On the farm they press **Fill the bed**, tick 1,
+5, 10, 20 and "As many as fit", pick two printer profiles and get two projects. The one for the 230 mm bed has beds
+with 1, 5, 10, 20 and 23 brackets, the one for the 180 mm bed has 1, 5, 10 and 14. They slice the projects in
+OrcaSlicer and send the beds, and each lands on a farm plate of its own.
+
+## 1. Why
+
+Filling a bed by hand takes a person minutes per part and printer, and OrcaSlicer's own arrange places parts by simple
+outlines and leaves gaps. The farm already keeps the project of a plate version and knows every profile's bed, so it
+can do this for all printers at once.
+
+Goals:
+
+- one page from a sliced part to ready projects for several printer profiles;
+- about as many copies as platenest finds in a minute-long search, in less time;
+- the arranging code is a library with no tie to plastic-barrel, so it can go to platenest's author or be published.
+
+Not goals: slicing on the farm, choosing print settings for a person, filling several beds with one large order.
+
+It fails if a project loses something the person set on the part (painted supports, a modifier, four walls), or if
+parts on a bed touch.
+
+## 2. The way through
+
+1. The plate page has **Fill the bed** for a plate whose shown version has a slicer project with a matched plate. It
+   is off with the reason otherwise: "This version has no slicer project."
+2. The page `/plates/<id>/fill` opens. It shows the parts on the bed, the counts, the printers, and what to do at the
+   end. Layouts appear as they are found.
+3. The person presses the one brass button and gets the projects. With the first choice the farm plates exist too.
+
+Pictures: `docs/design/fill-the-plate/`.
+
+### 2.1 Parts and sets
+
+With one kind of part on the bed there is nothing to ask. With several the page shows **How to fill** (owner):
+
+- **Together, in sets** (default). The bed is one set: a wand handle and three clips. ×5 is five handles and fifteen
+  clips. The number of each part in a set starts as it is on the bed and can be changed; 0 leaves the part out. A set
+  is never placed in part, even when a few more clips would fit.
+- **Each on its own.** Every kind of part gets projects of its own: four parts and two printers give eight projects.
+
+Two copies are the same kind when they are instances of one object, or objects with equal meshes, transforms and
+settings.
+
+### 2.2 Counts
+
+The counts are shared by all printers (owner). The page offers 1, 5, 10, 20 and **As many as fit**, all ticked, and
+**Add a count** for any other number. A count that does not fit a printer is left out for it, and the page says so. A
+count equal to the largest one gives one bed, not two. Each count is a bed of the project, named "Bracket ×5".
+
+### 2.3 Printers
+
+The profile of the source comes first and is ticked. **Add a printer** lists the other profiles. Each has:
+
+- **Settings from** (owner): the plate version whose project gives the printer, filament and process settings. The
+  list holds the profile's versions that have a project, newest first, and the newest is chosen. For the source's
+  profile the source itself is chosen.
+- its beds, with the counts under them, and the state of the search: "23 fit", or "14 fit, trying 15" with **Enough**;
+- **Search more** once the search has ended, since a longer one may find another copy.
+
+A profile without any project is listed but cannot be ticked: "No project for this profile yet. Send any plate for it
+from OrcaSlicer." A version with fewer filaments than the part uses is listed the same way.
+
+A copy or mirror profile has its own narrower bed. Counts are parts on that bed, and a line says that two heads print,
+so one print gives twice as many.
+
+### 2.4 What to do
+
+Two choices (owner):
+
+- **Create plates and download the projects.** The farm makes a plate for each bed that has none and remembers which
+  bed of which project belongs to it.
+- **Only download the projects.** Nothing changes on the farm.
+
+One project downloads as a 3MF, several as one zip. The page then lists the projects with a download for each. Without
+the right to make plates only the second choice is there.
+
+## 3. Where it computes
+
+A farm setting, `fillComputeAt` (owner): **Let people choose** (default), **Always in the browser**, **Always on the
+server**. It is in Farm settings, Files. With the default the page shows **Compute: In the browser | On the server**,
+starting with the browser; the device remembers the last choice.
+
+**In the browser** a worker does everything. Closing the tab loses the search; leaving the page asks first.
+
+**On the server** the request becomes a job:
+
+- One job runs at a time, in a child process at the lowest CPU priority with a memory limit of its own, so a search
+  cannot stop or slow the process that runs printers. Other jobs wait, and the page says "2 before yours".
+- The page can be closed. Opening it again for the same plate shows the person's latest job. A finished job stays for
+  seven days.
+- The job keeps layouts, not files. A project is assembled from its layout when it is downloaded.
+- A job that was running when the server stopped is shown as interrupted, with a button to start it again.
+
+Both ways run the same code, and a layout looks the same whichever made it.
+
+## 4. The library
+
+A new workspace package, `packages/nest`, that depends on nothing from plastic-barrel:
+
+| Part | What it does |
+|---|---|
+| outlines | a mesh seen from above, as polygons and as a bitmap |
+| grid | copies in straight rows, turned by 0 or 90° |
+| bitmap packer | finds free places on a bitmap; takes any bed, excluded areas and holes in parts |
+| Sparrow module | WebAssembly; the densest results; a rectangular bed, outlines without holes |
+| fill | runs the three and keeps the best |
+| project | reads a slicer project 3MF and writes a new one |
+
+It takes `now()` and a cancel signal from its caller, so the rule about reading the time holds.
+
+### 4.1 Finding a layout
+
+For each printer: the grid first, then the bitmap packer, then, on a rectangular bed without excluded areas, Sparrow
+starting at one more than the best so far. It stops as soon as a count fits and tries the next. The search ends 30
+seconds after the last better result, or after two minutes. **Search more** gives it another such run. For a fixed
+count the first method that fits wins, in that order, because a grid is easier to clear than a puzzle. The finished
+group is moved to the middle of the free area.
+
+Every layout is checked on the exact outlines before it is shown: spacing, overlap, bed and excluded areas. One that
+fails is dropped, whichever method made it.
+
+### 4.2 Rules of a layout
+
+- Parts turn by quarter turns only. Free angles gave no more copies in the trial, and quarter turns keep the lines on
+  top surfaces alike.
+- The spacing is 2 mm and can be changed from 0 to 50. It is kept in full between parts and in half to the bed's edge
+  and excluded areas, as platenest does. When the chosen settings ask for a brim of a fixed kind, a part's outline
+  grows by the brim width first. An automatic brim is not counted, and the page says so.
+- A part higher than the profile allows, or larger than the bed, turns that printer off with the reason.
+
+### 4.3 The Sparrow module
+
+A small Rust crate in `packages/nest/rust` around Sparrow (MIT) and jagua-rs (MPL-2.0), pinned to a revision, built
+for `wasm32-wasip1`. It reads one JSON request and writes a JSON line per better count, so a browser, Node and Python
+can all run the same file. The built module, about 1 MB and 0.4 MB compressed, is committed: neither CI nor the image
+needs Rust. `pnpm nest:wasm` builds it in a pinned container and `--check` compares the result with the committed
+file. The web app loads it only on this page.
+
+The page's content security policy gets `'wasm-unsafe-eval'` in `script-src`. It lets the page compile WebAssembly
+from its own origin; it does not allow `eval` or scripts from elsewhere.
+
+### 4.4 Licence
+
+The bitmap packer, the bed rules and the project writer follow platenest (AGPL-3.0-or-later, Valeriy V. Pushkar).
+Files that port its code keep its licence and author and say what was changed. A `NOTICE` lists Sparrow and jagua-rs
+with their licences.
+
+## 5. The project it writes
+
+- The objects of the source are copied as they are: mesh, modifiers, painted supports and seams, colours, and the
+  settings changed on the object. A bed only adds instances of them, turned and moved, on top of the transform the
+  part already had.
+- `project_settings.config` is the one of the chosen version, with two keys set: `print_order` to `best_of` (owner),
+  so that each layer ends near where it began, and `print_sequence` to `by layer`, since by-object printing needs far
+  more room.
+- When the settings come from another version than the source, everything that describes the part itself comes from
+  the source: walls, top and bottom layers, infill, supports and brim. Where the source's value differs from the
+  chosen version's, it is written as a setting of the object, whether the person changed it or not. So a bracket with
+  20 % infill and no supports stays that way when the chosen file is a scratching post with supports. A setting
+  already on the object wins. Speeds, temperatures, line widths and layer height come from the chosen version.
+- The beds are named as in 2.2, and the file "Bracket Cat Tower 0.4.3mf", after the source plate and the profile. In
+  **Each on its own** the part's name is added.
+
+A bed that would print a prime tower, so several filaments with `enable_prime_tower` on, is refused with that reason:
+the tower's size is known only after slicing.
+
+The source project is limited as today, and to 512 MB unpacked. Archives are read with the bounds `project-zip.ts`
+uses.
+
+## 6. Plates on the farm
+
+`POST /api/plates/fill` takes the source version and the beds: name, profile, project name, and the objects with their
+counts. In one transaction it makes a plate for each and remembers the bed in a new table, `fill_beds`. The route
+needs `catalog.manage` and `files.confirm`. Such a plate has no version until its bed is sent. It says "Waiting for
+its file from OrcaSlicer" and does not print.
+
+**Which plate a bed gets.** A bed for the source's own profile that holds the same parts as the source plate goes to
+that plate: ×1 of a one-bracket plate makes nothing new. A bed with the same name, profile and contents as an earlier
+one keeps that plate while it is active, so filling the same part twice makes no copies. When only the contents
+differ, such as ×5 of sets with two clips instead of three, the project and its beds get the next number: "Cat wand 2
+×5".
+
+**How a sent bed finds its plate.** OrcaSlicer names a job after the project's file and the bed, "Bracket Cat Tower
+0.4_Bracket ×5", so an ordinary slicer plate link cannot be made ahead: its name would never match. The plugin's
+lookup and the receiving of a file look among the waiting beds of the profile instead. A bed fits when its name is the
+slicer plate's name, the job's name starts with the project's (compared without the characters OrcaSlicer drops), and
+the objects and their counts are the same. A second download, "Bracket Cat Tower 0.4 (1).3mf", still fits. An existing
+link is looked up first, and what a person picks in the plugin's window wins over both.
+
+**The first version.** The person who made the plates has already said what goes there, so a bed that fits becomes
+version 1 by itself, whatever the automatic versions setting says. The parts of its objects are those confirmed on the
+source version. The filaments must match filament profiles of the printer profile by name, as for a new plate today;
+otherwise the file waits for a person with that plate proposed. Then the farm makes the usual slicer plate link under
+the name the plugin sent, and later sends of the bed work as they do now.
+
+Without the OrcaSlicer plugin the farm does not learn the bed's name. A plain send waits for a person, as it does
+today.
+
+## 7. API
+
+| Route | Does | Needs |
+|---|---|---|
+| `POST /api/fills` | starts a server job: source version, parts, counts, spacing, printers | `files.upload` |
+| `GET /api/fills?plateId=` | the person's latest job for a plate | `files.upload` |
+| `GET /api/fills/{id}` | state, place in the queue, layouts so far | its maker |
+| `POST /api/fills/{id}/stop`, `/more` | stops the search or runs it again, for one printer or all | its maker |
+| `GET /api/fills/{id}/projects/{n}` | the assembled 3MF | its maker |
+| `POST /api/plates/fill` | makes the plates and remembers their beds | `catalog.manage`, `files.confirm` |
+
+`POST /api/fills` answers 403 `fill_in_browser_only` when the setting says always in the browser. Jobs are a table,
+`fill_jobs`. A person has one unfinished job at a time; a new one replaces it.
+
+## 8. When something goes wrong
+
+| Case | The page |
+|---|---|
+| The browser cannot run the module | the grid and bitmap results stay, and a line says the denser search did not run |
+| The child process dies or runs out of memory | the job fails with the reason; layouts found before stay |
+| The project is damaged or too large | the reason in place of the parts, nothing else is offered |
+| The chosen version loses its project meanwhile | that printer says so and asks for another file |
+| Making plates fails | nothing is made, the projects can still be downloaded |
+
+## 9. Approaches
+
+**Where it computes.** Browser only: no load on the server, but the tab must stay open and a phone is slow. Server
+only: works from a phone and survives a closed tab, but shares a small machine with the printers and needs a queue.
+The session recommended the browser; the owner chose both, with a farm setting.
+
+**What finds the layout.** Porting platenest's greedy packer to TypeScript alone needs no Rust, but misses copies: 18
+brackets where Sparrow finds 23. Running platenest beside the server means Python and OpenCV in the image. Sparrow in
+WebAssembly with a TypeScript packer for the beds it cannot take gives both; the owner chose this, WebAssembly first.
+
+**How the project is made.** Writing meshes anew, as platenest does, loses painting and modifiers. Copying the
+source's objects and adding instances keeps them, so this is the way.
+
+## 10. What the trial showed
+
+A 230 mm bed, 2 mm spacing. Node on a loaded laptop, one run each, up to 20 seconds.
+
+| Shape | Grid | platenest, 60 s search | Sparrow module, quarter turns |
+|---|---|---|---|
+| Crescent | 12 | 21 | 21 |
+| L bracket | 9 | 21 | 23 |
+| Frame | 12 | 13 | 12 |
+| Cat head | 20 | 20 | 20 |
+| Wand handle | 8 | 18 | 19 |
+| Rectangle | 40 | 42 | 42 |
+
+Another run gave the bracket 22, so the largest count varies between runs. Sets worked too: 13 sets of a handle and
+three small clips in 6 seconds. OrcaSlicer 2.5.4 sliced, from its command line, a project of three beds made of one
+object with 16 instances, with another project's settings and the part's four walls.
+
+The same module ran in a worker of Chrome 157 under the page's policy: 23 brackets in 18 seconds, 3 MB of memory, and
+the page stayed responsive. Without `'wasm-unsafe-eval'` the browser refused to compile it.
+
+Not tried yet: OrcaSlicer's window, beds sent by the plugin, several filaments, a project from a real printer preset,
+a phone. The plan starts with a project saved from the window.
+
+## 11. Tests
+
+One set of cases, `packages/nest/cases/*.json`, is written so that the Python and the TypeScript library can both run
+it. The shapes are those of platenest's `tests/shapes.py` (owner). A case gives outlines, counts, bed, excluded areas
+and spacing, and what must hold:
+
+- at least the stated number of copies, on no more beds than stated;
+- on the exact outlines, gaps of at least the spacing less 0.01 mm, no overlap, all inside the allowed area;
+- the same parts refused for the same reason.
+
+Coordinates, angles, order and bitmaps are not compared: the rasterisers differ by about one percent of pixels along
+an edge, and searches depend on time. A small Python script in the same folder runs the cases against an installed
+platenest; it is not part of `pnpm check`. Nothing is opened in the author's repository without the owner's word.
+
+The project writer is tested on projects with modifiers, painted supports, several objects and several beds, and by
+slicing them once in OrcaSlicer by hand. Search tests stop at a given count, not after a given time.
+
+## 12. Order of work
+
+The WebAssembly module and the browser page for a rectangular bed first, then the TypeScript packer for other beds,
+then server jobs, then plates. That last stage starts with one real send of a named bed from OrcaSlicer's window
+through the plugin to a test farm, since the names in section 6 come from the plugin's code. User documentation in
+both languages and its screenshots go in the same pull request.
+
+## 13. Decided alone
+
+- The settings list holds only versions with a project. Rebuilding a project from the settings in a gcode is left out.
+- Search limits: 30 seconds without a better result, two minutes in all, one server job at a time, seven days kept.
+- An existing plate is reused when the same bed with the same contents is made again.
+- Walls, infill, supports and brim always follow the source part, never the file chosen for its settings.
+- A bed that fits a waiting plate becomes its first version without a question.
+- Beds with a prime tower are refused.
+- Parts turn by quarter turns only.
+- Counts 1, 5, 10, 20 and "As many as fit" are ticked at first.
+- `files.upload` is enough to compute on the server.
+
+## 14. Left to the builder
+
+The names of modules inside the package, how the child process reports progress, the zip library, the exact list of
+settings that travel with the part (within the groups of section 5), and the phone layout by the style guide.
