@@ -160,32 +160,42 @@
   opacity: 0;
 }
 
+/* `will-change` gives each moving part a layer of its own, so the browser only moves and fades it. */
+.is-running .logo-print {
+  animation: logo-fade 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: opacity;
+}
+
 .is-running .logo-layer {
-  animation: logo-print 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: logo-grow 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
 }
 
 .is-running .logo-nozzle {
   animation: logo-ride 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform, opacity;
 }
 
-@keyframes logo-print {
+@keyframes logo-fade {
   0% {
-    width: 7px;
     opacity: 0;
   }
-  8% {
-    opacity: 1;
-  }
-  60% {
-    width: 28px;
-  }
+  8%,
   85% {
-    width: 28px;
     opacity: 1;
   }
   100% {
-    width: 28px;
     opacity: 0;
+  }
+}
+
+@keyframes logo-grow {
+  0% {
+    transform: translateX(-21px);
+  }
+  60%,
+  100% {
+    transform: translateX(0);
   }
 }
 

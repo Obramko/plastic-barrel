@@ -1,9 +1,13 @@
-import { DEFAULT_SETTINGS } from '@plastic-barrel/core';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DEFAULT_SETTINGS, FakeClock } from '@plastic-barrel/core';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeFetch, me, printer, printing } from '../test/fixtures.ts';
+import { fakeFetch, me, printer, printing, TEST_NOW } from '../test/fixtures.ts';
+import { renderInApp } from '../test/render.tsx';
 import { App } from './App.tsx';
+import { Brand } from './Brand.tsx';
 
 class SilentSocket {
   onopen = null;
@@ -125,5 +129,35 @@ describe('the logo', () => {
     const logo = await screen.findByRole('img', { name: 'Plastic Barrel' });
     expect(logo).toHaveAttribute('aria-label', 'Plastic Barrel');
     expect(logo.querySelector('.logo-nozzle')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('prints its layer inside a clip of its own, also with two logos on a page', async () => {
+    const { container } = renderInApp(
+      <>
+        <Brand height={20} />
+        <Brand height={80} />
+      </>,
+      { fetch: signedOut(), clock: new FakeClock(TEST_NOW) },
+    );
+    await screen.findAllByRole('img', { name: 'Plastic Barrel' });
+    const clips = [...container.querySelectorAll('clipPath')].map(({ id }) => id);
+    expect(new Set(clips).size).toBe(2);
+    const used = [...container.querySelectorAll('.logo-print')].map((layer) =>
+      layer.getAttribute('clip-path'),
+    );
+    expect(used).toEqual(clips.map((id) => `url(#${id})`));
+  });
+
+  // It runs on every open page while a printer prints, so it must not lay the page out each frame.
+  it('animates only what the browser moves without layout', () => {
+    const css = readFileSync(join(import.meta.dirname, '../styles/app.css'), 'utf8');
+    const frames = [...css.matchAll(/@keyframes logo-[\w-]+ \{([\s\S]*?)\n\}/g)].map(
+      ([, body]) => body,
+    );
+    expect(frames.length).toBeGreaterThan(0);
+    const animated = frames.flatMap((body) =>
+      [...(body ?? '').matchAll(/^\s+([\w-]+):/gm)].map(([, property]) => property),
+    );
+    expect(new Set(animated)).toEqual(new Set(['opacity', 'transform']));
   });
 });
