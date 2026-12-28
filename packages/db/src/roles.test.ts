@@ -10,6 +10,7 @@ const KNOWN = [
   'ai.connect',
   'blocks.manage',
   'catalog.manage',
+  'catalog.merge',
   'catalog.view',
   'channels.link',
   'clearing.hold',

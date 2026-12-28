@@ -666,6 +666,10 @@ msgstr "змінено: {changed}"
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "Ваш тиждень востаннє змінено ({changerName}, {changedAt})"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "{closedOrders, plural, one {# closed order} other {# closed orders}}"
+msgstr "{closedOrders, plural, one {# закрите замовлення} few {# закриті замовлення} many {# закритих замовлень} other {# закритого замовлення}}"
+
 #: src/features/production/LinkProposal.tsx
 msgid "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
 msgstr "{closest}, найближчий попередній профіль, друкує з {suited}. Зарядженої котушки серед них немає."
@@ -1112,6 +1116,10 @@ msgstr "{fresh, plural, one {На фермі створено # плиту.} few
 msgid "{gives} per print · {0}"
 msgstr "{gives} за друк · {0}"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "{goneNames} will be gone and {stayName} takes its place everywhere. This cannot be undone."
+msgstr "Усюди буде {stayName}. Зникне з каталогу: {goneNames}. Скасувати це не можна."
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "{good} of {total} are good, {rejected} rejected."
 msgstr "Придатних: {good} з {total}, у брак: {rejected}."
@@ -1405,6 +1413,10 @@ msgstr "{morePauses, plural, one {і ще # пауза} few {і ще # пауз�
 #: src/features/production/deleted.ts
 msgid "{name} (deleted)"
 msgstr "{name} (видалено)"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "{name} (now {quantity} of it)"
+msgstr "{name} (тепер {quantity} шт.)"
 
 #: src/features/control/MoveDialog.tsx
 msgid "{name} {temperature} °C"
@@ -1800,6 +1812,10 @@ msgstr "{part} на паузі на всій фермі"
 msgid "{part}: {count} rejected"
 msgstr "{part}: {count} у брак"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "{partName} and {stayName} have different numbers of colours"
+msgstr "{partName} і {stayName} мають різну кількість кольорів"
+
 #: src/features/printing/RepairDialog.tsx
 msgid "{parts, plural, one {The part goes to rejects and {printerName} leaves work.} other {All # parts go to rejects and {printerName} leaves work.}}"
 msgstr "{parts, plural, one {Усі # деталь підуть у брак, а {printerName} вийде з роботи.} few {Усі # деталі підуть у брак, а {printerName} вийде з роботи.} many {Усі # деталей підуть у брак, а {printerName} вийде з роботи.} other {Усі # деталі підуть у брак, а {printerName} вийде з роботи.}}"
@@ -2043,6 +2059,7 @@ msgstr "{printers, plural, one {# принтер} few {# принтери} many 
 msgid "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 msgstr "{printers, plural, one {Обхід о {time}, # принтер} few {Обхід о {time}, # принтери} many {Обхід о {time}, # принтерів} other {Обхід о {time}, # принтера}}"
 
+#: src/features/production/MergePartsDialog.tsx
 #: src/features/rejects/RejectsView.tsx
 msgid "{prints, plural, one {# print} other {# prints}}"
 msgstr "{prints, plural, one {# друк} few {# друки} many {# друків} other {# друку}}"
@@ -2123,6 +2140,7 @@ msgid "{rest} min"
 msgstr "{rest} хв"
 
 #: src/features/access/RolesPanel.tsx
+#: src/features/production/MergePartsDialog.tsx
 msgid "{rest} more"
 msgstr "ще {rest}"
 
@@ -2130,9 +2148,17 @@ msgstr "ще {rest}"
 msgid "{retrying} tries again"
 msgstr "спробує ще раз: {retrying}"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "{rows, plural, one {# queue row} other {# queue rows}}"
+msgstr "{rows, plural, one {# рядок черги} few {# рядки черг} many {# рядків черг} other {# рядка черг}}"
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "{rows, plural, one {# row} other {# rows}}"
 msgstr "{rows, plural, one {# рядок} few {# рядки} many {# рядків} other {# рядка}}"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "{running, plural, one {# of them prints now and goes on} other {# of them print now and go on}}"
+msgstr "{running, plural, one {з них зараз друкується # і друкуватиметься далі} few {з них зараз друкуються # і друкуватимуться далі} many {з них зараз друкуються # і друкуватимуться далі} other {з них зараз друкується # і друкуватиметься далі}}"
 
 #: src/features/farm/status.ts
 msgid "{said}, {percent}"
@@ -2252,6 +2278,10 @@ msgstr "{state}, прохід {number}"
 #: src/features/printing/PassBars.tsx
 msgid "{state}, pass {number} of {planned}"
 msgstr "{state}, прохід {number} з {planned}"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "{stayName} will be paused, as the merged part is"
+msgstr "{stayName} стане на паузу, бо на паузі деталь, з якою її об’єднують"
 
 #: src/features/printer/warningText.ts
 msgid "{subject} started a print in repair"
@@ -5964,6 +5994,10 @@ msgid "Choose another archive"
 msgstr "Вибрати інший архів"
 
 #: src/app/api.ts
+msgid "Choose another part to merge."
+msgstr "Виберіть іншу деталь для об’єднання."
+
+#: src/app/api.ts
 msgid "Choose at least one filament profile, each only once."
 msgstr "Оберіть хоча б один профіль філаменту, кожен лише раз."
 
@@ -6343,6 +6377,10 @@ msgstr "Кольорове тло"
 #: src/features/spools/SpoolFilters.tsx
 msgid "Colours"
 msgstr "Кольори"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Colours of {name}"
+msgstr "Кольори: {name}"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "Colours of the part"
@@ -6790,6 +6828,10 @@ msgstr "Не вдалося порівняти версії."
 #: src/features/settings/OldVersionsFields.tsx
 msgid "Could not count the files."
 msgstr "Не вдалося порахувати файли."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Could not count what would change. Close this and try again."
+msgstr "Не вдалося порахувати, що зміниться. Закрийте вікно і спробуйте ще раз."
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Could not delete the file."
@@ -7398,6 +7440,10 @@ msgstr "порахувати"
 #: src/features/settings/OldVersionsFields.tsx
 msgid "Counting the files…"
 msgstr "Рахуємо файли…"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Counting what would change…"
+msgstr "Рахуємо, що зміниться…"
 
 #: src/features/printing/Recount.tsx
 msgid "Counting…"
@@ -8046,6 +8092,10 @@ msgstr "Готові <0>{0}</0>"
 #: src/features/control/ControlTab.tsx
 msgid "Done at {0}"
 msgstr "Виконано о {0}"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Done at once, as the parts of both count together: {completedNames}"
+msgstr "Одразу стануть виконаними, бо деталі рахуються разом: {completedNames}"
 
 #: src/features/control/ScrewsDialog.tsx
 msgid "Done switches the bed off."
@@ -10935,6 +10985,10 @@ msgstr "Для імпорту моделей принтерів потрібен
 msgid "in {hours} h {padded} min"
 msgstr "за {hours} год {padded} хв"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "in {names}"
+msgstr "у виробах: {names}"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "in auto"
 msgstr "в автоматі"
@@ -10958,6 +11012,10 @@ msgstr "у порядку списку: її планувальник не да�
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "In manual, nothing starts by itself: {names}."
 msgstr "У режимі «Вручну» нічого не запуститься само: {names}."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "in no product"
+msgstr "немає в жодному виробі"
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In OrcaSlicer, open Plugins, choose Install local plugin, pick the downloaded file and restart OrcaSlicer."
@@ -11286,6 +11344,10 @@ msgstr "Його нагрівачі ввімкнені, а друку немає
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
 msgstr "Світло вмикає Moonraker цього принтера."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Its name and picture stay."
+msgstr "Залишаться її назва й картинка."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Its own folder"
@@ -12918,6 +12980,10 @@ msgstr "Зробити поточною"
 msgid "Make it version {next} of that plate"
 msgstr "Зробити версією {next} тієї плити"
 
+#: src/features/access/permissions.ts
+msgid "make parts that are the same thing one part; it cannot be undone"
+msgstr "робити з однакових деталей одну; скасувати це не можна"
+
 #: src/features/production/PlateDetail.tsx
 msgid "Make version {number} current?"
 msgstr "Зробити версію {number} поточною?"
@@ -13247,6 +13313,29 @@ msgstr "Згадані люди отримають сповіщення на т�
 #: src/app/MoreView.tsx
 msgid "Menu"
 msgstr "Меню"
+
+#: src/features/production/PartDetail.tsx
+msgid "Merge"
+msgstr "Об’єднати"
+
+#: src/features/production/MergePartsDialog.tsx
+msgctxt "confirm parts"
+msgid "Merge"
+msgstr "Об’єднати"
+
+#: src/features/access/permissions.ts
+msgid "Merge parts"
+msgstr "Об’єднувати деталі"
+
+#: src/features/production/MergePartsDialog.tsx
+#: src/features/production/PartDetail.tsx
+msgid "Merge with another part"
+msgstr "Об’єднати з іншою деталлю"
+
+#: src/features/production/PartDetail.tsx
+#: src/features/search/SearchResults.tsx
+msgid "Merged from: {mergedNames}"
+msgstr "Об’єднано з: {mergedNames}"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Mesh"
@@ -14415,6 +14504,7 @@ msgstr "жодна деталь не піде далі"
 msgid "No part is archived."
 msgstr "Архівних деталей нема."
 
+#: src/features/production/MergePartsDialog.tsx
 #: src/features/production/PartsView.tsx
 msgid "No part matches the search."
 msgstr "Жодна деталь не підходить під пошук."
@@ -15412,6 +15502,10 @@ msgstr "Нічого зберігати: зміщення Z не змінюва�
 msgid "Nothing to suggest. Every filament has a colour name, and no more effects were found."
 msgstr "Пропонувати нічого. Кожен філамент має назву кольору, а нових ефектів не знайдено."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Nothing uses the merged part yet."
+msgstr "Деталь, яка зникне, ще ніде не використовується."
+
 #: src/features/account/ConnectChatView.tsx
 msgid "Nothing was connected. You can close this page."
 msgstr "Нічого не підключено. Цю сторінку можна закрити."
@@ -16357,8 +16451,10 @@ msgstr "Замовлення"
 msgid "order «{0}»"
 msgstr "замовлення «{0}»"
 
+#. placeholder {0}: obstacle.name
 #. placeholder {0}: order.name
 #: src/features/production/ArchivePlateDialog.tsx
+#: src/features/production/MergePartsDialog.tsx
 msgid "Order {0}"
 msgstr "Замовлення {0}"
 
@@ -16395,6 +16491,10 @@ msgstr "Замовлення й версії плит цієї деталі пр
 #: src/features/production/ProductDetail.tsx
 msgid "Orders for this product"
 msgstr "Замовлення цього виробу"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Orders in work: {names}"
+msgstr "Замовлення в роботі: {names}"
 
 #: src/app/api.ts
 msgid "Orders still use this product. Archive it instead."
@@ -17086,6 +17186,10 @@ msgstr "Виберіть день, коли закінчиться заборо�
 msgid "Pick the object to exclude on the bed or in the list."
 msgstr "Виберіть об’єкт, який треба виключити, на столі або в списку."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Pick the parts that are the same thing as this one."
+msgstr "Виберіть деталі, які насправді те саме, що й ця."
+
 #: src/features/printing/PauseChange.tsx
 msgid "Pick the spool"
 msgstr "Вибрати котушку"
@@ -17257,6 +17361,10 @@ msgstr "Плита {matched} проєкту відповідає цьому фа
 msgid "Plate {matched} of the project matches version {version}."
 msgstr "Плита {matched} проєкту відповідає версії {version}."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Plate {name}, version {version}"
+msgstr "Плита {name}, версія {version}"
+
 #: src/features/files/SlicerLinks.tsx
 msgid "plate {number} of {projectName}"
 msgstr "плита {number} проєкту {projectName}"
@@ -17314,6 +17422,10 @@ msgstr "Цей профіль філаменту ще використовуют
 #: src/app/api.ts
 msgid "Plates were sliced for this profile in its mode, so the mode cannot change."
 msgstr "Плити нарізано для цього профілю в його режимі, тому режим змінити не можна."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Plates: {names}"
+msgstr "Плити: {names}"
 
 #: src/features/walk/WalkScreen.tsx
 msgid "Play"
@@ -18083,6 +18195,10 @@ msgstr "Вироби"
 msgid "Products or orders still name this customer. Archive it instead."
 msgstr "Цього замовника ще вказано у виробах або замовленнях. Натомість заархівуйте його."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Products: {names}"
+msgstr "Вироби: {names}"
+
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Profile"
@@ -18311,6 +18427,10 @@ msgstr "Черга"
 #: src/features/queues/QueueDialog.tsx
 msgid "Queue {0}"
 msgstr "Черга «{0}»"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Queue {queue}, {owner}"
+msgstr "Черга {queue}, {owner}"
 
 #: src/features/queues/QueueSection.tsx
 msgid "Queue actions"
@@ -19700,6 +19820,10 @@ msgstr "Гвинти вирівняно"
 msgid "Search"
 msgstr "Пошук"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Search by part or product"
+msgstr "Пошук за деталлю чи виробом"
+
 #: src/features/production/PlateBrowser.tsx
 msgid "Search in {folderName}"
 msgstr "Шукати в {folderName}"
@@ -20599,6 +20723,10 @@ msgstr "Присутність іншої людини"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Something else was connected to the database, so the restore did not run."
 msgstr "До бази даних було під’єднано ще щось, тому відновлення не почалося."
+
+#: src/app/api.ts
+msgid "Something in work tells the parts apart by colour."
+msgstr "Щось у роботі розрізняє ці деталі за кольором."
 
 #: src/features/production/PartDetail.tsx
 msgid "Something still uses this part."
@@ -23109,6 +23237,10 @@ msgstr "Деталь втратить колір «{removedName}». Колір, 
 msgid "The parts go into a new row of the same order, last in the queue you choose. This row keeps what it has made."
 msgstr "Деталі підуть у новий рядок того самого замовлення, останнім у вибраній черзі. Надруковане лишається в цьому рядку."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "The parts were not merged."
+msgstr "Деталі не об’єднано."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
 msgstr "Пароль передається відкритим текстом: адреса починається з http:// і веде за межі вашої мережі. Використовуйте https://, якщо Spoolman його підтримує."
@@ -24796,6 +24928,10 @@ msgstr "Далі дивіться на сопло: з нього вийде но
 msgid "There is no bed to put into a project yet."
 msgstr "Поки що немає столу для проєкту."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "There is no other part to merge with."
+msgstr "Немає іншої деталі, з якою можна об’єднати."
+
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
 msgstr "Тут немає проєкту слайсера. Перезавантажте сторінку."
@@ -24852,6 +24988,14 @@ msgstr "Ці групові чати й далі отримуватимуть п
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "These macros can be run from the Control tab, by people with the permission to run macros and never from a kiosk. Internal macros (starting with “_”, PRINT_START, PAUSE and the like) are not listed."
 msgstr "Ці макроси можна запускати з вкладки «Керування»: тим, хто має право запускати макроси, і ніколи з кіоску. Службові макроси (з «_», PRINT_START, PAUSE і подібні) тут не показано."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "These parts cannot be merged yet: they are printed in different colours here. Make the colours the same or finish the work, and delete a plate version you no longer need."
+msgstr "Ці деталі поки не можна об’єднати: тут їх друкують різними кольорами. Зробіть кольори однаковими або завершіть роботу, а непотрібну версію плити видаліть."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "These parts cannot be merged."
+msgstr "Ці деталі не можна об’єднати."
 
 #: src/features/fill/BedResults.tsx
 msgid "These settings print a prime tower, and its place is known only after slicing."
@@ -25266,8 +25410,8 @@ msgid "This page needs the “{label}” permission."
 msgstr "Цю сторінку видно з дозволом «{label}»."
 
 #: src/app/api.ts
-msgid "This part is archived. Restore it before you add it to a product."
-msgstr "Ця деталь в архіві. Відновіть її, перш ніж додати до виробу."
+msgid "This part is archived. Restore it first."
+msgstr "Ця деталь в архіві. Спершу відновіть її."
 
 #: src/app/api.ts
 msgid "This passkey no longer exists. Reload the page."
@@ -26806,6 +26950,10 @@ msgstr "Що і коли"
 msgid "What automatic names carry"
 msgstr "Що додавати до автоматичних назв"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "What changes"
+msgstr "Що зміниться"
+
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "What did you put in?"
 msgstr "Що ви поставили?"
@@ -27128,6 +27276,10 @@ msgstr "Який макрос запускає кожна дія на вклад
 #: src/features/control/ControlTab.tsx
 msgid "Which macros are allowed"
 msgstr "Які макроси дозволені"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Which one stays"
+msgstr "Яка залишиться"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which part is each object"

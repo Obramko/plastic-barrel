@@ -46,6 +46,7 @@ import {
   OnMyWayRepository,
   OrderRepository,
   OutsideSchedulerRepository,
+  PartMergeRepository,
   PartRepository,
   PasskeyRepository,
   PasswordResetRepository,
@@ -267,6 +268,7 @@ const versionCleanup = new VersionFileCleanup({
   clock: systemClock,
 });
 let uploadService: UploadService | null = null;
+const parts = new PartRepository(db, files);
 const app = await buildApp({
   onUploadService: (service) => {
     uploadService = service;
@@ -296,7 +298,8 @@ const app = await buildApp({
   powerSources: new PowerSourceRepository(db),
   customers: new CustomerRepository(db),
   search: new SearchRepository(db),
-  parts: new PartRepository(db, files),
+  parts,
+  partMerges: new PartMergeRepository(db, { files, parts, clock: systemClock }),
   products: new ProductRepository(db),
   plates: new PlateRepository(db),
   uploads: new PlateUploadRepository(db, files),

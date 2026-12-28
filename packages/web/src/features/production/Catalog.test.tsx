@@ -49,6 +49,7 @@ function parts() {
       name: 'Wand handle',
       archived: false,
       imageId: null,
+      mergedNames: [],
       roles: [{ id: 'r-handle', name: '', position: 0 }],
     },
     {
@@ -56,6 +57,7 @@ function parts() {
       name: 'Laser mouse',
       archived: false,
       imageId: null,
+      mergedNames: [],
       roles: [
         { id: 'r-body', name: 'body', position: 0 },
         { id: 'r-ears', name: 'ears', position: 1 },
@@ -66,6 +68,7 @@ function parts() {
       name: 'Feather clip A',
       archived: false,
       imageId: null,
+      mergedNames: [],
       roles: [{ id: 'r-clip', name: '', position: 0 }],
     },
   ];

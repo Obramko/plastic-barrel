@@ -45,6 +45,7 @@ describe('part routes', () => {
       archived: false,
       imageId: null,
       roles: [{ id: expect.any(String), name: '', position: 0 }],
+      mergedNames: [],
     });
     const listed = await send('GET', '/api/parts', viewer);
     expect(listed.statusCode).toBe(200);
@@ -154,5 +155,110 @@ describe('part routes', () => {
     expect((await send('GET', `/api/images/${replaced.json().imageId}`, viewer)).statusCode).toBe(
       404,
     );
+  });
+});
+
+describe('merging parts', () => {
+  const part = async (name: string) => (await send('POST', '/api/parts', admin, { name })).json();
+
+  /** A product that needs one of each part, and an order of five of it. */
+  async function ordered(name: string, partIds: string[], rules: Record<string, object[]> = {}) {
+    const product = await send('POST', '/api/products', admin, {
+      name,
+      customerId: null,
+      lines: partIds.map((partId) => ({ partId, quantity: 1, margin: null })),
+    });
+    const order = await send('POST', '/api/orders', admin, {
+      name: `${name}, five`,
+      deadline: null,
+      target: { kind: 'product', productId: product.json().id, kits: 5 },
+      parts: Object.entries(rules).map(([partId, list]) => ({ partId, margin: null, rules: list })),
+    });
+    expect(order.statusCode).toBe(201);
+    return { product: product.json(), order: order.json() };
+  }
+
+  it('previews, merges, tells about the order and leads from the old link to the part', async () => {
+    const wand = await part('Wand plug');
+    const post = await part('Post plug');
+    const { product, order } = await ordered('Scratching post', [wand.id, post.id]);
+    const body = { from: [{ partId: post.id }] };
+    const preview = await send('POST', `/api/parts/${wand.id}/merge/preview`, admin, body);
+    expect(preview.statusCode).toBe(200);
+    expect(preview.json()).toEqual({
+      products: [{ id: product.id, name: 'Scratching post', quantity: 2 }],
+      plates: [],
+      orders: [{ id: order.id, name: 'Scratching post, five', completes: false }],
+      closedOrders: 0,
+      rows: 0,
+      prints: 0,
+      running: 0,
+      pauses: false,
+      obstacles: [],
+    });
+    expect((await send('GET', `/api/parts/${post.id}`, viewer)).json().id).toBe(post.id);
+
+    const heard: string[] = [];
+    t.hooks.orderChanged.tapPromise('test', async ({ orderId }) => {
+      heard.push(orderId);
+    });
+    const merged = await send('POST', `/api/parts/${wand.id}/merge`, admin, body);
+    expect(merged.statusCode).toBe(200);
+    expect(merged.json()).toMatchObject({
+      id: wand.id,
+      name: 'Wand plug',
+      mergedNames: ['Post plug'],
+    });
+    expect(heard).toEqual([order.id]);
+    expect((await send('GET', `/api/parts/${post.id}`, viewer)).json()).toEqual(merged.json());
+    const again = await send('POST', `/api/parts/${wand.id}/merge`, admin, body);
+    expect(again.statusCode).toBe(404);
+  });
+
+  it('names what is in the way and merges nothing', async () => {
+    const top = await part('Top plug');
+    const bottom = await part('Bottom plug');
+    const rule = (of: { roles: Array<{ id: string }> }, hex: string) => [
+      { roleId: of.roles[0]?.id, materials: null, mode: 'hex', values: [hex] },
+    ];
+    const { order } = await ordered('Two-tone post', [top.id, bottom.id], {
+      [top.id]: rule(top, '#000000'),
+      [bottom.id]: rule(bottom, '#ffffff'),
+    });
+    const refused = await send('POST', `/api/parts/${top.id}/merge`, admin, {
+      from: [{ partId: bottom.id }],
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({
+      error: expect.any(String),
+      code: 'merge_blocked',
+      obstacles: [
+        { kind: 'order', partId: bottom.id, orderId: order.id, name: 'Two-tone post, five' },
+      ],
+    });
+    expect((await send('GET', `/api/parts/${bottom.id}`, viewer)).json().id).toBe(bottom.id);
+  });
+
+  it('refuses the part itself and colours that do not pair', async () => {
+    const one = await part('Bell');
+    const two = await part('Bell, again');
+    const itself = await send('POST', `/api/parts/${one.id}/merge`, admin, {
+      from: [{ partId: one.id }],
+    });
+    expect([itself.statusCode, itself.json().code]).toEqual([400, 'same_part']);
+    const colours = { [two.roles[0].id]: two.roles[0].id };
+    const crossed = await send('POST', `/api/parts/${one.id}/merge/preview`, admin, {
+      from: [{ partId: two.id, colours }],
+    });
+    expect([crossed.statusCode, crossed.json().code]).toEqual([400, 'role_mismatch']);
+  });
+
+  it('needs catalog.merge, also for the preview', async () => {
+    const one = await part('Ribbon');
+    const body = { from: [{ partId: (await part('Ribbon 2')).id }] };
+    for (const path of ['merge', 'merge/preview']) {
+      const refused = await send('POST', `/api/parts/${one.id}/${path}`, operator, body);
+      expect(refused.statusCode, path).toBe(403);
+    }
   });
 });

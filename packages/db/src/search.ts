@@ -22,7 +22,10 @@ export interface StoredHit {
   match: SearchMatch;
   /** Archived, or, for an order, done or cancelled. */
   archived: boolean;
-  /** The customer of an order or a product, the printer profile of a plate. */
+  /**
+   * The customer of an order or a product, the printer profile of a plate, the names of the parts
+   * merged into a part.
+   */
   aside: string | null;
 }
 
@@ -52,8 +55,9 @@ const SOURCES: Record<
     order: 'folded',
   },
   part: {
-    from: 'parts t',
-    aside: 'null::text',
+    from: `parts t left join lateral (select string_agg(name, ', ' order by merged_at desc, name)
+      as names from part_merges where part_id = t.id) a on true`,
+    aside: 'a.names',
     archived: 't.archived_at is not null',
     order: 'folded',
   },
@@ -96,9 +100,13 @@ export class SearchRepository {
     if (first === undefined) return { total: 0, hits: [] };
     const source = SOURCES[kind];
     const inName = (word: string) => holds(sql.ref('folded'), word);
-    // Only a plate is found by what stands beside its name (quick search spec 2).
+    // A plate is found by what stands beside its name too (quick search spec 2), and a part by the
+    // names of the parts merged into it alone (merging parts spec 2).
     const anywhere = (word: string) =>
-      kind === 'plate' ? sql`(${inName(word)} or ${holds(sql.ref('beside'), word)})` : inName(word);
+      kind === 'plate' || kind === 'part'
+        ? sql`(${inName(word)} or ${holds(sql.ref('beside'), word)})`
+        : inName(word);
+    const inside = kind === 'part' ? anywhere : inName;
     const start = `${escapeLike(foldText(text))}%`;
     const wordStart = `(^|[^[:alnum:]])${first.replace(/[^\p{L}\p{N}]/gu, '\\$&')}`;
     // `offset 0` keeps PostgreSQL from folding each name again wherever the outer query reads it.
@@ -114,7 +122,7 @@ export class SearchRepository {
         from ${sql.raw(source.from)}
         offset 0
       ) named
-      where (${sql.join(words.map(inName), sql` or `)})
+      where (${sql.join(words.map(inside), sql` or `)})
         and ${sql.join(words.map(anywhere), sql` and `)}
       order by archived,
         case when folded like ${start} then 0 when folded ~ ${wordStart} then 1 else 2 end,

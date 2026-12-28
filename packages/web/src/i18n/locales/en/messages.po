@@ -666,6 +666,10 @@ msgstr "{changed} changed"
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "{changerName} last changed your week, {changedAt}"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "{closedOrders, plural, one {# closed order} other {# closed orders}}"
+msgstr "{closedOrders, plural, one {# closed order} other {# closed orders}}"
+
 #: src/features/production/LinkProposal.tsx
 msgid "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
 msgstr "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
@@ -1112,6 +1116,10 @@ msgstr "{fresh, plural, one {# plate was created on the farm.} other {# plates w
 msgid "{gives} per print · {0}"
 msgstr "{gives} per print · {0}"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "{goneNames} will be gone and {stayName} takes its place everywhere. This cannot be undone."
+msgstr "{goneNames} will be gone and {stayName} takes its place everywhere. This cannot be undone."
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "{good} of {total} are good, {rejected} rejected."
 msgstr "{good} of {total} are good, {rejected} rejected."
@@ -1405,6 +1413,10 @@ msgstr "{morePauses, plural, one {and # more pause} other {and # more pauses}}"
 #: src/features/production/deleted.ts
 msgid "{name} (deleted)"
 msgstr "{name} (deleted)"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "{name} (now {quantity} of it)"
+msgstr "{name} (now {quantity} of it)"
 
 #: src/features/control/MoveDialog.tsx
 msgid "{name} {temperature} °C"
@@ -1800,6 +1812,10 @@ msgstr "{part} paused across the farm"
 msgid "{part}: {count} rejected"
 msgstr "{part}: {count} rejected"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "{partName} and {stayName} have different numbers of colours"
+msgstr "{partName} and {stayName} have different numbers of colours"
+
 #: src/features/printing/RepairDialog.tsx
 msgid "{parts, plural, one {The part goes to rejects and {printerName} leaves work.} other {All # parts go to rejects and {printerName} leaves work.}}"
 msgstr "{parts, plural, one {The part goes to rejects and {printerName} leaves work.} other {All # parts go to rejects and {printerName} leaves work.}}"
@@ -2043,6 +2059,7 @@ msgstr "{printers, plural, one {# printer} other {# printers}}"
 msgid "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 msgstr "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 
+#: src/features/production/MergePartsDialog.tsx
 #: src/features/rejects/RejectsView.tsx
 msgid "{prints, plural, one {# print} other {# prints}}"
 msgstr "{prints, plural, one {# print} other {# prints}}"
@@ -2123,6 +2140,7 @@ msgid "{rest} min"
 msgstr "{rest} min"
 
 #: src/features/access/RolesPanel.tsx
+#: src/features/production/MergePartsDialog.tsx
 msgid "{rest} more"
 msgstr "{rest} more"
 
@@ -2130,9 +2148,17 @@ msgstr "{rest} more"
 msgid "{retrying} tries again"
 msgstr "{retrying} tries again"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "{rows, plural, one {# queue row} other {# queue rows}}"
+msgstr "{rows, plural, one {# queue row} other {# queue rows}}"
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "{rows, plural, one {# row} other {# rows}}"
 msgstr "{rows, plural, one {# row} other {# rows}}"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "{running, plural, one {# of them prints now and goes on} other {# of them print now and go on}}"
+msgstr "{running, plural, one {# of them prints now and goes on} other {# of them print now and go on}}"
 
 #: src/features/farm/status.ts
 msgid "{said}, {percent}"
@@ -2252,6 +2278,10 @@ msgstr "{state}, pass {number}"
 #: src/features/printing/PassBars.tsx
 msgid "{state}, pass {number} of {planned}"
 msgstr "{state}, pass {number} of {planned}"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "{stayName} will be paused, as the merged part is"
+msgstr "{stayName} will be paused, as the merged part is"
 
 #: src/features/printer/warningText.ts
 msgid "{subject} started a print in repair"
@@ -5964,6 +5994,10 @@ msgid "Choose another archive"
 msgstr "Choose another archive"
 
 #: src/app/api.ts
+msgid "Choose another part to merge."
+msgstr "Choose another part to merge."
+
+#: src/app/api.ts
 msgid "Choose at least one filament profile, each only once."
 msgstr "Choose at least one filament profile, each only once."
 
@@ -6343,6 +6377,10 @@ msgstr "Coloured ground"
 #: src/features/spools/SpoolFilters.tsx
 msgid "Colours"
 msgstr "Colours"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Colours of {name}"
+msgstr "Colours of {name}"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "Colours of the part"
@@ -6790,6 +6828,10 @@ msgstr "Could not compare the versions."
 #: src/features/settings/OldVersionsFields.tsx
 msgid "Could not count the files."
 msgstr "Could not count the files."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Could not count what would change. Close this and try again."
+msgstr "Could not count what would change. Close this and try again."
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Could not delete the file."
@@ -7398,6 +7440,10 @@ msgstr "count them"
 #: src/features/settings/OldVersionsFields.tsx
 msgid "Counting the files…"
 msgstr "Counting the files…"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Counting what would change…"
+msgstr "Counting what would change…"
 
 #: src/features/printing/Recount.tsx
 msgid "Counting…"
@@ -8046,6 +8092,10 @@ msgstr "Done <0>{0}</0>"
 #: src/features/control/ControlTab.tsx
 msgid "Done at {0}"
 msgstr "Done at {0}"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Done at once, as the parts of both count together: {completedNames}"
+msgstr "Done at once, as the parts of both count together: {completedNames}"
 
 #: src/features/control/ScrewsDialog.tsx
 msgid "Done switches the bed off."
@@ -10935,6 +10985,10 @@ msgstr "Importing printer models needs the printers.manage permission."
 msgid "in {hours} h {padded} min"
 msgstr "in {hours} h {padded} min"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "in {names}"
+msgstr "in {names}"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "in auto"
 msgstr "in auto"
@@ -10958,6 +11012,10 @@ msgstr "in list order: its scheduler gave no forecast"
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "In manual, nothing starts by itself: {names}."
 msgstr "In manual, nothing starts by itself: {names}."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "in no product"
+msgstr "in no product"
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In OrcaSlicer, open Plugins, choose Install local plugin, pick the downloaded file and restart OrcaSlicer."
@@ -11286,6 +11344,10 @@ msgstr "Its heaters are on with no print behind them. Nothing starts here until 
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
 msgstr "Its Moonraker switches the light."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Its name and picture stay."
+msgstr "Its name and picture stay."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Its own folder"
@@ -12918,6 +12980,10 @@ msgstr "Make current"
 msgid "Make it version {next} of that plate"
 msgstr "Make it version {next} of that plate"
 
+#: src/features/access/permissions.ts
+msgid "make parts that are the same thing one part; it cannot be undone"
+msgstr "make parts that are the same thing one part; it cannot be undone"
+
 #: src/features/production/PlateDetail.tsx
 msgid "Make version {number} current?"
 msgstr "Make version {number} current?"
@@ -13247,6 +13313,29 @@ msgstr "Mentioned people get a notification on their phone."
 #: src/app/MoreView.tsx
 msgid "Menu"
 msgstr "Menu"
+
+#: src/features/production/PartDetail.tsx
+msgid "Merge"
+msgstr "Merge"
+
+#: src/features/production/MergePartsDialog.tsx
+msgctxt "confirm parts"
+msgid "Merge"
+msgstr "Merge"
+
+#: src/features/access/permissions.ts
+msgid "Merge parts"
+msgstr "Merge parts"
+
+#: src/features/production/MergePartsDialog.tsx
+#: src/features/production/PartDetail.tsx
+msgid "Merge with another part"
+msgstr "Merge with another part"
+
+#: src/features/production/PartDetail.tsx
+#: src/features/search/SearchResults.tsx
+msgid "Merged from: {mergedNames}"
+msgstr "Merged from: {mergedNames}"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Mesh"
@@ -14415,6 +14504,7 @@ msgstr "no part goes on"
 msgid "No part is archived."
 msgstr "No part is archived."
 
+#: src/features/production/MergePartsDialog.tsx
 #: src/features/production/PartsView.tsx
 msgid "No part matches the search."
 msgstr "No part matches the search."
@@ -15412,6 +15502,10 @@ msgstr "Nothing to save: the Z offset is unchanged"
 msgid "Nothing to suggest. Every filament has a colour name, and no more effects were found."
 msgstr "Nothing to suggest. Every filament has a colour name, and no more effects were found."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Nothing uses the merged part yet."
+msgstr "Nothing uses the merged part yet."
+
 #: src/features/account/ConnectChatView.tsx
 msgid "Nothing was connected. You can close this page."
 msgstr "Nothing was connected. You can close this page."
@@ -16357,8 +16451,10 @@ msgstr "Order"
 msgid "order «{0}»"
 msgstr "order «{0}»"
 
+#. placeholder {0}: obstacle.name
 #. placeholder {0}: order.name
 #: src/features/production/ArchivePlateDialog.tsx
+#: src/features/production/MergePartsDialog.tsx
 msgid "Order {0}"
 msgstr "Order {0}"
 
@@ -16395,6 +16491,10 @@ msgstr "Orders and plate versions of this part keep working: the existing colour
 #: src/features/production/ProductDetail.tsx
 msgid "Orders for this product"
 msgstr "Orders for this product"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Orders in work: {names}"
+msgstr "Orders in work: {names}"
 
 #: src/app/api.ts
 msgid "Orders still use this product. Archive it instead."
@@ -17086,6 +17186,10 @@ msgstr "Pick the day the hold ends."
 msgid "Pick the object to exclude on the bed or in the list."
 msgstr "Pick the object to exclude on the bed or in the list."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Pick the parts that are the same thing as this one."
+msgstr "Pick the parts that are the same thing as this one."
+
 #: src/features/printing/PauseChange.tsx
 msgid "Pick the spool"
 msgstr "Pick the spool"
@@ -17257,6 +17361,10 @@ msgstr "Plate {matched} of the project matches this file."
 msgid "Plate {matched} of the project matches version {version}."
 msgstr "Plate {matched} of the project matches version {version}."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Plate {name}, version {version}"
+msgstr "Plate {name}, version {version}"
+
 #: src/features/files/SlicerLinks.tsx
 msgid "plate {number} of {projectName}"
 msgstr "plate {number} of {projectName}"
@@ -17314,6 +17422,10 @@ msgstr "Plates still use this filament profile."
 #: src/app/api.ts
 msgid "Plates were sliced for this profile in its mode, so the mode cannot change."
 msgstr "Plates were sliced for this profile in its mode, so the mode cannot change."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Plates: {names}"
+msgstr "Plates: {names}"
 
 #: src/features/walk/WalkScreen.tsx
 msgid "Play"
@@ -18083,6 +18195,10 @@ msgstr "Products"
 msgid "Products or orders still name this customer. Archive it instead."
 msgstr "Products or orders still name this customer. Archive it instead."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Products: {names}"
+msgstr "Products: {names}"
+
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Profile"
@@ -18311,6 +18427,10 @@ msgstr "Queue"
 #: src/features/queues/QueueDialog.tsx
 msgid "Queue {0}"
 msgstr "Queue {0}"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Queue {queue}, {owner}"
+msgstr "Queue {queue}, {owner}"
 
 #: src/features/queues/QueueSection.tsx
 msgid "Queue actions"
@@ -19700,6 +19820,10 @@ msgstr "Screws level"
 msgid "Search"
 msgstr "Search"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "Search by part or product"
+msgstr "Search by part or product"
+
 #: src/features/production/PlateBrowser.tsx
 msgid "Search in {folderName}"
 msgstr "Search in {folderName}"
@@ -20599,6 +20723,10 @@ msgstr "Someone’s presence"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Something else was connected to the database, so the restore did not run."
 msgstr "Something else was connected to the database, so the restore did not run."
+
+#: src/app/api.ts
+msgid "Something in work tells the parts apart by colour."
+msgstr "Something in work tells the parts apart by colour."
 
 #: src/features/production/PartDetail.tsx
 msgid "Something still uses this part."
@@ -23109,6 +23237,10 @@ msgstr "The part loses the colour “{removedName}”. A colour that an order or
 msgid "The parts go into a new row of the same order, last in the queue you choose. This row keeps what it has made."
 msgstr "The parts go into a new row of the same order, last in the queue you choose. This row keeps what it has made."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "The parts were not merged."
+msgstr "The parts were not merged."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
 msgstr "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
@@ -24796,6 +24928,10 @@ msgstr "Then look at the nozzle: the new filament comes out of it."
 msgid "There is no bed to put into a project yet."
 msgstr "There is no bed to put into a project yet."
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "There is no other part to merge with."
+msgstr "There is no other part to merge with."
+
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
 msgstr "There is no slicer project here. Reload the page."
@@ -24852,6 +24988,14 @@ msgstr "These group chats keep getting messages. Remove the person from them in 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "These macros can be run from the Control tab, by people with the permission to run macros and never from a kiosk. Internal macros (starting with “_”, PRINT_START, PAUSE and the like) are not listed."
 msgstr "These macros can be run from the Control tab, by people with the permission to run macros and never from a kiosk. Internal macros (starting with “_”, PRINT_START, PAUSE and the like) are not listed."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "These parts cannot be merged yet: they are printed in different colours here. Make the colours the same or finish the work, and delete a plate version you no longer need."
+msgstr "These parts cannot be merged yet: they are printed in different colours here. Make the colours the same or finish the work, and delete a plate version you no longer need."
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "These parts cannot be merged."
+msgstr "These parts cannot be merged."
 
 #: src/features/fill/BedResults.tsx
 msgid "These settings print a prime tower, and its place is known only after slicing."
@@ -25266,8 +25410,8 @@ msgid "This page needs the “{label}” permission."
 msgstr "This page needs the “{label}” permission."
 
 #: src/app/api.ts
-msgid "This part is archived. Restore it before you add it to a product."
-msgstr "This part is archived. Restore it before you add it to a product."
+msgid "This part is archived. Restore it first."
+msgstr "This part is archived. Restore it first."
 
 #: src/app/api.ts
 msgid "This passkey no longer exists. Reload the page."
@@ -26806,6 +26950,10 @@ msgstr "What and when"
 msgid "What automatic names carry"
 msgstr "What automatic names carry"
 
+#: src/features/production/MergePartsDialog.tsx
+msgid "What changes"
+msgstr "What changes"
+
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "What did you put in?"
 msgstr "What did you put in?"
@@ -27128,6 +27276,10 @@ msgstr "Which macro each action on the Control tab runs. An empty field takes th
 #: src/features/control/ControlTab.tsx
 msgid "Which macros are allowed"
 msgstr "Which macros are allowed"
+
+#: src/features/production/MergePartsDialog.tsx
+msgid "Which one stays"
+msgstr "Which one stays"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which part is each object"

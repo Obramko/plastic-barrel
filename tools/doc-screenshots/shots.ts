@@ -941,6 +941,47 @@ async function miceOrderPausedOnGinger(farm: DocsFarm): Promise<void> {
 }
 
 /**
+ * "Tail clip", the same clip as "Feather clip A" under another name: it has a product, a plate and an
+ * order of its own.
+ */
+async function sameClipTwice(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const tail = await t.parts.create('Tail clip');
+  const mouse = await t.products.create({
+    name: 'Feather mouse',
+    customerId: null,
+    lines: [{ partId: tail.id, quantity: 2, margin: null }],
+  });
+  const clips = await t.plates.get(catalog.plates.clips);
+  const slots = clips?.versions[0]?.slots;
+  if (clips === null || slots === undefined) throw new Error('The clips have no version');
+  const plate = await t.plates.create({
+    name: 'Tail clips x6',
+    printerProfileId: clips.printerProfileId,
+    requiredTags: [],
+  });
+  await t.plates.addVersion(plate.id, { yields: { [tail.id]: 6 }, slots });
+  await t.orders.create(
+    {
+      name: 'Feather mice for the shop',
+      deadline: null,
+      target: { kind: 'product', productId: mouse.id, kits: 10 },
+      parts: [],
+    },
+    null,
+  );
+}
+
+/** Opens **Merge with another part** on the page of "Feather clip A" and picks "Tail clip". */
+async function mergeTailClip(farm: DocsFarm, page: Page): Promise<void> {
+  await page.locator(`a[href="/parts/${farm.catalog.parts.clipA}"]`).first().click();
+  await page.getByRole('button', { name: /^(Merge|Об’єднати)$/ }).click();
+  // The box is drawn, so the press goes to its row.
+  await page.getByRole('dialog').locator('label', { hasText: 'Tail clip' }).click();
+  await page.getByRole('region', { name: /^(What changes|Що зміниться)$/ }).waitFor();
+}
+
+/**
  * Gives "Wand handles x4" versions 2 and 3, re-slices with the same parts and file, so the plate
  * page lists three versions with version 3 current.
  */
@@ -3363,6 +3404,17 @@ export const shots: readonly Shot[] = [
       await dialog.getByRole('heading', { name: /^(Products|Вироби)$/ }).click();
       await dialog.getByText(/^(new|новий)$/).waitFor();
     },
+  },
+
+  {
+    // Two parts that are the same clip become one.
+    name: 'merge-parts',
+    route: '/parts',
+    viewport: 'desktop',
+    height: 1300,
+    crop: '[role="dialog"]',
+    setUp: sameClipTwice,
+    prepare: mergeTailClip,
   },
 
   // The kiosk on the wall.

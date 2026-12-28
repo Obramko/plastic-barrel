@@ -47,6 +47,7 @@ import {
   OnMyWayRepository,
   OrderRepository,
   OutsideSchedulerRepository,
+  PartMergeRepository,
   PartRepository,
   PasskeyRepository,
   PasswordResetRepository,
@@ -163,6 +164,7 @@ export interface TestApp {
   powerSources: PowerSourceRepository;
   customers: CustomerRepository;
   parts: PartRepository;
+  partMerges: PartMergeRepository;
   products: ProductRepository;
   plates: PlateRepository;
   uploads: PlateUploadRepository;
@@ -355,6 +357,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const customers = new CustomerRepository(database.db);
   const search = new SearchRepository(database.db);
   const parts = new PartRepository(database.db, storage.files);
+  const partMerges = new PartMergeRepository(database.db, { files: storage.files, parts, clock });
   const products = new ProductRepository(database.db);
   const plates = new PlateRepository(database.db);
   const uploads = new PlateUploadRepository(database.db, storage.files);
@@ -464,6 +467,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     customers,
     search,
     parts,
+    partMerges,
     products,
     plates,
     uploads,
@@ -631,6 +635,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     powerSources,
     customers,
     parts,
+    partMerges,
     products,
     plates,
     uploads,

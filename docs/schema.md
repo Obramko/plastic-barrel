@@ -523,6 +523,13 @@ erDiagram
     timestamptz registered_at
     timestamptz last_seen_at
   }
+  part_merges {
+    uuid old_id PK
+    uuid part_id FK
+    text name
+    timestamptz merged_at
+    uuid merged_by FK
+  }
   part_roles {
     uuid id PK
     uuid part_id FK
@@ -1298,6 +1305,8 @@ erDiagram
   parts |o--o{ orders : "part_id"
   products |o--o{ orders : "product_id"
   api_tokens |o--o{ outside_schedulers : "token_id"
+  users |o--o{ part_merges : "merged_by"
+  parts ||--o{ part_merges : "part_id"
   parts ||--o{ part_roles : "part_id"
   stored_files |o--o{ parts : "image_id"
   users ||--o{ passkeys : "user_id"
@@ -2472,6 +2481,22 @@ Schedulers that run outside the server and registered through the API (scheduler
 - `token_id` → [`api_tokens`](#api_tokens)`.id` (on delete set null)
 - Check: `CHECK (((id ~ '^[a-z0-9][a-z0-9-]{1,62}$'::text) AND (id <> 'player'::text)))`
 
+## part_merges
+
+Parts that were merged into another and are gone (merging parts spec 2). Links to them lead to the part that stayed, and files from the slicer are known by their names.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `old_id` | `uuid` | no |  | The id the merged part had. No reference: the part is gone. |
+| `part_id` | `uuid` | no |  | The part that stayed. When it is merged itself, this follows to the part it went into. |
+| `name` | `text` | no |  | The name the merged part had. |
+| `merged_at` | `timestamp with time zone` | no |  | When it was merged. |
+| `merged_by` | `uuid` | yes |  | Who merged it; null when that account is gone. |
+
+- Primary key: `old_id`
+- `merged_by` → [`users`](#users)`.id` (on delete set null)
+- `part_id` → [`parts`](#parts)`.id` (on delete cascade)
+
 ## part_roles
 
 A colour of a part, called a role in the code (M2a spec 2.1): the laser mouse has "body" and "ears". Every part has at least one.
@@ -2502,7 +2527,7 @@ A printable piece, such as the handle of a cat wand toy (M2a spec 2.1). Its pict
 
 - Primary key: `id`
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
-- Referenced by: [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_made_parts`](#order_made_parts)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`print_run_allocations`](#print_run_allocations)`.part_id`, [`queue_row_colour_rules`](#queue_row_colour_rules)`.part_id`, [`queue_row_targets`](#queue_row_targets)`.part_id`
+- Referenced by: [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_made_parts`](#order_made_parts)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_merges`](#part_merges)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`print_run_allocations`](#print_run_allocations)`.part_id`, [`queue_row_colour_rules`](#queue_row_colour_rules)`.part_id`, [`queue_row_targets`](#queue_row_targets)`.part_id`
 
 ## passkeys
 
@@ -3861,4 +3886,4 @@ A person who can sign in.
 - Primary key: `id`
 - Unique: `username`
 - `blocked_by_id` → [`users`](#users)`.id` (on delete set null)
-- Referenced by: [`ai_client_connections`](#ai_client_connections)`.user_id`, [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`filament_changes`](#filament_changes)`.started_by_user_id`, [`fill_beds`](#fill_beds)`.made_by`, [`fill_jobs`](#fill_jobs)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`proposals`](#proposals)`.user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`
+- Referenced by: [`ai_client_connections`](#ai_client_connections)`.user_id`, [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`filament_changes`](#filament_changes)`.started_by_user_id`, [`fill_beds`](#fill_beds)`.made_by`, [`fill_jobs`](#fill_jobs)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`part_merges`](#part_merges)`.merged_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`proposals`](#proposals)`.user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`

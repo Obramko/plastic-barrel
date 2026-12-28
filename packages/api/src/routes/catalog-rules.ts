@@ -80,6 +80,7 @@ export function sendCatalogRuleError(
     case 'unnamed_role':
     case 'role_mismatch':
     case 'duplicate_part':
+    case 'same_part':
     case 'archived_part':
     case 'unknown_part':
     case 'unknown_customer':

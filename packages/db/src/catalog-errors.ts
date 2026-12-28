@@ -5,6 +5,7 @@ export type CatalogRuleCode =
   | 'role_mismatch'
   | 'last_role'
   | 'duplicate_part'
+  | 'same_part'
   | 'archived_part'
   | 'unknown_part'
   | 'unknown_customer'

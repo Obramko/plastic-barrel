@@ -63,7 +63,7 @@ import {
   UploadStateError,
   type WaitingBed,
 } from '@plastic-barrel/db';
-import { readPlateMatching } from './plate-matching.ts';
+import { namedParts, readPlateMatching } from './plate-matching.ts';
 
 /** What a person confirms an upload into (M2b spec 2.4). */
 export interface ConfirmInput {
@@ -336,7 +336,7 @@ export class UploadService {
     if (own !== null && own !== profileId) await this.#createFilamentProfiles(analysis, own);
 
     const matching = await readPlateMatching(this.#deps);
-    const { plates: all, parts } = matching;
+    const { plates: all, names: parts } = matching;
     const baseName = plateBaseName(meta.name);
     const objects = analysis.objects.map((object) => object.name);
     const link = target === null && linkKey !== null ? await slicerLinks.find(linkKey) : null;
@@ -848,7 +848,7 @@ export class UploadService {
     const parts = await this.#deps.parts.list({ archived: false });
     const objectMap = proposeObjectMap(
       analysis.objects.map((object) => object.name),
-      parts,
+      namedParts(parts),
       null,
     );
     const nameOf = new Map(parts.map((part) => [part.id, part.name]));

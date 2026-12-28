@@ -1,9 +1,9 @@
-import { Archive, Grid, Play, Renew, TrashCan } from '@carbon/icons-react';
+import { Archive, Grid, Merge, Play, Renew, TrashCan } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { type FormEvent, useId, useState } from 'react';
+import { Link, Navigate, useNavigate } from '@tanstack/react-router';
+import { type FormEvent, lazy, useId, useState } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { pictureBody } from '../../app/models.ts';
@@ -12,6 +12,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { LazyDialog } from '../../ui/LazyDialog.tsx';
 import { PictureUpload } from '../../ui/PictureUpload.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
@@ -20,7 +21,18 @@ import { PrintForPart, platesForPart } from '../printing/PrintForPart.tsx';
 import { BackLink, Chip, LoadState, PartThumb } from './bits.tsx';
 import { shownVersion } from './currentVersion.ts';
 import { PartColoursEditor } from './PartColoursEditor.tsx';
-import { PARTS_KEY, type Part, partsQuery, platesQuery, productsQuery } from './queries.ts';
+import {
+  PARTS_KEY,
+  type Part,
+  partQuery,
+  partsQuery,
+  platesQuery,
+  productsQuery,
+} from './queries.ts';
+
+const MergePartsDialog = lazy(() =>
+  import('./MergePartsDialog.tsx').then((module) => ({ default: module.MergePartsDialog })),
+);
 
 /**
  * A part's page (spec 2.1): its colours, picture and name, where it is used, and archiving or
@@ -33,6 +45,8 @@ export function PartDetail({ partId }: { partId: string }) {
   const me = useMe().data;
   const manage = me != null && can(me, 'catalog.manage');
   const starter = me != null && can(me, 'prints.start');
+  const merger = me != null && can(me, 'catalog.merge');
+  const [merging, setMerging] = useState(false);
   // The plate to print the part from: `null` lets the person choose, `undefined` is no dialog.
   const [printing, setPrinting] = useState<string | null | undefined>(undefined);
   const parts = useQuery(partsQuery(api));
@@ -55,9 +69,7 @@ export function PartDetail({ partId }: { partId: string }) {
             <Trans>Loading the part…</Trans>
           </LoadState>
         ) : (
-          <p className="m-0 text-muted">
-            <Trans>That part no longer exists.</Trans>
-          </p>
+          <MergedPart partId={partId} />
         )}
       </>
     );
@@ -73,6 +85,7 @@ export function PartDetail({ partId }: { partId: string }) {
     return null;
   }
 
+  const mergedNames = part.mergedNames.join(', ');
   return (
     <>
       <BackLink to="/parts">
@@ -80,7 +93,12 @@ export function PartDetail({ partId }: { partId: string }) {
       </BackLink>
       <PageHeader
         title={part.name}
-        summary={part.archived && <Chip>{t`Archived`}</Chip>}
+        summary={
+          <>
+            {part.archived && <Chip>{t`Archived`}</Chip>}
+            {part.mergedNames.length > 0 && <span>{t`Merged from: ${mergedNames}`}</span>}
+          </>
+        }
         actions={
           <div className="flex flex-wrap items-start gap-2">
             {starter && (
@@ -90,6 +108,12 @@ export function PartDetail({ partId }: { partId: string }) {
               </Button>
             )}
             <FillWithPart partId={part.id} />
+            {merger && !part.archived && (
+              <Button onPress={() => setMerging(true)}>
+                <Merge size={16} aria-hidden="true" />
+                <Trans>Merge</Trans>
+              </Button>
+            )}
             {manage && <ArchiveButton archived={part.archived} onPress={setArchived} />}
           </div>
         }
@@ -112,7 +136,34 @@ export function PartDetail({ partId }: { partId: string }) {
           onClose={() => setPrinting(undefined)}
         />
       )}
+      <LazyDialog
+        isOpen={merging}
+        title={t`Merge with another part`}
+        onClose={() => setMerging(false)}
+      >
+        {merging && <MergePartsDialog part={part} onClose={() => setMerging(false)} />}
+      </LazyDialog>
     </>
+  );
+}
+
+/** Leads on from the page of a part that was merged into another; says so when there is none. */
+function MergedPart({ partId }: { partId: string }) {
+  const part = useQuery(partQuery(useApi(), partId));
+  if (part.isPending) {
+    return (
+      <LoadState failed={false}>
+        <Trans>Loading the part…</Trans>
+      </LoadState>
+    );
+  }
+  if (part.data !== undefined && part.data.id !== partId) {
+    return <Navigate to="/parts/$partId" params={{ partId: part.data.id }} replace />;
+  }
+  return (
+    <p className="m-0 text-muted">
+      <Trans>That part no longer exists.</Trans>
+    </p>
   );
 }
 

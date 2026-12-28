@@ -193,6 +193,8 @@ export const ERROR_CODES = [
   'part_not_found',
   'part_in_use',
   'part_role_not_found',
+  'same_part',
+  'merge_blocked',
   'unnamed_role',
   'role_mismatch',
   'last_role',

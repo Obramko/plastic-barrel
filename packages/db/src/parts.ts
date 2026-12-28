@@ -9,6 +9,30 @@ export interface PartListOptions {
   archived?: boolean;
 }
 
+/** A part as the farm keeps it. */
+export interface StoredPart extends Part {
+  /** The names of the parts that were merged into it, the last merged first. */
+  mergedNames: string[];
+}
+
+/** Reads the names of the parts that were merged into each of these. */
+async function mergedNamesOf(
+  db: Kysely<Database> | Transaction<Database>,
+  partIds: string[],
+): Promise<Map<string, string[]>> {
+  const names = new Map<string, string[]>();
+  if (partIds.length === 0) return names;
+  const rows = await db
+    .selectFrom('part_merges')
+    .select(['part_id', 'name'])
+    .where('part_id', 'in', partIds)
+    .orderBy('merged_at', 'desc')
+    .orderBy('name')
+    .execute();
+  for (const { part_id, name } of rows) names.set(part_id, [...(names.get(part_id) ?? []), name]);
+  return names;
+}
+
 /** Reads the roles of the parts, each list ordered by position. */
 async function rolesOf(
   db: Kysely<Database> | Transaction<Database>,
@@ -28,13 +52,14 @@ async function rolesOf(
   return roles;
 }
 
-function toPart(row: Selectable<PartsTable>, roles: PartRole[]): Part {
+function toPart(row: Selectable<PartsTable>, roles: PartRole[], mergedNames: string[]): StoredPart {
   return {
     id: row.id,
     name: row.name,
     archived: row.archived_at !== null,
     imageId: row.image_id,
     roles,
+    mergedNames,
   };
 }
 
@@ -52,24 +77,35 @@ export class PartRepository {
     this.#files = files;
   }
 
-  async list(options: PartListOptions = {}): Promise<Part[]> {
+  async list(options: PartListOptions = {}): Promise<StoredPart[]> {
     let query = this.#db.selectFrom('parts').selectAll();
     if (options.archived === true) query = query.where('archived_at', 'is not', null);
     if (options.archived === false) query = query.where('archived_at', 'is', null);
     const rows = await query.orderBy(sql`lower(name)`).orderBy('id').execute();
-    const roles = await rolesOf(
-      this.#db,
-      rows.map((row) => row.id),
-    );
-    return rows.map((row) => toPart(row, roles.get(row.id) ?? []));
+    const ids = rows.map((row) => row.id);
+    const [roles, merged] = await Promise.all([
+      rolesOf(this.#db, ids),
+      mergedNamesOf(this.#db, ids),
+    ]);
+    return rows.map((row) => toPart(row, roles.get(row.id) ?? [], merged.get(row.id) ?? []));
   }
 
-  async get(id: string): Promise<Part | null> {
+  async get(id: string): Promise<StoredPart | null> {
     return this.#read(this.#db, id);
   }
 
+  /** The part that one merged into another became; null for an id no merge knows. */
+  async mergedInto(oldId: string): Promise<StoredPart | null> {
+    const row = await this.#db
+      .selectFrom('part_merges')
+      .select('part_id')
+      .where('old_id', '=', oldId)
+      .executeTakeFirst();
+    return row === undefined ? null : this.#read(this.#db, row.part_id);
+  }
+
   /** Creates a part with one unnamed role, in the caller's transaction when it passes one. */
-  async create(name: string, within?: Transaction<Database>): Promise<Part> {
+  async create(name: string, within?: Transaction<Database>): Promise<StoredPart> {
     const work = async (trx: Transaction<Database>) => {
       const row = await trx
         .insertInto('parts')
@@ -99,7 +135,7 @@ export class PartRepository {
     return true;
   }
 
-  async rename(id: string, name: string): Promise<Part> {
+  async rename(id: string, name: string): Promise<StoredPart> {
     return this.#db.transaction().execute(async (trx) => {
       const row = await trx
         .updateTable('parts')
@@ -112,7 +148,7 @@ export class PartRepository {
     });
   }
 
-  async archive(id: string, archived: boolean): Promise<Part> {
+  async archive(id: string, archived: boolean): Promise<StoredPart> {
     return this.#db.transaction().execute(async (trx) => {
       const row = await trx
         .updateTable('parts')
@@ -190,7 +226,7 @@ export class PartRepository {
    * Sets the part's picture to a stored file, or removes it with null. The old picture is released
    * and purged once nothing else uses it.
    */
-  async setPicture(id: string, sha256: string | null): Promise<Part> {
+  async setPicture(id: string, sha256: string | null): Promise<StoredPart> {
     const released: string[] = [];
     const part = await this.#db.transaction().execute(async (trx) => {
       await this.#lock(trx, id);
@@ -211,7 +247,7 @@ export class PartRepository {
    * Adds a role at the end. The new role and every existing one must have a name, so a part never
    * has two roles that people cannot tell apart; refused with `unnamed_role` otherwise.
    */
-  async addRole(partId: string, name: string): Promise<Part> {
+  async addRole(partId: string, name: string): Promise<StoredPart> {
     return this.#db.transaction().execute(async (trx) => {
       await this.#lock(trx, partId);
       const roles = (await rolesOf(trx, [partId])).get(partId) ?? [];
@@ -230,7 +266,7 @@ export class PartRepository {
   }
 
   /** Renames a role; only the single role of a part may have an empty name. */
-  async renameRole(partId: string, roleId: string, name: string): Promise<Part> {
+  async renameRole(partId: string, roleId: string, name: string): Promise<StoredPart> {
     return this.#db.transaction().execute(async (trx) => {
       await this.#lock(trx, partId);
       const roles = (await rolesOf(trx, [partId])).get(partId) ?? [];
@@ -252,7 +288,7 @@ export class PartRepository {
    * Puts the roles in the given order. `roleIds` must hold every role of the part exactly once;
    * otherwise `role_mismatch`.
    */
-  async reorderRoles(partId: string, roleIds: string[]): Promise<Part> {
+  async reorderRoles(partId: string, roleIds: string[]): Promise<StoredPart> {
     return this.#db.transaction().execute(async (trx) => {
       await this.#lock(trx, partId);
       const roles = (await rolesOf(trx, [partId])).get(partId) ?? [];
@@ -273,7 +309,7 @@ export class PartRepository {
   }
 
   /** Removes a role and closes the gap in the positions. The last role stays (`last_role`). */
-  async removeRole(partId: string, roleId: string): Promise<Part> {
+  async removeRole(partId: string, roleId: string): Promise<StoredPart> {
     return this.#db.transaction().execute(async (trx) => {
       await this.#lock(trx, partId);
       const roles = (await rolesOf(trx, [partId])).get(partId) ?? [];
@@ -349,14 +385,18 @@ export class PartRepository {
     return part;
   }
 
-  async #read(db: Kysely<Database> | Transaction<Database>, id: string): Promise<Part | null> {
+  async #read(
+    db: Kysely<Database> | Transaction<Database>,
+    id: string,
+  ): Promise<StoredPart | null> {
     const row = await db.selectFrom('parts').selectAll().where('id', '=', id).executeTakeFirst();
     if (row === undefined) return null;
     const roles = await rolesOf(db, [id]);
-    return toPart(row, roles.get(id) ?? []);
+    const merged = await mergedNamesOf(db, [id]);
+    return toPart(row, roles.get(id) ?? [], merged.get(id) ?? []);
   }
 
-  async #readOrThrow(trx: Transaction<Database>, id: string): Promise<Part> {
+  async #readOrThrow(trx: Transaction<Database>, id: string): Promise<StoredPart> {
     const part = await this.#read(trx, id);
     if (part === null) throw new CatalogRuleError('not_found', 'No such part');
     return part;
