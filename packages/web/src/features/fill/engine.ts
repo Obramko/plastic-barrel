@@ -1,7 +1,13 @@
+import type {
+  Opened,
+  ProjectFile,
+  ProjectRequest,
+  SearchEvent,
+  SearchTask,
+  Source,
+} from '@plastic-barrel/fill';
 import type { Settings } from '@plastic-barrel/nest';
-import type { SearchEvent, SearchTask } from './layouts.ts';
 import type { ProjectCall } from './project.worker.ts';
-import type { Opened, ProjectFile, ProjectRequest, Source } from './projects.ts';
 
 export interface Written {
   files: ProjectFile[];

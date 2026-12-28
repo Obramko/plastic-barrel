@@ -1,6 +1,6 @@
+import { Searches, type SearchFor } from '@plastic-barrel/fill';
 import { useEffect, useState } from 'react';
 import { createEngine, type Engine } from './engine.ts';
-import { Searches } from './searches.ts';
 
 export interface FillTools {
   engine: Engine;
@@ -21,7 +21,7 @@ export function useFillTools(): FillTools | null {
   const [tools, setTools] = useState<FillTools | null>(null);
   useEffect(() => {
     const engine = createEngine();
-    const searches = new Searches(engine.search, searchesAtOnce());
+    const searches = new Searches<SearchFor>(engine.search, searchesAtOnce());
     sessions += 1;
     setTools({ engine, searches, session: sessions });
     return () => {

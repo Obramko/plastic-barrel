@@ -418,6 +418,15 @@ importers:
         specifier: workspace:*
         version: link:../api
 
+  packages/fill:
+    dependencies:
+      '@plastic-barrel/nest':
+        specifier: workspace:*
+        version: link:../nest
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
+
   packages/moonraker-sim:
     dependencies:
       '@fastify/busboy':
@@ -481,6 +490,9 @@ importers:
       '@plastic-barrel/core':
         specifier: workspace:*
         version: link:../core
+      '@plastic-barrel/fill':
+        specifier: workspace:*
+        version: link:../fill
       '@plastic-barrel/nest':
         specifier: workspace:*
         version: link:../nest

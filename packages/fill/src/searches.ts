@@ -1,7 +1,6 @@
-import type { Bed, Point } from '@plastic-barrel/nest';
-import type { Engine } from './engine.ts';
-import type { SearchRefusal, SearchTask } from './layouts.ts';
-import { type Found, MOST, missing, NOTHING, type Wanted } from './plan.ts';
+import type { Bed, Placement, Point } from '@plastic-barrel/nest';
+import { bedsOf, type Found, MOST, missing, NOTHING, type Wanted } from './found.ts';
+import type { SearchEvent, SearchRefusal, SearchTask } from './layouts.ts';
 
 /** What a search is for. Another one of these is another search, which starts anew. */
 export type SearchFor = Pick<SearchTask, 'settings' | 'farmBed' | 'items' | 'spacing'>;
@@ -17,8 +16,24 @@ export interface SearchView {
   dense: boolean;
 }
 
-interface Entry {
-  for: SearchFor;
+/** Starts a search; `failed` when it broke off. What it gives back ends it at once. */
+export type StartSearch<For = SearchFor> = (
+  task: For & Omit<SearchTask, keyof SearchFor>,
+  on: (event: SearchEvent) => void,
+  failed: () => void,
+) => () => void;
+
+/** A search as it is kept while nothing runs it, with the wanted beds and the largest. */
+export interface SavedSearch extends Omit<SearchView, 'found'> {
+  beds: Array<{ count: number; placements: readonly Placement[] }>;
+  most: number;
+  aimed: number;
+  tried: number;
+  runs: number;
+}
+
+interface Entry<For> {
+  for: For;
   wanted: Wanted;
   view: SearchView;
   /** How many searches were started, which makes each try other layouts. */
@@ -30,18 +45,19 @@ interface Entry {
 const SEEDS = 1000;
 
 /**
- * The searches of the page, one for each printer and project, a few at a time. A change of the
+ * The searches of one page, one for each printer and project, a few at a time. A change of the
  * wanted counts goes on from what was found; a search is only started for what is still missing.
+ * With a limit of 0 none is started: the changes are only written down for whoever runs them.
  */
-export class Searches {
-  readonly #start: Engine['search'];
+export class Searches<For = SearchFor> {
+  readonly #start: StartSearch<For>;
   readonly #limit: number;
-  readonly #entries = new Map<string, Entry>();
+  readonly #entries = new Map<string, Entry<For>>();
   readonly #listeners = new Set<() => void>();
   #view: ReadonlyMap<string, SearchView> = new Map();
   #changed = false;
 
-  constructor(start: Engine['search'], limit: number) {
+  constructor(start: StartSearch<For>, limit: number) {
     this.#start = start;
     this.#limit = limit;
   }
@@ -53,25 +69,21 @@ export class Searches {
 
   readonly view = (): ReadonlyMap<string, SearchView> => this.#view;
 
-  /** Makes the running searches the wanted ones, by key. */
-  update(wants: ReadonlyMap<string, { for: SearchFor; wanted: Wanted }>): void {
+  /** Makes the running searches the wanted ones, by key. A new one may go on from a saved one. */
+  update(
+    wants: ReadonlyMap<string, { for: For; wanted: Wanted; saved?: SavedSearch | undefined }>,
+  ): void {
     for (const [key, entry] of this.#entries) {
       if (wants.has(key)) continue;
       entry.stop?.();
       this.#entries.delete(key);
       this.#changed = true;
     }
-    for (const [key, { for: what, wanted }] of wants) {
+    for (const [key, { for: what, wanted, saved }] of wants) {
       const entry = this.#entries.get(key);
       if (entry === undefined) {
-        const view: SearchView = {
-          state: 'waiting',
-          found: NOTHING,
-          bed: null,
-          refusal: null,
-          dense: true,
-        };
-        this.#entries.set(key, { for: what, wanted, view, runs: 0, stop: null });
+        const view = saved === undefined ? fresh(wanted) : viewOf(saved);
+        this.#entries.set(key, { for: what, wanted, view, runs: saved?.runs ?? 0, stop: null });
         this.#changed = true;
       } else if (JSON.stringify(entry.wanted) !== JSON.stringify(wanted)) {
         entry.wanted = wanted;
@@ -103,12 +115,29 @@ export class Searches {
     this.#pump();
   }
 
+  /** What a search found, to go on from it later; undefined for one nobody wants. */
+  saved(key: string): SavedSearch | undefined {
+    const entry = this.#entries.get(key);
+    if (entry === undefined) return undefined;
+    const { found, ...view } = entry.view;
+    const { beds, ...numbers } = found;
+    return {
+      ...view,
+      ...numbers,
+      beds: bedsOf(found, { ...entry.wanted, most: true }).map((count) => ({
+        count,
+        placements: beds.get(count) ?? [],
+      })),
+      runs: entry.runs,
+    };
+  }
+
   close(): void {
     for (const entry of this.#entries.values()) entry.stop?.();
     this.#entries.clear();
   }
 
-  #again(entry: Entry) {
+  #again(entry: Entry<For>) {
     const { view } = entry;
     if (missing(view.found, entry.wanted) !== null) {
       entry.stop?.();
@@ -130,7 +159,7 @@ export class Searches {
     this.#tell();
   }
 
-  #run(entry: Entry) {
+  #run(entry: Entry<For>) {
     const { found } = entry.view;
     const need = missing(found, entry.wanted);
     if (need === null) {
@@ -140,7 +169,7 @@ export class Searches {
     const placements = found.beds.get(found.most);
     entry.runs += 1;
     this.#set(entry, { state: 'searching' });
-    const task: SearchTask = {
+    const task = {
       ...entry.for,
       ...need,
       known: placements === undefined ? null : { sets: found.most, placements },
@@ -194,7 +223,7 @@ export class Searches {
     entry.stop = stop;
   }
 
-  #set(entry: Entry, change: Partial<SearchView>) {
+  #set(entry: Entry<For>, change: Partial<SearchView>) {
     entry.view = { ...entry.view, ...change };
     this.#changed = true;
   }
@@ -205,4 +234,23 @@ export class Searches {
     this.#view = new Map([...this.#entries].map(([key, entry]) => [key, entry.view]));
     for (const listener of this.#listeners) listener();
   }
+}
+
+function fresh(wanted: Wanted): SearchView {
+  const state = missing(NOTHING, wanted) === null ? 'ended' : 'waiting';
+  return { state, found: NOTHING, bed: null, refusal: null, dense: true };
+}
+
+/** A search that was running when it was saved waits for its turn again. */
+function viewOf({ beds, most, aimed, tried, runs: _, ...view }: SavedSearch): SearchView {
+  return {
+    ...view,
+    state: view.state === 'searching' ? 'waiting' : view.state,
+    found: {
+      beds: new Map(beds.map(({ count, placements }) => [count, placements])),
+      most,
+      aimed,
+      tried,
+    },
+  };
 }

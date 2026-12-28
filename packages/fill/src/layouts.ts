@@ -15,7 +15,20 @@ import {
   type Settings,
   search,
 } from '@plastic-barrel/nest';
-import type { BedView } from '../../app/api.ts';
+
+/** A printer's bed as the farm knows it, in the slicer's coordinates. */
+export interface FarmBed {
+  shape: string;
+  width: number;
+  depth: number;
+  originX: number;
+  originY: number;
+  maxHeight: number;
+  /** The outline of a bed that is not a rectangle. */
+  polygon: ReadonlyArray<readonly number[]>;
+  /** The area nothing may be printed on; fewer than three points for none. */
+  exclude: ReadonlyArray<readonly number[]>;
+}
 
 /** A part of the group as the search needs it. */
 export interface SearchItem {
@@ -32,7 +45,7 @@ export interface SearchTask {
   /** The settings the bed prints with. */
   settings: Settings;
   /** The printer's bed as the farm knows it; null for the one of the settings alone. */
-  farmBed: BedView | null;
+  farmBed: FarmBed | null;
   items: SearchItem[];
   spacing: number;
   /** The counts that need a bed. */
@@ -59,7 +72,7 @@ export type SearchEvent =
 /** The bed of the settings, cut to the one the farm knows. */
 export function bedFor(
   settings: Settings,
-  farmBed: BedView | null,
+  farmBed: FarmBed | null,
 ): { bed: Bed & { allowed: Point[][]; excluded: Point[][] }; offset: Point } {
   const bed = bedOf(settings);
   if (farmBed === null) return { bed, offset: [0, 0] };

@@ -1,13 +1,19 @@
 import { CheckmarkOutline, InProgress, PauseOutline, Time, WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import {
+  bedsOf,
+  leftOut,
+  MOST,
+  type SearchView,
+  type SourcePart,
+  type Wanted,
+} from '@plastic-barrel/fill';
 import type { CSSProperties } from 'react';
 import { Button } from '../../ui/Button.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { BedDrawing } from './BedDrawing.tsx';
-import { bedsOf, type Group, leftOut, MOST, partName, type Wanted } from './plan.ts';
-import type { SourcePart } from './projects.ts';
-import type { SearchView } from './searches.ts';
+import { type Group, partName } from './plan.ts';
 
 /** How far the search for one project on one printer is, with what a person can do about it. */
 export function SearchState({

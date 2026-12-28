@@ -2,11 +2,27 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { faults, type Outline, type Placement } from '@plastic-barrel/nest';
 import { describe, expect, it } from 'vitest';
-import { rectangle } from '../../test/fixtures.ts';
-import { bedFor, layouts, type SearchEvent, type SearchItem, type SearchTask } from './layouts.ts';
-import { MOST } from './plan.ts';
+import { MOST } from './found.ts';
+import {
+  bedFor,
+  type FarmBed,
+  layouts,
+  type SearchEvent,
+  type SearchItem,
+  type SearchTask,
+} from './layouts.ts';
 
 const clock = () => performance.now();
+const rectangle = (width: number, depth: number, maxHeight: number): FarmBed => ({
+  shape: 'rectangle',
+  width,
+  depth,
+  originX: 0,
+  originY: 0,
+  maxHeight,
+  polygon: [],
+  exclude: [],
+});
 const settings = {
   printable_area: ['0x0', '100x0', '100x100', '0x100'],
   printable_height: '200',
@@ -104,7 +120,7 @@ describe('layouts', () => {
 
   it('the denser search finds more brackets than the bitmap', { timeout: 30_000 }, () => {
     const module = new WebAssembly.Module(
-      readFileSync(join(import.meta.dirname, '../../../../nest/rust/sparrow.wasm')),
+      readFileSync(new URL(import.meta.resolve('@plastic-barrel/nest/sparrow.wasm'))),
     );
     const without = Math.max(...run({ items: [item(bracket)], upTo: 10 }).beds.keys());
     const { beds, end } = run({ items: [item(bracket)], upTo: 10 }, module);

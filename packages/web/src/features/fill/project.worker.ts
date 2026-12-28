@@ -1,4 +1,4 @@
-import { archiveOf, type ProjectRequest, Projects } from './projects.ts';
+import { archiveOf, type ProjectRequest, Projects } from '@plastic-barrel/fill';
 
 /** What the page asks of the worker that holds its projects. */
 export type ProjectCall =

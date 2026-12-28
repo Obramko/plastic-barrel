@@ -2,6 +2,16 @@ import { Add, ArrowLeft, Download } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { fillBedName, fillFileName } from '@plastic-barrel/core';
+import {
+  bedsOf,
+  MOST,
+  type ProjectProblem,
+  type ProjectRequest,
+  type SearchFor,
+  type SearchView,
+  type SourcePart,
+  type Wanted,
+} from '@plastic-barrel/fill';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -25,19 +35,7 @@ import { CountChoice } from './CountChoice.tsx';
 import type { Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
-import {
-  baseName,
-  bedsOf,
-  fillRefusal,
-  groupsOf,
-  type How,
-  MOST,
-  partName,
-  settingsVersions,
-  type Wanted,
-} from './plan.ts';
-import type { ProjectProblem, ProjectRequest, SourcePart } from './projects.ts';
-import type { SearchFor, SearchView } from './searches.ts';
+import { baseName, fillRefusal, groupsOf, type How, partName, settingsVersions } from './plan.ts';
 import { type FillTools, useFillTools } from './useFillTools.ts';
 
 const FIRST_COUNTS = [1, 5, 10, 20];

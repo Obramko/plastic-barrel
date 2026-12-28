@@ -1,4 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
+import { archiveOf, layouts, Projects } from '@plastic-barrel/fill';
 import { openProject } from '@plastic-barrel/nest';
 import { SETTINGS, save } from '@plastic-barrel/nest/test/project-file';
 import { box } from '@plastic-barrel/nest/test/shapes';
@@ -18,8 +19,6 @@ import {
   TEST_NOW,
 } from '../../test/fixtures.ts';
 import type { Engine } from './engine.ts';
-import { layouts } from './layouts.ts';
-import { archiveOf, Projects } from './projects.ts';
 
 /** Holds the searches between two layouts while a test looks at the page. */
 let paused = false;

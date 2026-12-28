@@ -38,7 +38,8 @@ All product packages are in `packages/` and named `@plastic-barrel/<name>`.
 | `adapter-moonraker` | Talks to Klipper printers through Moonraker: one WebSocket per printer for state and commands, HTTP for files. Turns Moonraker's data into core types at its edge (`normalize.ts`). `write-guard.ts` holds the only G-code the farm ever sends, as typed steps. |
 | `adapter-wled` | A light driver for WLED controllers, used by the camera light. |
 | `catalog-orca` | Imports printer models and profiles from OrcaSlicer's profile files, from GitHub or a local folder. |
-| `nest` | Lays out copies of a part on a bed and writes the slicer project (3MF) that holds them. Follows platenest, with Sparrow as a WebAssembly module for the densest beds; knows nothing of the farm. The web app runs it in workers. |
+| `nest` | Lays out copies of a part on a bed and writes the slicer project (3MF) that holds them. Follows platenest, with Sparrow as a WebAssembly module for the densest beds; knows nothing of the farm. |
+| `fill` | Filling a bed on top of `nest`, shared by the web app and the server: the searches of a page with what they found, a printer's bed as the farm knows it, and the projects they end in. The web app runs it in workers, the server in a child process. |
 | `sdk` | The typed API client, generated from `openapi.json` (`pnpm api:generate`). The web app and every extension use it. |
 | `notification-texts` | The line a notification reads as in a message, in English and Ukrainian, and the mark it gets when it closes. The server uses it for push, the bots through `channel-kit`. It depends on `core` only. |
 | `channel-kit` | What the chat bots share: their other texts, `/status`, visit messages, the day thread, presence replies, shift-end questions, the event stream client. |

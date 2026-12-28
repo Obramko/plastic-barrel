@@ -1,10 +1,10 @@
 import { Add } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { MOST, type Wanted } from '@plastic-barrel/fill';
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
-import { MOST, type Wanted } from './plan.ts';
 
 const CHIP =
   'rounded-control border border-rule px-3 data-[selected]:border-brass/60 data-[selected]:bg-brass-tint';

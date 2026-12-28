@@ -1,5 +1,5 @@
+import { layouts, type SearchTask } from '@plastic-barrel/fill';
 import moduleUrl from '@plastic-barrel/nest/sparrow.wasm?url';
-import { layouts, type SearchTask } from './layouts.ts';
 
 /** The denser search; null where the browser cannot run it, and the rest still works. */
 async function sparrow(): Promise<WebAssembly.Module | null> {

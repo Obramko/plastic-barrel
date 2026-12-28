@@ -17,6 +17,7 @@
     "@lingui/core": "6.10.1",
     "@lingui/react": "6.10.1",
     "@plastic-barrel/core": "workspace:*",
+    "@plastic-barrel/fill": "workspace:*",
     "@plastic-barrel/nest": "workspace:*",
     "@plastic-barrel/sdk": "workspace:*",
     "@simplewebauthn/browser": "14.2.0",

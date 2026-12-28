@@ -1,4 +1,11 @@
 import { Trans, useLingui } from '@lingui/react/macro';
+import type {
+  ProjectProblem,
+  Searches,
+  SearchView,
+  SourcePart,
+  Wanted,
+} from '@plastic-barrel/fill';
 import type { BedView, PrinterProfile } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { useBedText } from '../../app/models.ts';
@@ -6,9 +13,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { Beds, SearchState } from './BedResults.tsx';
-import type { Group, SettingsVersion, Wanted } from './plan.ts';
-import type { ProjectProblem, SourcePart } from './projects.ts';
-import type { Searches, SearchView } from './searches.ts';
+import type { Group, SettingsVersion } from './plan.ts';
 
 /** What became of the project a printer takes its settings from. */
 export type SettingsState = 'loading' | 'ready' | 'gone' | 'failed' | ProjectProblem;
