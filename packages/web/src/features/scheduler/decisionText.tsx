@@ -5,6 +5,7 @@ import { useClock } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useCalendar } from '../calendar/data.ts';
 import { useTimeText } from '../farm/time.ts';
+import { useProfileNames } from '../production/profileNames.ts';
 import { useConditionWords, useDayList, useQueueName } from '../queues/queueText.ts';
 import type { Decision, PassedOver, StartDecision } from './queries.ts';
 
@@ -373,11 +374,21 @@ export function usePassedOverText(): (passed: PassedOver) => string {
   };
 }
 
+/** The filament profiles without links that make a start wait, each once. */
+export function unlinkedProfilesOf(start: StartDecision): Array<{ id: string; name: string }> {
+  const names = new Map(
+    start.unmappedSlots.map((slot) => [slot.filamentProfileId, slot.filamentProfileName]),
+  );
+  return [...names].map(([id, name]) => ({ id, name }));
+}
+
 /** Why a start waits for a person (rethink spec 10.4), one line each, for the confirmation. */
 export function useConfirmationLines(): (start: StartDecision) => string[] {
   const { t } = useLingui();
+  const profileNames = useProfileNames();
   return (start) => {
-    const profiles = start.unmappedSlots.map((slot) => slot.filamentProfileName).join(', ');
+    const unlinked = unlinkedProfilesOf(start);
+    const profiles = profileNames(unlinked.map(({ name }) => name));
     const notLinked = (start.notLinkedSlots ?? []).map(
       ({ filamentName, filamentProfileName: profile, tool }) => {
         if (filamentName !== null) {
@@ -396,27 +407,77 @@ export function useConfirmationLines(): (start: StartDecision) => string[] {
           ? notLinked
           : t`The loaded filament is not linked to the plate’s filament profile; a person confirms the spool.`,
       filament_unmapped:
-        profiles === ''
-          ? t`The filament profile has no compatible filaments yet; a person confirms the spool.`
-          : t`The filament profile ${profiles} has no compatible filaments yet; a person confirms the spool.`,
+        unlinked.length === 0
+          ? t`The farm does not know which filaments suit the plate’s filament profile. Check that the loaded one does.`
+          : t({
+              message: plural(unlinked.length, {
+                one: `The plate was sliced with the filament profile ${profiles}, and the farm does not know which filaments suit it. Check that the loaded one does.`,
+                other: `The plate was sliced with the filament profiles ${profiles}, and the farm does not know which filaments suit them. Check that the loaded ones do.`,
+              }),
+            }),
       pause_change: t`The plate has a filament change at a pause; someone has to be there.`,
     };
     return start.awaitsConfirmation.flatMap((reason) => lines[reason]);
   };
 }
 
-/** Why a start waits for a person in a few words, for a row of "Needs you": "after a print block". */
+/**
+ * Why a start waits for a person in a few words, for a row of "Needs you": "after a print block",
+ * "the farm does not know which filaments suit “Tabby PETG 20 December”".
+ */
 export function useConfirmationShort(): (start: StartDecision) => string {
   const { t } = useLingui();
+  const profileNames = useProfileNames();
   return (start) => {
-    const words: Record<StartDecision['awaitsConfirmation'][number], string> = {
-      block: t`after a print block`,
-      filament_not_linked: t`spool to confirm`,
-      filament_unmapped: t`spool to confirm`,
-      pause_change: t`filament change at a pause`,
+    const unlinked = profileNames(unlinkedProfilesOf(start).map(({ name }) => name));
+    const notLinked = (start.notLinkedSlots ?? []).map(
+      ({ filamentName: filament, filamentProfileName }) => {
+        const profile = profileNames([filamentProfileName]);
+        return filament === null
+          ? t`${profile} is not on the printer’s list of filaments`
+          : t`${filament} is not linked to ${profile}`;
+      },
+    );
+    const words: Record<StartDecision['awaitsConfirmation'][number], string[]> = {
+      block: [t`after a print block`],
+      filament_not_linked:
+        notLinked.length > 0
+          ? notLinked
+          : [t`the loaded filament is not linked to the plate’s filament profile`],
+      filament_unmapped: [
+        unlinked === ''
+          ? t`the farm does not know which filaments suit the plate’s filament profile`
+          : t`the farm does not know which filaments suit ${unlinked}`,
+      ],
+      pause_change: [t`filament change at a pause`],
     };
-    return [...new Set(start.awaitsConfirmation.map((reason) => words[reason]))].join(', ');
+    return [...new Set(start.awaitsConfirmation.flatMap((reason) => words[reason]))].join(', ');
   };
+}
+
+/**
+ * What lets such plates start without a person, a sentence after the reason; null for a start whose
+ * reason nobody can settle beforehand, such as a print block.
+ */
+export function useConfirmationFix(): (start: StartDecision) => string | null {
+  const { t } = useLingui();
+  return (start) => {
+    if (needsLinks(start)) {
+      return t`Once the filaments are linked, the farm starts such plates by itself.`;
+    }
+    return start.awaitsConfirmation.includes('filament_not_linked')
+      ? t`Once it is on the list, the farm starts such plates by itself.`
+      : null;
+  };
+}
+
+/** Whether linking filaments to a filament profile lets the start go without a person. */
+export function needsLinks(start: StartDecision): boolean {
+  return (
+    start.awaitsConfirmation.includes('filament_unmapped') ||
+    (start.awaitsConfirmation.includes('filament_not_linked') &&
+      (start.notLinkedSlots ?? []).every((slot) => slot.filamentName !== null))
+  );
 }
 
 /**

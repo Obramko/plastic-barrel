@@ -16,7 +16,14 @@ import {
 import { FILAMENT_PROFILES_KEY } from '../production/queries.ts';
 import { useQueueName } from '../queues/queueText.ts';
 import { SpoolLabel } from '../spools/SpoolLabel.tsx';
-import { useConfirmationLines, usePlateName, useStartWhy } from './decisionText.tsx';
+import {
+  needsLinks,
+  useConfirmationFix,
+  useConfirmationLines,
+  usePlateName,
+  useStartWhy,
+} from './decisionText.tsx';
+import { LinkFilamentsLink } from './LinkFilamentsGroup.tsx';
 import { SCHEDULER_DECISIONS_KEY, type StartDecision } from './queries.ts';
 import { startLinks } from './startLinks.ts';
 
@@ -64,6 +71,7 @@ export function StartConfirmation({
   };
 
   const list = useWordList();
+  const fix = useConfirmationFix();
   const { offered, mismatched, loadedOnly, notLinked } = startLinks(start);
   const me = useMe().data;
   const canMap = me != null && can(me, 'filaments.map');
@@ -196,6 +204,12 @@ export function StartConfirmation({
               },
             ]}
           />
+        )}
+        {needsLinks(start) && links.length + own.length + added.length === 0 && (
+          <div className="flex flex-col items-start text-muted">
+            <p className="m-0">{fix(start)}</p>
+            <LinkFilamentsLink />
+          </div>
         )}
         <p className="m-0 text-muted">
           {t`The bed heats as soon as you confirm, if the scheduler still picks this plate.`}

@@ -117,6 +117,8 @@ interface Options {
   /** How many `PATCH /api/products/{id}` calls fail before one succeeds. */
   productPatchFailures?: number;
   /** What the farm proposes for profiles without links, until they have some. */
+  /** The profiles without links that plates print with, until they have some. */
+  unlinked?: Array<{ id: string; name: string; plates: number }>;
   linkSuggestions?: Array<{
     filamentProfileId: string;
     from: { id: string; name: string };
@@ -131,6 +133,7 @@ function serve({
   customerId,
   productPatchFailures = 0,
   linkSuggestions = [],
+  unlinked = [],
 }: Options = {}) {
   let patchFailures = productPatchFailures;
   let partList = parts();
@@ -248,6 +251,10 @@ function serve({
         status: 200,
         body: linkSuggestions.filter((entry) => unlinked.has(entry.filamentProfileId)),
       };
+    }
+    if (path === '/api/filament-profiles/unlinked') {
+      const linked = new Set(profiles.flatMap((p) => (p.filamentIds.length > 0 ? [p.id] : [])));
+      return { status: 200, body: unlinked.filter((entry) => !linked.has(entry.id)) };
     }
     const profile = /^\/api\/filament-profiles\/([^/]+)$/.exec(path);
     if (profile !== null && method === 'DELETE') {
@@ -777,6 +784,71 @@ describe('catalog screens', () => {
         body: { filamentIds: ['5', '77'] },
       },
     ]);
+  });
+
+  describe('a filament profile without links that plates print with', () => {
+    /** The page's own section list, not the menu, which has "Sections" too. */
+    const sectionList = () => {
+      const button = screen.getByRole('button', { name: /^Filament profiles/ });
+      return button.closest('nav') as HTMLElement;
+    };
+    const unlinked = [{ id: 'fp3', name: 'Cat PLA Basic', plates: 2 }];
+
+    it('is named on the page’s other sections, with the way to it', async () => {
+      const user = userEvent.setup();
+      renderAt('/filaments', serve({ unlinked }));
+      const notice = await screen.findByText(
+        'The farm does not know which filaments suit the profile “Cat PLA Basic”. Plates sliced with it wait for a person.',
+      );
+      const sections = sectionList();
+      expect(
+        within(sections).getByRole('button', {
+          name: 'Filament profiles, 1 filament profile without filaments',
+        }),
+      ).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Link filaments' }));
+      await screen.findByRole('heading', { name: 'Cat PETG Basic' });
+      expect(notice).not.toBeInTheDocument();
+    });
+
+    it('comes first in the list and says what waits; one no plate uses says so', async () => {
+      const user = userEvent.setup();
+      renderAt(
+        '/filaments?section=profiles',
+        serve({
+          unlinked,
+          linkSuggestions: [
+            { filamentProfileId: 'fp3', from: { id: 'fp1', name: 'Tabby' }, filamentIds: ['1'] },
+          ],
+        }),
+      );
+      const text = await screen.findByText(/2 plates use it and wait for a person/);
+      const cards = screen.getAllByRole('article');
+      expect(cards[0]).toContainElement(text);
+      expect(
+        screen.getByRole('heading', { name: 'Cat PETG Basic' }).closest('article'),
+      ).toHaveTextContent('No plate prints with it now.');
+      await user.click(
+        within(cards[0] as HTMLElement).getByRole('button', { name: 'Link this filament' }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByText(/plates use it and wait for a person/)).toBeNull(),
+      );
+      const sections = sectionList();
+      expect(within(sections).getByRole('button', { name: 'Filament profiles' })).toBeVisible();
+    });
+
+    it('is no news for a person who may not link filaments', async () => {
+      const fetch = serve({
+        unlinked,
+        user: me({ permissions: ['printers.view', ...PRODUCTION_VIEWS] }),
+      });
+      renderAt('/filaments', fetch);
+      const sections = await waitFor(sectionList);
+      expect(within(sections).getByRole('button', { name: 'Filament profiles' })).toBeVisible();
+      expect(screen.queryByText(/The farm does not know/)).toBeNull();
+      expect(fetch.calls.map((call) => call.path)).not.toContain('/api/filament-profiles/unlinked');
+    });
   });
 
   it('deleting a profile asks first, and a used one says which plates use it', async () => {

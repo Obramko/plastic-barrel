@@ -98,9 +98,9 @@ describe('nextStarter', () => {
 });
 
 /** The farm with auto starts in the given position and the next plates as given. */
-function serve(mode: 'on' | 'off', next: Decision[]) {
+function serve(mode: 'on' | 'off', next: Decision[], user = me()) {
   return fakeFetch((_method, path) => {
-    if (path === '/api/auth/me') return { status: 200, body: me() };
+    if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/scheduler/mode') {
       return { status: 200, body: { mode, changedAt: null, changedBy: null } };
     }
@@ -183,5 +183,45 @@ describe('NextStarterLine', () => {
     expect(
       await screen.findByText('A person confirms the next start here: after a print block'),
     ).toBeVisible();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  describe('for a filament profile without links', () => {
+    const view = printer({ mode: 'auto' });
+    const confirm = schedulerDecision({
+      printerId: view.id,
+      outcome: 'suggested',
+      start: schedulerStart({
+        awaitsConfirmation: ['filament_unmapped'],
+        unmappedSlots: [
+          { slot: 0, filamentProfileId: 'fp1', filamentProfileName: 'Tabby PETG 20 December' },
+        ],
+      }),
+    });
+    const words =
+      'A person confirms the next start here: the farm does not know which filaments suit “Tabby PETG 20 December”. Once the filaments are linked, the farm starts such plates by itself.';
+
+    it('names it, says what helps and leads there', async () => {
+      const user = me({ permissions: ['printers.view', 'filaments.map'] });
+      renderInApp(<NextStarterLine printer={view} />, {
+        clock,
+        fetch: serve('on', [confirm], user),
+      });
+      expect(await screen.findByText(words)).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Link filaments' })).toHaveAttribute(
+        'href',
+        '/filaments?section=profiles',
+      );
+    });
+
+    it('gives a person who may not link filaments the words alone', async () => {
+      const user = me({ permissions: ['printers.view'] });
+      renderInApp(<NextStarterLine printer={view} />, {
+        clock,
+        fetch: serve('on', [confirm], user),
+      });
+      expect(await screen.findByText(words)).toBeVisible();
+      expect(screen.queryByRole('link')).toBeNull();
+    });
   });
 });

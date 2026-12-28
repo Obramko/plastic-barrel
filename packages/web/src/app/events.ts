@@ -15,10 +15,12 @@ import {
 } from '../features/printing/queries.ts';
 import type { UploadReports } from '../features/printing/useOpenRuns.ts';
 import {
+  FILAMENT_PROFILES_KEY,
   ORDERS_FORECAST_KEY,
   ORDERS_KEY,
   PLATES_KEY,
   QUEUES_KEY,
+  UNLINKED_PROFILES_KEY,
 } from '../features/production/queries.ts';
 import {
   SCHEDULER_DECISIONS_KEY,
@@ -479,6 +481,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           // A file came in, was linked or discarded: the list and the badge read again, and so do
           // the runs, whose Repeat follows a one-off file and whose plate follows a link.
           void queryClient.invalidateQueries({ queryKey: UPLOADS_KEY });
+          // The file may have brought a filament profile the farm has not seen.
+          void queryClient.invalidateQueries({ queryKey: FILAMENT_PROFILES_KEY });
           void queryClient.invalidateQueries({ queryKey: PLATES_KEY });
           void queryClient.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
         } else if (message.type === 'import_changed') {
@@ -533,6 +537,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           // carries one printer, and the list is read again whole.
           void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
           void queryClient.invalidateQueries({ queryKey: SCHEDULER_NEXT_KEY });
+          // Links someone made or a plate someone archived change decisions, and have no message.
+          void queryClient.invalidateQueries({ queryKey: UNLINKED_PROFILES_KEY });
         } else if (message.type === 'scheduler_mode') {
           queryClient.setQueryData<SchedulerModeState>(SCHEDULER_MODE_KEY, message.state);
           // The decisions and the history begin with `['scheduler']`: both change with the mode.

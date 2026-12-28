@@ -5,13 +5,27 @@ export interface CountBadgeProps {
   count: number;
   /** What the count means, said after the link's name: "Notifications, 3 unread". */
   text: string;
-  /** `side` sits at the end of a sidebar link, `corner` on the icon of a bottom-bar link. */
-  placement: 'side' | 'corner';
+  /**
+   * `side` sits at the end of a sidebar link, `corner` on the icon of a bottom-bar link. `dot` stands
+   * for a page a closed menu hides and has no number (`HiddenBadges`).
+   */
+  placement: 'side' | 'corner' | 'dot';
 }
 
 /** A count on a navigation link, such as unread notifications; nothing when the count is zero. */
 export function CountBadge({ count, text, placement }: CountBadgeProps) {
   if (count === 0) return null;
+  if (placement === 'dot') {
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="col-start-1 row-start-1 size-2.5 rounded-full bg-check"
+        />
+        <span className="sr-only">, {text}</span>
+      </>
+    );
+  }
   const position =
     placement === 'side'
       ? 'h-5 min-w-[22px] px-1.5 text-meta'

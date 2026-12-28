@@ -2,6 +2,7 @@ import {
   CarouselHorizontal,
   CheckmarkOutline,
   ChevronRight,
+  Link as LinkIcon,
   MisuseOutline,
   PlayOutline,
 } from '@carbon/icons-react';
@@ -30,6 +31,7 @@ import { usePartNames } from '../printing/runParts.ts';
 import { useLoadText } from '../printing/runText.ts';
 import { useOpenRuns, useWaitingRunList } from '../printing/useOpenRuns.ts';
 import { ConfirmStartRow, useAwaitingStarts } from '../scheduler/ConfirmStartGroup.tsx';
+import { MissingLinksRow, useMissingLinks } from '../scheduler/LinkFilamentsGroup.tsx';
 import { ExplainStop, useExplainableStop } from '../stops/ExplainStop.tsx';
 import {
   ATTENTION_GROUP_ORDER,
@@ -555,6 +557,7 @@ export function NeedsYou({
 }: NeedsYouProps) {
   const { t } = useLingui();
   const awaiting = useAwaitingStarts(printers);
+  const missingLinks = useMissingLinks(printers, awaiting);
   const { clear, pending } = useClearChecks();
   const [problem, setProblem] = useState<string | null>(null);
   const looks = useGroupLook();
@@ -566,7 +569,7 @@ export function NeedsYou({
     (item) => item.reason === 'finished' || item.reason === 'cooling',
   ).length;
   const showHold = hold !== null && canOperate && held > 0;
-  const total = items.length + awaiting.length;
+  const total = items.length + awaiting.length + missingLinks.length;
   const groups = attentionGroups(items, order);
   // After a location lost its network, its printers' checks are one task (load test finding 6).
   const { batches } = sightBatches(items);
@@ -586,6 +589,21 @@ export function NeedsYou({
           places={places}
           canOperate={canOperate}
         />
+      ))}
+    </Group>
+  );
+  // Nothing on this list stands still for these yet, so they come last.
+  const linksGroup = missingLinks.length > 0 && (
+    <Group
+      look={{
+        label: t({ message: 'Link filaments', context: 'an action' }),
+        icon: LinkIcon,
+        tone: 'text-check',
+      }}
+      count={missingLinks.length}
+    >
+      {missingLinks.map((item) => (
+        <MissingLinksRow key={item.profile.id} item={item} />
       ))}
     </Group>
   );
@@ -663,6 +681,7 @@ export function NeedsYou({
               {index === confirmAt - 1 && confirmGroup}
             </Fragment>
           ))}
+          {linksGroup}
         </div>
       )}
     </Section>

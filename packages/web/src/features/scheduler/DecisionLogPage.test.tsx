@@ -102,6 +102,38 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
     expect(await screen.findByText(label)).toBeVisible();
   });
 
+  it('says under the sentence what a waiting start waits for', async () => {
+    const entries = [
+      entry({
+        outcome: 'waiting',
+        decision: schedulerDecision({
+          start: schedulerStart({
+            awaitsConfirmation: ['filament_unmapped'],
+            unmappedSlots: [
+              { slot: 0, filamentProfileId: 'fp1', filamentProfileName: 'Tabby PETG 20 December' },
+            ],
+          }),
+        }),
+      }),
+    ];
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/scheduler/decision-log') return { status: 200, body: { entries } };
+      if (path === '/api/settings') {
+        const values = { language: 'en', timeZone: 'UTC' };
+        return { status: 200, body: { farm: values, mine: {}, effective: values } };
+      }
+      return { status: 200, body: [] };
+    });
+    renderInApp(<DecisionLogPage search={{}} />, { fetch, clock: new FakeClock(TEST_NOW) });
+    expect(await screen.findByText('Waits for a person')).toBeVisible();
+    expect(
+      screen.getByText(
+        'A person confirms the start: the farm does not know which filaments suit “Tabby PETG 20 December”',
+      ),
+    ).toBeVisible();
+  });
+
   it('a start whose row dropped shorter variants says it took the longest (rethink spec 7.3d)', async () => {
     const other = (plateName: string, why: 'shorter' | 'ends_without_people') => ({
       rowId: 'row-mice',

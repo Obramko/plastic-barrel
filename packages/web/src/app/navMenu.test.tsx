@@ -1,5 +1,6 @@
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeFetch, me, PRODUCTION_VIEWS } from '../test/fixtures.ts';
 import { App } from './App.tsx';
@@ -14,8 +15,9 @@ class SilentSocket {
   close() {}
 }
 
-function renderAt(path: string, permissions: string[]) {
+function renderAt(path: string, permissions: string[], answers: Record<string, unknown> = {}) {
   const fetch = fakeFetch((_method, path) => {
+    if (path in answers) return { status: 200, body: answers[path] };
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
     if (path === '/api/printers' || path === '/api/places') return { status: 200, body: [] };
     return { status: 404, body: { error: 'Not here' } };
@@ -102,6 +104,58 @@ describe('pages under other pages in the menu', () => {
     expect(within(bottom).getByRole('link', { name: 'More' })).toHaveAttribute(
       'aria-current',
       'page',
+    );
+  });
+});
+
+describe('a closed group in the menu', () => {
+  beforeEach(() => vi.stubGlobal('WebSocket', SilentSocket));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const linker = [...ADMIN, 'filaments.map', 'files.confirm'];
+  const unlinked = [
+    { id: 'fp1', name: 'Tabby PETG 20 December', plates: 2 },
+    { id: 'fp2', name: 'Whiskers PLA', plates: 1 },
+  ];
+  const answers = { '/api/filament-profiles/unlinked': unlinked };
+  const catalog = () => within(menu()).getByRole('button', { name: /^Catalog/ });
+
+  it('shows that a page inside it has a badge, and leaves it to the page once open', async () => {
+    renderAt('/', linker, answers);
+    await screen.findByRole('heading', { name: 'Farm' });
+    await waitFor(() =>
+      expect(catalog()).toHaveAccessibleName('Catalog, 2 filament profiles without filaments'),
+    );
+    await userEvent.click(catalog());
+    expect(catalog()).toHaveAccessibleName('Catalog');
+    expect(
+      within(menu()).getByRole('link', {
+        name: 'Filaments, 2 filament profiles without filaments',
+      }),
+    ).toHaveTextContent('2');
+  });
+
+  it('shows nothing while the pages inside have nothing', async () => {
+    renderAt('/', linker, { '/api/filament-profiles/unlinked': [] });
+    await screen.findByRole('heading', { name: 'Farm' });
+    expect(catalog()).toHaveAccessibleName('Catalog');
+  });
+
+  it('shows no filament profiles to a person who may not link filaments', async () => {
+    renderAt('/', ADMIN, answers);
+    await screen.findByRole('heading', { name: 'Farm' });
+    expect(catalog()).toHaveAccessibleName('Catalog');
+  });
+
+  it('is told by More on a phone, which hides every such page', async () => {
+    renderAt('/', linker, answers);
+    const bottom = (await screen.findAllByRole('navigation', { name: 'Sections' })).at(
+      -1,
+    ) as HTMLElement;
+    await waitFor(() =>
+      expect(within(bottom).getByRole('link', { name: /More/ })).toHaveAccessibleName(
+        /2 filament profiles without filaments/,
+      ),
     );
   });
 });

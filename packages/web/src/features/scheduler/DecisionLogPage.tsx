@@ -60,8 +60,6 @@ function useDroppedText(): (code: string | null) => string {
 function Outcome({ entry }: { entry: DecisionLogEntry }) {
   const { t } = useLingui();
   const dropped = useDroppedText();
-  const waits = useConfirmationShort();
-  const start = entry.decision?.start ?? null;
   let label: string;
   let tone: string;
   switch (entry.outcome) {
@@ -76,12 +74,10 @@ function Outcome({ entry }: { entry: DecisionLogEntry }) {
             : t({ context: 'decision log', message: 'Started' });
       tone = 'border-busy text-busy';
       break;
-    case 'waiting': {
-      const why = start === null ? '' : waits(start);
-      label = why === '' ? t`Waits for a person` : t`Waits for a person: ${why}`;
+    case 'waiting':
+      label = t`Waits for a person`;
       tone = 'border-check text-check';
       break;
-    }
     case 'dropped': {
       const why = dropped(entry.outcomeReason);
       label = t`Dropped: ${why}`;
@@ -94,7 +90,7 @@ function Outcome({ entry }: { entry: DecisionLogEntry }) {
   }
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-2 text-meta ${tone}`}
+      className={`inline-flex shrink-0 items-center self-start rounded-full desk:self-auto border px-2 text-meta ${tone}`}
     >
       {label}
     </span>
@@ -108,10 +104,12 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
   const queueName = useQueueName();
   const startWhy = useStartWhy();
   const nothingWhy = useNothingWhy();
+  const confirmShort = useConfirmationShort();
   const [open, setOpen] = useState(false);
   const at = new Date(entry.at);
   const decision = entry.decision;
   const start = decision?.start ?? null;
+  const waitsFor = entry.outcome === 'waiting' && start !== null ? confirmShort(start) : '';
   const outside = entry.scheduler !== 'player';
   const schedulerName = useSchedulerName()(entry.scheduler);
   let text = entry.sentence;
@@ -151,6 +149,9 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
         <span className="min-w-0 flex-1">
           {text}
           {outside && <span className="text-muted"> · {schedulerName}</span>}
+          {waitsFor !== '' && (
+            <span className="block text-muted">{t`A person confirms the start: ${waitsFor}`}</span>
+          )}
         </span>
         <Outcome entry={entry} />
       </div>

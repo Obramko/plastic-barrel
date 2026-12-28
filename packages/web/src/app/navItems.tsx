@@ -29,8 +29,10 @@ import { AwaitingRoleBadge } from '../features/access/AwaitingRoleBadge.tsx';
 import { UploadsBadge } from '../features/files/UploadsBadge.tsx';
 import { UnreadBadge } from '../features/notifications/UnreadBadge.tsx';
 import { NeedsDetailsBadge } from '../features/printing/NeedsDetailsBadge.tsx';
+import { UnlinkedProfilesBadge } from '../features/production/UnlinkedProfilesBadge.tsx';
 import type { Me } from './api.ts';
 import { usePrintBlocksFeature } from './blocks.ts';
+import type { CountBadgeProps } from './CountBadge.tsx';
 import { PrintersBadge } from './PrintersBadge.tsx';
 import { can, canSeePrinterModels } from './session.ts';
 
@@ -81,6 +83,8 @@ export type AlsoOn =
   | '/calendar'
   | '/print-schedule';
 
+type BadgePlacement = CountBadgeProps['placement'];
+
 export interface NavItem {
   to: To;
   label: string;
@@ -88,7 +92,7 @@ export interface NavItem {
   /** Also current on these routes, such as a printer page under the farm. */
   alsoOn?: AlsoOn[];
   /** Shows a count on the link, such as unread notifications or printers that need attention. */
-  badge?: (placement: 'side' | 'corner') => ReactNode;
+  badge?: (placement: BadgePlacement) => ReactNode;
   /** Pages that belong to this one and sit under it in the menu, such as printer models. */
   sub?: NavItem[];
 }
@@ -189,10 +193,22 @@ export function useNavItems(me: Me): {
           icon: Document,
           // The count of files to link, for the people who link them (M2b spec 2.4).
           ...(can(me, 'files.confirm')
-            ? { badge: (placement: 'side' | 'corner') => <UploadsBadge placement={placement} /> }
+            ? { badge: (placement: BadgePlacement) => <UploadsBadge placement={placement} /> }
             : {}),
         },
-        { to: '/filaments', label: t`Filaments`, icon: CircleDash },
+        {
+          to: '/filaments',
+          label: t`Filaments`,
+          icon: CircleDash,
+          // The filament profiles plates wait for, for the people who link them.
+          ...(can(me, 'filaments.map')
+            ? {
+                badge: (placement: BadgePlacement) => (
+                  <UnlinkedProfilesBadge placement={placement} />
+                ),
+              }
+            : {}),
+        },
       ]
     : [];
   const production: ProductionNav = {
@@ -241,7 +257,7 @@ export function useNavItems(me: Me): {
       icon: UserFollow,
       // People waiting for a role, for whoever may give one (Google spec 5.5).
       ...(can(me, 'users.manage')
-        ? { badge: (placement: 'side' | 'corner') => <AwaitingRoleBadge placement={placement} /> }
+        ? { badge: (placement: BadgePlacement) => <AwaitingRoleBadge placement={placement} /> }
         : {}),
     });
   }
