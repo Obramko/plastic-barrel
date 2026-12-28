@@ -1,3 +1,5 @@
+import { type ConfirmedObject, fillParts } from '@plastic-barrel/core';
+import { shownVersion } from '../production/currentVersion.ts';
 import type { Plate } from '../production/queries.ts';
 
 export interface GroupItem {
@@ -27,7 +29,10 @@ export function partName(object: string): string {
   return object.replace(/\.(stl|step|stp|obj|amf|3mf)$/i, '').trim() || object;
 }
 
-/** The projects a printer gets: one of all parts together, or one for every part. */
+/**
+ * The projects a printer gets: one of all parts together, or one for every part. One of several
+ * parts alone is named after it either way: "Cat wand Feather clip".
+ */
 export function groupsOf(
   base: string,
   parts: ReadonlyArray<{ name: string }>,
@@ -35,21 +40,37 @@ export function groupsOf(
   perSet: readonly number[],
 ): Group[] {
   if (parts.length === 1) return [{ id: 'all', name: base, items: [{ part: 0, count: 1 }] }];
-  if (how === 'sets') {
-    const items = perSet.map((count, part) => ({ part, count })).filter(({ count }) => count > 0);
-    return items.length === 0 ? [] : [{ id: 'all', name: base, items }];
-  }
   const taken = new Map<string, number>();
-  return parts.map(({ name }, part) => {
+  const names = parts.map(({ name }) => {
     const plain = `${base} ${partName(name)}`;
     const times = (taken.get(plain) ?? 0) + 1;
     taken.set(plain, times);
-    return {
-      id: `part-${part}`,
-      name: times === 1 ? plain : `${plain} ${times}`,
-      items: [{ part, count: 1 }],
-    };
+    return times === 1 ? plain : `${plain} ${times}`;
   });
+  if (how === 'sets') {
+    const items = perSet.map((count, part) => ({ part, count })).filter(({ count }) => count > 0);
+    const [first] = items;
+    if (first === undefined) return [];
+    return [{ id: 'all', name: items.length === 1 ? (names[first.part] ?? base) : base, items }];
+  }
+  return names.map((name, part) => ({ id: `part-${part}`, name, items: [{ part, count: 1 }] }));
+}
+
+/**
+ * One of the wanted part and none of the others, as counts per set; null when the farm does not
+ * know which object of the project the part is.
+ */
+export function partSet(
+  parts: ReadonlyArray<{ name: string; copies: number }>,
+  partId: string,
+  version: { objects: readonly ConfirmedObject[]; yields: Readonly<Record<string, number>> },
+): number[] | null {
+  const known = fillParts(
+    parts.map(({ name }) => ({ name, count: 1 })),
+    { copies: parts, ...version },
+  );
+  const perSet = known.map((object) => (object.partId === partId ? 1 : 0));
+  return perSet.some((count) => count > 0) ? perSet : null;
 }
 
 /** Why a plate cannot be filled from; null when it can. */
@@ -65,6 +86,34 @@ export function fillRefusal(
 export interface SettingsVersion {
   plate: Plate;
   version: Plate['versions'][number];
+}
+
+/**
+ * The plates a part's beds can be filled from, by their shown versions: those with only this part
+ * first, then the newest. Without one, why.
+ */
+export function platesToFill(
+  plates: readonly Plate[],
+  partId: string,
+): { plates: SettingsVersion[]; refusal: 'no_plate' | 'no_project' | 'unusable' | null } {
+  const giving = plates.flatMap((plate): SettingsVersion[] => {
+    const version = shownVersion(plate);
+    const gives = version !== undefined && (version.yields[partId] ?? 0) > 0;
+    return gives && !plate.archived && !plate.service ? [{ plate, version }] : [];
+  });
+  const usable = giving.filter(({ version }) => fillRefusal(version) === null);
+  if (usable.length === 0) {
+    const bare = giving.every(({ version }) => fillRefusal(version) === 'no_project');
+    return {
+      plates: [],
+      refusal: giving.length === 0 ? 'no_plate' : bare ? 'no_project' : 'unusable',
+    };
+  }
+  const others = ({ version }: SettingsVersion) => (Object.keys(version.yields).length > 1 ? 1 : 0);
+  usable.sort(
+    (a, b) => others(a) - others(b) || b.version.createdAt.localeCompare(a.version.createdAt),
+  );
+  return { plates: usable, refusal: null };
 }
 
 /** The versions whose project can give a profile its settings, newest first. */

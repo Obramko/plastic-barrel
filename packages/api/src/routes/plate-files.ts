@@ -213,6 +213,36 @@ export function plateFileRoutes(app: FastifyInstance, deps: PlateFileDeps): void
   );
 
   api.get(
+    '/api/plate-versions/:id/objects',
+    {
+      config: { permission: 'catalog.view' },
+      schema: {
+        tags,
+        description:
+          'The objects of the version’s file in its order, each with the part it was confirmed as. Empty for a version whose file named no objects. 404 `version_not_found`.',
+        params: IdParams,
+        response: {
+          200: Type.Array(
+            Type.Object({
+              name: Type.String({ description: 'The object’s name in the slicer.' }),
+              partId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+                description: 'Null for an object that is not a part.',
+              }),
+            }),
+          ),
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const version = await deps.plates.version(request.params.id);
+      if (version === null) return reply.code(404).send(VersionNotFound);
+      const objects = await deps.plateFiles.objects(version.id);
+      return objects.map(({ name, partId }) => ({ name, partId }));
+    },
+  );
+
+  api.get(
     '/api/plate-versions/:id/files/:role',
     {
       config: { permission: 'authenticated' },

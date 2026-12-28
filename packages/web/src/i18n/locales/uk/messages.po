@@ -551,8 +551,11 @@ msgstr "{0}, по ядрах {1}"
 msgid "{0}, since {began}, end unknown"
 msgstr "{0}, з {began}, кінець невідомий"
 
+#. placeholder {0}: from.name
 #. placeholder {0}: plate.name
+#. placeholder {1}: own.number
 #. placeholder {1}: version.number
+#: src/features/fill/FillPage.tsx
 #: src/features/fill/PrinterRow.tsx
 msgid "{0}, version {1}"
 msgstr "{0}, версія {1}"
@@ -7311,6 +7314,7 @@ msgstr "Не вдалося прочитати стан менеджера."
 
 #: src/features/printing/PlatePicker.tsx
 #: src/features/printing/PrintForPart.tsx
+#: src/features/production/PartDetail.tsx
 msgid "Could not read the plates."
 msgstr "Не вдалося прочитати плити."
 
@@ -9370,6 +9374,7 @@ msgid "files, starts, pauses, rejects and alarms"
 msgstr "файли, запуски, паузи, відбраковка й тривоги"
 
 #: src/features/fill/FillPage.tsx
+#: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/pages/FillPlatePage.tsx
 msgid "Fill the bed"
@@ -9858,6 +9863,10 @@ msgstr "З OAuth-клієнта в Google Cloud, наприклад 1234-abc.app
 #: src/features/settings/inheritedLabel.ts
 msgid "from the place"
 msgstr "від місця"
+
+#: src/features/fill/FillPage.tsx
+msgid "From the plate “{plateName}”, version {number}"
+msgstr "З плити «{plateName}», версія {number}"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "from the printer"
@@ -14477,6 +14486,7 @@ msgid "No plate fits these filters."
 msgstr "Жодна плита не підходить під ці фільтри."
 
 #: src/features/printing/PrintForPart.tsx
+#: src/features/production/PartDetail.tsx
 msgid "No plate gives this part."
 msgstr "Жодна плита не дає цієї деталі."
 
@@ -14511,6 +14521,10 @@ msgstr "Плити, які друкує T{tool}, не стартують, док
 #: src/features/files/describe.tsx
 msgid "No plate with this name yet."
 msgstr "Плити з такою назвою ще немає."
+
+#: src/features/production/PartDetail.tsx
+msgid "No plate with this part has a slicer project."
+msgstr "Жодна плита з цією деталлю не має проєкту слайсера."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "no plate, no parts"
@@ -21364,6 +21378,10 @@ msgstr "Зняти з {0} і взяти"
 msgid "Take NOT off"
 msgstr "Прибрати НЕ"
 
+#: src/features/fill/FillPage.tsx
+msgid "Take the part from"
+msgstr "Звідки взяти деталь"
+
 #: src/features/queues/ConditionTree.tsx
 msgid "Take the team {who} out of {name}"
 msgstr "Прибрати команду {who} з рядка «{name}»"
@@ -22055,6 +22073,10 @@ msgstr "Ферма не може прочитати проєкт цієї вер
 msgid "The farm cannot tell which printer profile this file is for."
 msgstr "Ферма не може визначити, для якого профілю принтера цей файл."
 
+#: src/features/production/PartDetail.tsx
+msgid "The farm cannot use the slicer projects of this part’s plates."
+msgstr "Ферма не може скористатися проєктами слайсера з плит цієї деталі."
+
 #: src/features/settings/OldVersionsFields.tsx
 msgid "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
 msgstr "Ферма перевіряє щогодини. Коли версія виходить за обидві межі нижче, її нарізаний файл і проєкт слайсера видаляються. Кількості, картинка й історія друків лишаються, але друкувати її вже не можна, а без проєкту ферма не зможе зробити цю версію знову. Поточна версія завжди зберігає файли. Видалені файли не повернути."
@@ -22086,6 +22108,10 @@ msgstr "Ферма не знає такого застосування. Пере
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "The farm does not know what is loaded."
 msgstr "Ферма не знає, що зараз заправлено."
+
+#: src/features/fill/FillPage.tsx
+msgid "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
+msgstr "Ферма не знає, яка з цих деталей є «{unknown}». Щоб розкласти лише її, поставте іншим 0."
 
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."

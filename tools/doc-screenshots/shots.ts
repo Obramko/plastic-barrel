@@ -1049,6 +1049,58 @@ async function projectsToFill(farm: DocsFarm): Promise<void> {
   );
 }
 
+/**
+ * "Cat wand", a plate whose project holds a wand handle and three feather clips and which says which
+ * object is which part, beside the plates of `projectsToFill`.
+ */
+async function catWandToFill(farm: DocsFarm): Promise<void> {
+  await projectsToFill(farm);
+  const { t, catalog } = farm;
+  const clips = await t.plates.get(catalog.plates.clips);
+  const slots = clips?.versions[0]?.slots;
+  if (clips === null || slots === undefined) throw new Error('The clips have no version');
+  const { handle, clipA } = catalog.parts;
+  const plate = await t.plates.create({
+    name: 'Cat wand',
+    printerProfileId: clips.printerProfileId,
+    requiredTags: [],
+  });
+  const version = await t.plates.addVersion(plate.id, {
+    yields: { [handle]: 1, [clipA]: 3 },
+    slots,
+  });
+  const objects = [
+    { name: 'Wand handle', partId: handle },
+    ...[1, 2, 3].map(() => ({ name: 'Feather clip', partId: clipA })),
+  ];
+  await t.database.db.transaction().execute((trx) =>
+    t.plateFiles.setObjects(
+      trx,
+      version.id,
+      objects.map((object) => ({ ...object, outline: null })),
+    ),
+  );
+  const clip = { file: 'clip', settings: { name: 'Feather clip' } };
+  await attachProject(
+    farm,
+    plate.id,
+    save({
+      meshes: { handle: box(120, 18), clip: bracket(84, 58, 16) },
+      objects: [
+        { id: 100, file: 'handle', settings: { name: 'Wand handle' } },
+        { id: 101, ...clip },
+        { id: 102, ...clip },
+        { id: 103, ...clip },
+      ],
+      settings: {
+        printable_area: ['0x0', '220x0', '220x220', '0x220'],
+        printable_height: '250',
+        brim_type: 'no_brim',
+      },
+    }),
+  );
+}
+
 /** Waits until no search of the page runs any more, so every run takes the same beds. */
 async function searchesEnded(page: Page, count: number): Promise<void> {
   const more = page.getByRole('button', { name: /^(Search more|Шукати ще)$/ });
@@ -3105,6 +3157,18 @@ export const shots: readonly Shot[] = [
     height: 1290,
     setUp: projectsToFill,
     prepare: (_farm, page) => searchesEnded(page, 1),
+  },
+  {
+    name: 'fill-the-bed-part',
+    route: '/parts',
+    viewport: 'desktop',
+    height: 1360,
+    setUp: catWandToFill,
+    prepare: async (farm, page) => {
+      await page.locator(`a[href="/parts/${farm.catalog.parts.clipA}"]`).first().click();
+      await page.getByRole('button', { name: /^(Fill the bed|Заповнити стіл)$/ }).click();
+      await searchesEnded(page, 1);
+    },
   },
   {
     name: 'fill-the-bed-setting',

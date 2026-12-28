@@ -69,6 +69,7 @@ const CLOSED: Array<{ url: string; view: string; method?: 'POST'; payload?: obje
   { url: '/api/products/:id', view: 'catalog_view' },
   { url: '/api/plates/:id', view: 'catalog_view' },
   { url: '/api/plate-versions/:id/files', view: 'catalog_view' },
+  { url: '/api/plate-versions/:id/objects', view: 'catalog_view' },
   {
     url: '/api/colour-rules/preview',
     view: 'catalog_view',

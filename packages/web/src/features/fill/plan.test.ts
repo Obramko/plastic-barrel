@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Plate } from '../production/queries.ts';
-import { baseName, groupsOf, partName, settingsVersions } from './plan.ts';
+import { baseName, groupsOf, partName, partSet, platesToFill, settingsVersions } from './plan.ts';
 
 describe('names', () => {
   it('a plate name loses the count at its end', () => {
@@ -39,6 +39,12 @@ describe('groupsOf', () => {
     expect(groupsOf('Wand', parts, 'sets', [0, 0, 0])).toEqual([]);
   });
 
+  it('a set of one of several parts is named like that part on its own', () => {
+    expect(groupsOf('Wand', parts, 'sets', [0, 0, 1])).toEqual([
+      { id: 'all', name: 'Wand Clip 2', items: [{ part: 2, count: 1 }] },
+    ]);
+  });
+
   it('each on its own gives every part a project with a name of its own', () => {
     const groups = groupsOf('Wand', parts, 'each', [1, 3, 1]);
     expect(groups.map((group) => group.name)).toEqual(['Wand Handle', 'Wand Clip', 'Wand Clip 2']);
@@ -47,6 +53,81 @@ describe('groupsOf', () => {
       [{ part: 1, count: 1 }],
       [{ part: 2, count: 1 }],
     ]);
+  });
+});
+
+describe('platesToFill', () => {
+  const READ = { plate: 1, checked: true };
+  let made = 0;
+  function plate(
+    name: string,
+    yields: Record<string, number>,
+    day: number,
+    { project = READ, ...change }: Record<string, unknown> = {},
+  ) {
+    made += 1;
+    const version = { id: `v${made}`, createdAt: `2026-12-0${day}T10:00:00Z`, yields, project };
+    return {
+      id: `p${made}`,
+      name,
+      archived: false,
+      service: false,
+      versions: [version],
+      currentVersionId: version.id,
+      ...change,
+    } as unknown as Plate;
+  }
+  const names = (plates: Plate[]) =>
+    platesToFill(plates, 'clip').plates.map(({ plate: { name } }) => name);
+
+  it('takes a plate with only the part first, then the newest', () => {
+    const plates = [
+      plate('Old clips', { clip: 6 }, 1),
+      plate('Cat wand', { clip: 3, handle: 1 }, 5),
+      plate('Clips', { clip: 1 }, 3),
+      plate('Handles', { handle: 4 }, 6),
+    ];
+    expect(names(plates)).toEqual(['Clips', 'Old clips', 'Cat wand']);
+    expect(platesToFill(plates, 'clip').refusal).toBeNull();
+  });
+
+  it('leaves out archived and service plates and those without a project to read', () => {
+    const clip = { clip: 1 };
+    expect(
+      names([
+        plate('Archived', clip, 1, { archived: true }),
+        plate('Service', clip, 1, { service: true }),
+        plate('Bare', clip, 1, { project: null }),
+        plate('Unmatched', clip, 1, { project: { plate: null, checked: true } }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('says why there is none', () => {
+    const bare = plate('Bare', { clip: 1 }, 1, { project: null });
+    const unread = plate('Unread', { clip: 1 }, 1, { project: { plate: null, checked: false } });
+    expect(platesToFill([plate('Handles', { handle: 4 }, 1)], 'clip').refusal).toBe('no_plate');
+    expect(platesToFill([bare], 'clip').refusal).toBe('no_project');
+    expect(platesToFill([bare, unread], 'clip').refusal).toBe('unusable');
+  });
+});
+
+describe('partSet', () => {
+  const parts = [
+    { name: 'Handle.stl', copies: 1 },
+    { name: 'Clip.stl', copies: 3 },
+  ];
+  const objects = [
+    { name: 'Handle.stl', partId: 'handle' },
+    { name: 'Clip.stl', partId: 'clip' },
+  ];
+
+  it('is one of the wanted part and none of the others', () => {
+    expect(partSet(parts, 'clip', { objects, yields: { handle: 1, clip: 3 } })).toEqual([0, 1]);
+  });
+
+  it('is unknown when no object was confirmed as the part', () => {
+    expect(partSet(parts, 'clip', { objects: [], yields: { handle: 1, clip: 3 } })).toBeNull();
   });
 });
 

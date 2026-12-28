@@ -17,7 +17,7 @@ import {
   type Wanted,
 } from '@plastic-barrel/fill';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useBlocker } from '@tanstack/react-router';
+import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
 import { type Api, ApiError, errorMessage, type PrinterProfile, useApi } from '../../app/api.ts';
@@ -32,16 +32,26 @@ import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { BackLink, LoadState } from '../production/bits.tsx';
 import { shownVersion } from '../production/currentVersion.ts';
-import { PLATES_KEY, type Plate, platesQuery } from '../production/queries.ts';
+import { PLATES_KEY, type Plate, partsQuery, platesQuery } from '../production/queries.ts';
 import { CountChoice } from './CountChoice.tsx';
 import { type Compute, storeCompute, storedCompute } from './computeMemory.ts';
 import type { Engine, Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
 import { askOf, choicesOf, type FillJob, isRunning, keyOf, savedOf } from './job.ts';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
-import { baseName, fillRefusal, groupsOf, type How, partName, settingsVersions } from './plan.ts';
+import {
+  baseName,
+  fillRefusal,
+  groupsOf,
+  type How,
+  partName,
+  partSet,
+  platesToFill,
+  settingsVersions,
+} from './plan.ts';
 import { ServerState } from './ServerState.tsx';
 import { type FillTools, useFillTools } from './useFillTools.ts';
 import { fillQuery, type ServerFill, useServerFill } from './useServerFill.ts';
@@ -49,14 +59,24 @@ import { fillQuery, type ServerFill, useServerFill } from './useServerFill.ts';
 const FIRST_COUNTS = [1, 5, 10, 20];
 const SPACING = 2;
 
-/** The page that fills beds with the parts of a plate and makes slicer projects of them. */
-export function FillPage({ plateId }: { plateId: string }) {
+/**
+ * The page that fills beds with the parts of a plate and makes slicer projects of them. With
+ * `partId` a person came for that part: only it is laid out, and the plate can be changed.
+ */
+export function FillPage({ plateId, partId }: { plateId: string; partId?: string | undefined }) {
   const api = useApi();
   const plates = useQuery(platesQuery(api));
   const profiles = useQuery(profilesQuery(api));
   const plate = plates.data?.find((candidate) => candidate.id === plateId);
   if (plate !== undefined && profiles.data !== undefined) {
-    return <FillPlate plate={plate} plates={plates.data ?? []} profiles={profiles.data} />;
+    return (
+      <FillPlate
+        plate={plate}
+        plates={plates.data ?? []}
+        profiles={profiles.data}
+        partId={partId}
+      />
+    );
   }
   const loading = plates.data === undefined || (plate !== undefined && profiles.data === undefined);
   return (
@@ -91,13 +111,21 @@ function FillPlate({
   plate,
   plates,
   profiles,
+  partId,
 }: {
   plate: Plate;
   plates: readonly Plate[];
   profiles: readonly PrinterProfile[];
+  partId: string | undefined;
 }) {
   const { t } = useLingui();
   const api = useApi();
+  const navigate = useNavigate();
+  // The way back stays when the person goes on to choose the parts themselves.
+  const [cameFor] = useState(partId);
+  const wantedPart = useQuery({ ...partsQuery(api), enabled: cameFor !== undefined }).data?.find(
+    (part) => part.id === cameFor,
+  );
   const tools = useFillTools();
   // The version the page began with: a newer one that arrives meanwhile must not throw work away.
   const [version] = useState(() => shownVersion(plate));
@@ -121,38 +149,91 @@ function FillPlate({
   const number = version?.number ?? 0;
   const parts = source.data?.ok === true ? source.data.value.parts : [];
   const first = partName(parts[0]?.name ?? '');
+  const choosing = partId !== undefined && parts.length > 1;
+  const objects = useQuery({
+    queryKey: ['version-objects', version?.id],
+    enabled: choosing,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/plate-versions/{id}/objects', {
+        params: { path: { id: version?.id as string } },
+      });
+      if (data === undefined) {
+        throw new ApiError('GET /api/plate-versions/{id}/objects', response.status);
+      }
+      return data;
+    },
+  });
+  /** How many of each part to lay out for the person's part; null when it is not known which it is. */
+  const only = choosing
+    ? partSet(parts, partId, { objects: objects.data ?? [], yields: version?.yields ?? {} })
+    : undefined;
+  const sources = cameFor === undefined ? [] : platesToFill(plates, cameFor).plates;
+  const plateName = plate.name;
+  const backLink =
+    'inline-flex min-h-11 items-center gap-2 self-start text-muted no-underline hover:text-text';
   return (
     <>
-      <Link
-        to="/plates/$plateId"
-        params={{ plateId: plate.id }}
-        className="inline-flex min-h-11 items-center gap-2 self-start text-muted no-underline hover:text-text"
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        {plate.name}
-      </Link>
+      {cameFor !== undefined && wantedPart !== undefined ? (
+        <Link to="/parts/$partId" params={{ partId: cameFor }} className={backLink}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          {wantedPart.name}
+        </Link>
+      ) : (
+        <Link to="/plates/$plateId" params={{ plateId: plate.id }} className={backLink}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          {plate.name}
+        </Link>
+      )}
       <PageHeader
         title={t`Fill the bed`}
         summary={
-          parts.length > 0 && (
+          parts.length > 0 &&
+          sources.length < 2 && (
             <span className="min-w-0 break-words">
-              {parts.length === 1
-                ? t`Part “${first}” from the project of version ${number}`
-                : t({
-                    message: plural(parts.length, {
-                      one: `# different part from the project of version ${number}`,
-                      other: `# different parts from the project of version ${number}`,
-                    }),
-                  })}
+              {cameFor !== undefined
+                ? t`From the plate “${plateName}”, version ${number}`
+                : parts.length === 1
+                  ? t`Part “${first}” from the project of version ${number}`
+                  : t({
+                      message: plural(parts.length, {
+                        one: `# different part from the project of version ${number}`,
+                        other: `# different parts from the project of version ${number}`,
+                      }),
+                    })}
             </span>
           )
         }
       />
+      {sources.length > 1 && (
+        <Select
+          layout="stacked"
+          className="desk:w-96"
+          label={t`Take the part from`}
+          options={sources.map(({ plate: from, version: own }) => ({
+            id: from.id,
+            label: t`${from.name}, version ${own.number}`,
+            line: profiles.find((profile) => profile.id === from.printerProfileId)?.name ?? '',
+          }))}
+          value={plate.id}
+          onChange={(id) =>
+            void navigate({
+              to: '/plates/$plateId/fill',
+              params: { plateId: id },
+              search: { part: cameFor as string },
+              replace: true,
+            })
+          }
+        />
+      )}
       {refusal !== null ? (
         <p className="m-0 text-muted">
           <FillRefusal reason={refusal} />
         </p>
-      ) : source.data?.ok === true && tools !== null && version !== undefined && known ? (
+      ) : source.data?.ok === true &&
+        tools !== null &&
+        version !== undefined &&
+        known &&
+        !(choosing && objects.isPending) ? (
         <Fill
           plate={plate}
           versionId={version.id}
@@ -163,6 +244,14 @@ function FillPlate({
           tools={tools}
           computeAt={server.data?.computeAt ?? 'browser'}
           job={server.data?.job ?? null}
+          only={only}
+          wantedPart={wantedPart?.name ?? ''}
+          onParts={() => {
+            // A reload then keeps the person's own choice of parts.
+            if (partId === undefined) return;
+            const params = { plateId: plate.id };
+            void navigate({ to: '/plates/$plateId/fill', params, search: {}, replace: true });
+          }}
         />
       ) : source.data?.ok === false ? (
         <Alert tone="error">
@@ -204,6 +293,9 @@ function Fill({
   tools,
   computeAt,
   job,
+  only,
+  wantedPart,
+  onParts,
 }: {
   plate: Plate;
   versionId: string;
@@ -216,14 +308,26 @@ function Fill({
   computeAt: FillComputeAt;
   /** The person's job on the server for this plate. */
   job: FillJob | null;
+  /**
+   * How many of each part to begin with, for a person who came for one part; null when the farm
+   * does not know which of them it is.
+   */
+  only: number[] | null | undefined;
+  /** The name of that part on the farm. */
+  wantedPart: string;
+  /** The person chose the parts themselves. */
+  onParts: () => void;
 }) {
   const { t } = useLingui();
   const api = useApi();
   const { engine, searches, session } = tools;
   const models = useQuery(modelsQuery(api));
-  // A job of this version is what the page opens with, as its person left it.
+  // A job of this version is what the page opens with, as its person left it, unless they came for
+  // a part it does not lay out by itself.
   const [begun] = useState(() => {
     if (computeAt === 'browser' || job?.versionId !== versionId) return null;
+    if (only != null && !job.request.groups.some(({ items }) => holdsOnly(items, only)))
+      return null;
     const choices = choicesOf(job, parts);
     return choices === null ? null : { job, choices };
   });
@@ -233,7 +337,9 @@ function Fill({
   );
   const onServer = (computeAt === 'choose' ? chosenPlace : computeAt) === 'server';
   const [how, setHow] = useState<How>(before?.how ?? 'sets');
-  const [perSet, setPerSet] = useState(() => before?.perSet ?? parts.map(({ copies }) => copies));
+  const [perSet, setPerSet] = useState(
+    () => before?.perSet ?? only ?? parts.map(({ copies }) => copies),
+  );
   const [offered, setOffered] = useState(() =>
     sorted([...FIRST_COUNTS, ...(before?.wanted.counts ?? [])]),
   );
@@ -367,7 +473,9 @@ function Fill({
     ({ automaticBrim }, part) =>
       automaticBrim && groups.some((group) => group.items.some((item) => item.part === part)),
   );
-  const sets = parts.length > 1 && how === 'sets';
+  const [group] = groups;
+  const alone = groups.length === 1 && group?.items.length === 1 && group.items[0]?.count === 1;
+  const sets = parts.length > 1 && how === 'sets' && !alone;
   return (
     // The sections name the settings, so the fields' own labels step down.
     <InGroupContext value={true}>
@@ -376,9 +484,16 @@ function Fill({
           <PartsSection
             parts={parts}
             how={how}
-            onHow={setHow}
+            onHow={(next) => {
+              setHow(next);
+              onParts();
+            }}
             perSet={perSet}
-            onPerSet={setPerSet}
+            onPerSet={(next) => {
+              setPerSet(next);
+              onParts();
+            }}
+            unknown={only === null ? wantedPart : null}
           />
         )}
         <Section
@@ -508,6 +623,11 @@ function Fill({
   );
 }
 
+/** Whether a set holds the parts that `only` counts, and no others. */
+const holdsOnly = (items: ReadonlyArray<{ part: number }>, only: readonly number[]) =>
+  items.length === only.filter((count) => count > 0).length &&
+  items.every(({ part }) => (only[part] ?? 0) > 0);
+
 const sorted = (counts: number[]) => [...new Set(counts)].sort((a, b) => a - b);
 
 /** A search the server has not been asked for yet. */
@@ -549,17 +669,28 @@ function PartsSection({
   onHow,
   perSet,
   onPerSet,
+  unknown,
 }: {
   parts: readonly SourcePart[];
   how: How;
   onHow: (how: How) => void;
   perSet: readonly number[];
   onPerSet: (perSet: number[]) => void;
+  /** The part the person came for, when the farm cannot tell which of these it is. */
+  unknown: string | null;
 }) {
   const { t } = useLingui();
   const empty = perSet.every((count) => count === 0);
   return (
     <Section title={t`Parts on the bed`} divider={false}>
+      {unknown !== null && (
+        <Alert tone="info">
+          <Trans>
+            The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay
+            out only it.
+          </Trans>
+        </Alert>
+      )}
       <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
         <SegmentedControl
           layout="stacked"
@@ -768,7 +899,8 @@ function DownloadSection({
     .join('|');
   const unsaved = !keepsBeds && (beds === '' ? searching : beds !== taken);
   const blocker = useBlocker({
-    shouldBlockFn: () => unsaved,
+    // Another part or plate chosen on this page is a change like any other.
+    shouldBlockFn: ({ current, next }) => unsaved && current.routeId !== next.routeId,
     enableBeforeUnload: () => unsaved,
     withResolver: true,
   });

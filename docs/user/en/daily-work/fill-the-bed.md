@@ -9,7 +9,7 @@ You sliced one feather clip and want beds with 5, 10 and as many clips as fit, f
 The farm arranges the copies and gives you a project for each printer, with a bed for each count. At the
 end of this page each of those beds is a plate on the farm, ready to print.
 
-Anyone who can open the plate's page can fill a bed and download the projects. Creating the plates takes
+Anyone who can open the page of a part or a plate can fill a bed and download the projects. Creating the plates takes
 two rights: **Manage the catalog** and **Link files to plates**. Without both you get the projects only.
 
 ## Before you start
@@ -23,8 +23,8 @@ printer, filament and print settings come from.
 
 ## Make the projects
 
-1. Open the plate under **Catalog → Plates** and press **Fill the bed**. When the button is off, the reason
-   is under it.
+1. Open the part under **Catalog → Parts**, or the plate under **Catalog → Plates**, and press **Fill the
+   bed**. When the button is off, the reason is under it.
 2. Tick the counts you want. **Add a count** takes any other number, and **As many as fit** looks for the
    largest one.
 3. Set **Space between parts**. Parts keep half of it from the edge of the bed. A brim of a fixed width is
@@ -47,6 +47,19 @@ a minute or more: "31 fit, trying 32" means that a bed with 31 is ready. **Enoug
 After a search ended, **Search more** tries again and may find room for another copy.
 
 You can download while a search runs; the project then gets the beds found so far.
+
+## From a part or from a plate
+
+From a plate's page you fill beds with what lies on that plate. From a part's page you fill them with that
+part, and the farm picks the plate to take it from: one with only this part if there is one, and the newest of
+those. When more than one plate has the part and a slicer project, choose another under **Take the part
+from**.
+
+If other parts lie on that plate too, they start at 0 and only your part is laid out. Raise their numbers to
+print them along; [Several different parts](#several-different-parts) says how sets work. When the plate does
+not say which object is your part, the page tells you, and you set the others to 0 yourself.
+
+![Fill the bed opened from the page of a feather clip: the plate it is taken from, and the wand handle at 0](../../screenshots/en/fill-the-bed-part.png)
 
 ## In the browser or on the server
 
@@ -80,6 +93,8 @@ When the bed of the project holds different parts, **How to fill** offers two wa
 - **Together, in sets**: a set is what one toy needs, such as a wand handle and three clips. ×5 is then five
   handles and fifteen clips. Change how many of each part a set has; with 0 a part stays off the bed.
 - **Each on its own**: every part gets projects of its own.
+
+A bed with only one of the parts carries its name too, such as "Cat wand Feather clip ×5".
 
 ![Fill the bed for a wand handle and three feather clips, laid out in sets](../../screenshots/en/fill-the-bed-sets.png)
 

@@ -106,6 +106,21 @@ describe('plate version files', () => {
     expect(originalFile.body).not.toContain(markerLine(versionId));
   });
 
+  it('says which part each object of the file is', async () => {
+    const response = await get(`/api/plate-versions/${versionId}/objects`);
+    expect(response.statusCode).toBe(200);
+    const [handle] = await t.parts.list();
+    const stored = await t.plateFiles.objects(versionId);
+    expect(stored.length).toBeGreaterThan(0);
+    expect(response.json()).toEqual(stored.map(({ name }) => ({ name, partId: handle?.id })));
+  });
+
+  it('the objects of an unknown version answer 404', async () => {
+    const response = await get('/api/plate-versions/00000000-0000-4000-8000-000000000000/objects');
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toMatchObject({ code: 'version_not_found' });
+  });
+
   it('an unknown version answers 404', async () => {
     const response = await get('/api/plate-versions/00000000-0000-4000-8000-000000000000/files');
     expect(response.statusCode).toBe(404);
