@@ -55,7 +55,11 @@ const decision = async () =>
 describe('a start that waits for a new filament profile’s links', () => {
   it('proposes those of the closest earlier profile', async () => {
     await until('the start to wait', async () => (await decision())?.outcome === 'waiting');
-    expect((await decision()).start.unmappedSlots).toEqual([
+    const slots = (await decision()).start.unmappedSlots;
+    // What a printer takes next names the profile too, before any start waits.
+    const { decisions } = (await send('GET', '/api/scheduler/next')).json();
+    expect(decisions[0]).toMatchObject({ outcome: 'suggested', start: { unmappedSlots: slots } });
+    expect(slots).toEqual([
       {
         slot: 0,
         tool: null,

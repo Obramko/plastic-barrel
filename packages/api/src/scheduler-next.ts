@@ -4,8 +4,10 @@ import {
   type Forecast,
   type NothingDecision,
   nothingSentence,
+  type StartDecision,
 } from '@plastic-barrel/core';
 import type { PlayerSnapshot } from './player-input.ts';
+import type { ConfirmDetails } from './player-runtime.ts';
 
 export interface SchedulerNextDeps {
   /** The player's snapshot of the farm as it is, the one the time bars play. */
@@ -21,6 +23,8 @@ export interface SchedulerNextDeps {
   held?(): Promise<NothingDecision[]>;
   /** The forecast the time bars play for a location; null for a location the farm does not know. */
   forecast(snapshot: PlayerSnapshot, locationId: string): Promise<Forecast | null>;
+  /** What a person has to know to confirm a start; none are explained when left out. */
+  details?(decision: StartDecision): Promise<ConfirmDetails>;
 }
 
 /** The waits for the rest of a visit (spec 7.3a) among what a run decided. */
@@ -38,6 +42,11 @@ export interface NextDecision {
    * is the forecast's. Null for a free printer, decided as if ready now.
    */
   clearedAt: Date | null;
+  /**
+   * For a start that will wait for a person: what they have to know, by the filament on the printer
+   * now. Null for any other.
+   */
+  details: ConfirmDetails | null;
   /** What the decision was made on, for the names and the spool its answer carries. */
   input: DecideInput;
 }
@@ -77,7 +86,7 @@ export async function schedulerNext(
       locationIds.map(async (id) => [id, await deps.forecast(snapshot, id)] as const),
     ).then((pairs) => new Map(pairs)),
   ]);
-  const answers = new Map<string, NextDecision>();
+  const answers = new Map<string, Omit<NextDecision, 'details'>>();
   for (const [id, decision] of held) {
     if (!busy.includes(id)) answers.set(id, { decision, clearedAt: null, input: snapshot.input });
   }
@@ -113,8 +122,13 @@ export async function schedulerNext(
     };
     answers.set(id, { decision, clearedAt, input: forecastInput });
   }
-  return printerIds.flatMap((id) => {
-    const answer = answers.get(id);
-    return answer === undefined ? [] : [answer];
-  });
+  const explain = async ({ decision }: Pick<NextDecision, 'decision'>) =>
+    decision.kind === 'start' && decision.awaitsConfirmation.length > 0
+      ? ((await deps.details?.(decision)) ?? null)
+      : null;
+  return Promise.all(
+    printerIds
+      .flatMap((id) => answers.get(id) ?? [])
+      .map(async (answer) => ({ ...answer, details: await explain(answer) })),
+  );
 }

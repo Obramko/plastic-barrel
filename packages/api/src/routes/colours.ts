@@ -18,6 +18,7 @@ import {
   type EffectRepository,
   FilamentProfileInUseError,
   NamedByRuleError,
+  type PlateRepository,
   type SettingsRepository,
   type StoredColour,
 } from '@plastic-barrel/db';
@@ -178,6 +179,7 @@ export function colourRoutes(
   app: FastifyInstance,
   deps: {
     colours: ColourRepository;
+    plates: Pick<PlateRepository, 'usingProfiles'>;
     effects: Pick<EffectRepository, 'list' | 'marks'>;
     spoolman: SpoolmanDirectory;
     settings: SettingsService;
@@ -406,6 +408,37 @@ export function colourRoutes(
         filamentProfileId,
         ...suggestion,
       })),
+  );
+
+  api.get(
+    '/api/filament-profiles/unlinked',
+    {
+      config: read,
+      schema: {
+        tags,
+        description:
+          'The filament profiles without links that plates in use print with, by name: a start of such a plate waits for a person until filaments are linked. A plate counts by the version new work prints; archived and service plates do not count, and a profile no plate needs is left out.',
+        response: {
+          200: Type.Array(
+            Type.Object({
+              id: Type.String({ format: 'uuid' }),
+              name: Type.String(),
+              plates: Type.Integer({ minimum: 1, description: 'How many plates print with it.' }),
+            }),
+          ),
+        },
+      },
+    },
+    async () => {
+      const profiles = (await deps.colours.listProfiles()).filter(
+        (profile) => profile.filamentIds.length === 0,
+      );
+      const using = await deps.plates.usingProfiles(profiles.map((profile) => profile.id));
+      return profiles.flatMap(({ id, name }) => {
+        const plates = using.get(id);
+        return plates === undefined ? [] : [{ id, name, plates }];
+      });
+    },
   );
 
   api.post(

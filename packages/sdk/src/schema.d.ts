@@ -18723,6 +18723,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/filament-profiles/unlinked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The filament profiles without links that plates in use print with, by name: a start of such a plate waits for a person until filaments are linked. A plate counts by the version new work prints; archived and service plates do not count, and a profile no plate needs is left out. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @description How many plates print with it. */
+                            plates: number;
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/filament-profiles/{id}": {
         parameters: {
             query?: never;
@@ -68827,7 +68869,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What the schedulers would start next on each printer in auto (rethink spec 14.4, the tiles’ “Next”); none while auto starts are off. A free printer is decided as if it alone were ready now. A printer that prints or waits to be cleared gets its first planned start in its location’s forecast, the one the time bars draw, from when a visit clears it (`clearedAt`); when the forecast starts nothing on it, why. Nothing starts; `outcome` is `suggested`. The answer changes as the queues and the farm change. */
+        /** @description What the schedulers would start next on each printer in auto (rethink spec 14.4, the tiles’ “Next”); none while auto starts are off. A free printer is decided as if it alone were ready now. A printer that prints or waits to be cleared gets its first planned start in its location’s forecast, the one the time bars draw, from when a visit clears it (`clearedAt`); when the forecast starts nothing on it, why. A start that will wait for a person carries what they have to know, as in `decisions`, by the filament on the printer now. Nothing starts; `outcome` is `suggested`. The answer changes as the queues and the farm change. */
         get: {
             parameters: {
                 query?: never;

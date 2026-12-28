@@ -154,7 +154,7 @@ import { OneOffStarts } from './one-off-start.ts';
 import { withConditionSchemas } from './openapi-conditions.ts';
 import { OutsideRequests } from './outside-requests.ts';
 import type { PermissionRegistry } from './permissions.ts';
-import { confirmDetails, playerCheck } from './player-check.ts';
+import { confirmDetails, playerCheck, readOnce } from './player-check.ts';
 import type { ImagineDeps } from './player-forecast.ts';
 import { PlayerInputs, rowsRefusingSpool } from './player-input.ts';
 import { followPlayerTriggers, PlayerRuntime } from './player-runtime.ts';
@@ -1505,6 +1505,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   filamentEffectRoutes(app, { effects: deps.effects, spoolman });
   colourRoutes(app, {
     colours: deps.colours,
+    plates: deps.plates,
     effects: deps.effects,
     spoolman,
     settings,
@@ -2228,6 +2229,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
               snapshot,
               locationId,
             ),
+          details: confirmDetails(readOnce({ ...deps, spoolman })),
         },
         printerIds,
       ),
