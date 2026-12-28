@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import {
   type Presence,
   type PrinterView,
@@ -67,6 +68,8 @@ function snapshotOf(
     cleared?: string[];
     /** The setting values the locations and queues hold. */
     values?: SettingValues;
+    /** Printers with a queue of their own, and after how many ms the database answers for each. */
+    ownQueues?: Record<string, number>;
   } = {},
 ) {
   const whole: SchedulerInput = {
@@ -105,12 +108,16 @@ function snapshotOf(
   const deps = {
     schedulerInputs: { snapshot: async () => ({ input: whole }) },
     queues: {
-      forPrinter: async () => ({
-        locationId: cats.LOCATION,
-        ownOnly: false,
-        own: [],
-        location: [queue],
-      }),
+      forPrinter: async (id: string) => {
+        const answersIn = options.ownQueues?.[id];
+        if (answersIn !== undefined) await setTimeout(answersIn);
+        return {
+          locationId: cats.LOCATION,
+          ownOnly: false,
+          own: answersIn === undefined ? [] : [cats.queue(`Own ${id}`, [])],
+          location: [queue],
+        };
+      },
     },
     orders: {
       shelf: async () => ({
@@ -288,5 +295,20 @@ describe('what a queue takes from a group first (order dates spec)', () => {
       },
     );
     expect(own.input.groupPick).toEqual(new Map([['Day', 'missing_part']]));
+  });
+});
+
+describe('a forecast asked for again', () => {
+  it('is reused, in whatever order the database answers for the printers', async () => {
+    const states = { Whiskers: { kind: 'ready' }, Mittens: { kind: 'ready' } } as const;
+    const rows = [cats.row('Day', ['Wand handles x6'], 600)];
+    const runner = new ForecastRunner();
+    const play = async (ownQueues: Record<string, number>) =>
+      playLocation(runner, await snapshotOf(states, { rows, ownQueues }), cats.LOCATION, {
+        until: UNTIL,
+      });
+    const first = await play({ whiskers: 0, mittens: 20 });
+    expect(first.starts.length).toBeGreaterThan(0);
+    expect(await play({ whiskers: 20, mittens: 0 })).toBe(first);
   });
 });
