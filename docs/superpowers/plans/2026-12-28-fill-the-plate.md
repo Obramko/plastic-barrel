@@ -208,3 +208,72 @@ module wrote a line per better count: a single attempt also serves `optimize`, a
 - [x] `rust/build.sh --check` passes twice from different folders, so the bytes do not depend on where it is built.
 - [x] `rust/LICENSES.txt` from `cargo metadata`, only crates compiled for `wasm32-wasip1`. README, changelog, CI job.
   Commit `chore: build the module the same way everywhere`.
+
+## L3: TypeScript layout
+
+All paths are in platenest, in `typescript/`; the branch stands on L2. The package runs on Node 24 and in browsers, is
+written in the TypeScript that Node strips by itself, and depends on `clipper2-ts` (BSL-1.0, no dependencies of its
+own). Tests use `node:test`.
+
+| File | Responsibility |
+|---|---|
+| `src/types.ts` | `Mesh`, `Outline`, `Bed`, `Item`, `Placement`, `Layout`, `Options` |
+| `src/outline.ts` | `outlineOf(mesh): Outline`, `heightOf(mesh): number`, `place(outline, placement): Outline`, `bounds` |
+| `src/check.ts` | `faults(items, bed, spacing, placements): string[]` on the exact outlines |
+| `src/rows.ts` | `rows(items, bed, options): Placement[] \| null`, straight rows |
+| `src/module.ts` | `attempt(module: WebAssembly.Module, request, clock): Answer`, the WASI calls the module makes |
+| `src/fill.ts` | `refusal(...)` and `search(...)`, the loop over the ways |
+| `cases/run-case.ts` | the shared cases on this package |
+
+**Interfaces.**
+
+- `Outline = {outer: Point[], holes: Point[][]}[]`, `Point = [x, y]`, millimetres.
+- An `Item` is `{outline, count}`: `count` copies in one set. A layout holds whole sets.
+- `refusal(outline, height, bed, options): 'empty_mesh' | 'too_tall' | 'too_large' | null`.
+- `search(module | null, items, bed, options, clock): Generator<Layout | null>` yields a better layout, or `null` after
+  an attempt that found none, so the caller can stop between any two. `options.sets` is `{from, to}`; equal ends ask for
+  one count. It ends at `to`, after `options.idleSeconds` (30) without a better layout or after `options.seconds` (120).
+- `clock(): number` gives milliseconds. The package never reads the time by itself.
+
+### Task 6: outlines and the check
+
+- [x] Shared checker: an answer `{"unsupported": "<what>"}` is counted apart and never as held, so a port can grow. This
+  goes into L1.
+- [x] Tests: a box, a frame with one hole, a ring closed although its ends miss by 1e-15, an L from two overlapping
+  boxes, a mesh with triangles of both directions, only vertical triangles (empty), two separate towers (two pieces), a
+  200 000 triangle mesh in under 2 seconds. Areas within 0.01 mm² of the known ones.
+- [x] `outlineOf`: snap to 0.0001 mm, turn every projected triangle counter-clockwise, cancel edges that run both ways,
+  walk what is left into loops and unite them with the non-zero rule. Shared edges cancel, so a large mesh costs only
+  its silhouette.
+- [x] Tests of `faults`: gap 1.5 of 2, overlap, one part inside another, a part in the hole of a frame is fine, outside
+  the bed, 0.5 mm from the edge, touching parts with spacing 0 are fine.
+
+### Task 7: rows, the module and the search
+
+- [x] Tests of `rows`: 9 boxes 30x12 on 100, turned when that fits more, four boxes 50 without spacing on exactly 100,
+  a set of two sizes, `null` when it does not fit.
+- [x] Tests of `attempt`: the example of `rust/README.md`, an error answer, a trap becomes an `Error`.
+- [x] Tests of `search`: a fixed count uses rows when they are enough; an L bracket gets more than rows give; it ends by
+  idle time and by total time on a false clock; every layout passes `faults`; a set of two parts; the group is centred;
+  without a module only rows are tried.
+- [x] `run-case.ts` through `python cases/check.py`: no case fails; excluded and allowed areas, parts in holes and
+  several counted plates are `unsupported` until L5.
+- [x] CI job for Node 24, README, changelog. Commit `feat: a TypeScript library that fills a bed`.
+
+## L6: Python on the module
+
+All paths are in platenest; the branch stands on L2. `optimize` keeps its signature and its rules.
+
+| File | Responsibility |
+|---|---|
+| `src/platenest/sparrow.py` | `strip(items, height, width, spacing, rotations, seconds, seed)`, the module through `wasmtime` |
+| `src/platenest/optimization.py` | calls it where it called spyrrow |
+| `pyproject.toml` | extra `optimize` is `shapely`, `wasmtime`; the wheel gets `rust/sparrow.wasm` as `platenest/sparrow.wasm` |
+
+- [ ] Tests: the ring of `shapes.py` filled for a few seconds ends with a layout (it crashes with spyrrow); a filling
+  attempt ends at the first fit; a refused outline keeps the layout and reports a diagnostic; `platenest` imports
+  without `wasmtime`; the built wheel holds the module.
+- [ ] Replace spyrrow. The module keeps half the spacing to the edges itself, so it gets the bed and not the shrunken
+  area; filling passes the bed's width and ends early.
+- [ ] Compare counts before and after on the same shapes and time. If the module finds fewer, say so in the pull request.
+- [ ] README, changelog, licences in the wheel. Commit `feat: optimize with the WebAssembly module`.
