@@ -1,9 +1,8 @@
-import { boundsOf, openProject } from '@plastic-barrel/nest';
-import { save } from '@plastic-barrel/nest/test/project-file';
-import { box } from '@plastic-barrel/nest/test/shapes';
 import { unzipSync } from 'fflate';
+import { boundsOf, openProject } from 'platenest';
 import { describe, expect, it } from 'vitest';
 import { archiveOf, Projects } from './projects.ts';
+import { box, save } from './testing.ts';
 
 const meshes = { bracket: box(40, 20) };
 const source = save({ meshes, settings: { brim_type: 'outer_only', brim_object_gap: '0' } });

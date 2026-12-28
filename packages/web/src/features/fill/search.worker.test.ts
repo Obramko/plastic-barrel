@@ -1,7 +1,7 @@
 import type { SearchTask } from '@plastic-barrel/fill';
 import { afterEach, expect, it, vi } from 'vitest';
 
-vi.mock('@plastic-barrel/nest/sparrow.wasm?url', () => ({ default: '/sparrow.wasm' }));
+vi.mock('platenest/sparrow.wasm?url', () => ({ default: '/sparrow.wasm' }));
 vi.mock('@plastic-barrel/fill', () => ({
   *layouts() {
     yield { kind: 'layout', sets: 1, placements: [] };

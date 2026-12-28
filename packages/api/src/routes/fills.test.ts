@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { rectangleBed } from '@plastic-barrel/core';
 import { PROJECT_KIND } from '@plastic-barrel/db';
-import { openProject } from '@plastic-barrel/nest';
-import { save } from '@plastic-barrel/nest/test/project-file';
-import { box } from '@plastic-barrel/nest/test/shapes';
+import { box, save } from '@plastic-barrel/fill/testing';
+import { openProject } from 'platenest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 

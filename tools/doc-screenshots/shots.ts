@@ -10,8 +10,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { ACCESS_PARTS, type AccessPart, rectangleBed } from '@plastic-barrel/core';
 import { GCODE_KIND, PROJECT_KIND } from '@plastic-barrel/db';
-import { save } from '@plastic-barrel/nest/test/project-file';
-import { box, bracket } from '@plastic-barrel/nest/test/shapes';
+import { box, bracket, save } from '@plastic-barrel/fill/testing';
 import type { Page } from 'playwright-core';
 import {
   type Account,

@@ -1,8 +1,0 @@
-{
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["es2024", "dom"],
-    "exactOptionalPropertyTypes": false
-  },
-  "include": ["src", "test"]
-}

@@ -10,15 +10,20 @@ import {
   type SearchEvent,
   type SearchTask,
   type SourcePart,
+  type WasmModule,
 } from '@plastic-barrel/fill';
-import { compile, type Settings } from '@plastic-barrel/nest';
+import type { Settings } from 'platenest';
 import type { Ask, ServerTask, SettingsAnswer, SourceAnswer, Tell } from './child-messages.ts';
 
 // When the machine runs out of memory the kernel takes this process, never the one that prints.
 await writeFile('/proc/self/oom_score_adj', '1000').catch(() => {});
 
-const module = await compile(
-  await readFile(new URL(import.meta.resolve('@plastic-barrel/nest/sparrow.wasm'))),
+/** TypeScript has it only with the DOM, which a server lacks. */
+const { WebAssembly } = globalThis as unknown as {
+  WebAssembly: { compile(bytes: Uint8Array): Promise<WasmModule> };
+};
+const module = await WebAssembly.compile(
+  await readFile(new URL(import.meta.resolve('platenest/sparrow.wasm'))),
 );
 const projects = new Projects();
 const settings = new Map<string, Settings>();

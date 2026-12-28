@@ -1,12 +1,11 @@
 import { FakeClock } from '@plastic-barrel/core';
 import { archiveOf, layouts, Projects } from '@plastic-barrel/fill';
-import { openProject } from '@plastic-barrel/nest';
-import { SETTINGS, save } from '@plastic-barrel/nest/test/project-file';
-import { box } from '@plastic-barrel/nest/test/shapes';
+import { box, SETTINGS, save } from '@plastic-barrel/fill/testing';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { unzipSync } from 'fflate';
+import { openProject } from 'platenest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import {

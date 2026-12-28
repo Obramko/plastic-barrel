@@ -103,7 +103,9 @@ Both ways run the same code, and a layout looks the same whichever made it.
 
 ## 4. The library
 
-A new workspace package, `packages/nest`, that depends on nothing from plastic-barrel:
+The npm package [`platenest`](https://github.com/kainpl/platenest), which depends on nothing from plastic-barrel. The
+TypeScript part and the module were written for this feature and went to its author; until version 0.4.0 the farm kept a
+copy of them in `packages/nest`. What only the farm needs is in `packages/fill`, such as the brim around an outline.
 
 | Part | What it does |
 |---|---|
@@ -138,20 +140,19 @@ fails is dropped, whichever method made it.
 
 ### 4.3 The Sparrow module
 
-A small Rust crate in `packages/nest/rust` around Sparrow (MIT) and jagua-rs (MPL-2.0), pinned to a revision, built
+A small Rust crate in platenest's `rust/` around Sparrow (MIT) and jagua-rs (MPL-2.0), pinned to a revision, built
 for `wasm32-wasip1`. It reads one JSON request, makes one attempt at a count and writes one JSON answer; the library
-asks again for one copy more. A browser, Node and Python can all run the same file. The built module, about 1 MB and 0.4 MB compressed, is committed: neither CI nor the image
-needs Rust. `pnpm nest:wasm` builds it in a pinned container and `--check` compares the result with the committed
-file. The web app loads it only on this page.
+asks again for one copy more. A browser, Node and Python can all run the same file. The built module,
+about 1 MB and 0.4 MB compressed, comes with the package: neither CI nor the image needs Rust. The web app loads it
+only on this page.
 
 The page's content security policy gets `'wasm-unsafe-eval'` in `script-src`. It lets the page compile WebAssembly
 from its own origin; it does not allow `eval` or scripts from elsewhere.
 
 ### 4.4 Licence
 
-The bitmap packer, the bed rules and the project writer follow platenest (AGPL-3.0-or-later, Valeriy V. Pushkar).
-Files that port its code keep its licence and author and say what was changed. `packages/nest/rust/LICENSES.txt` lists
-Sparrow, jagua-rs and the other crates in the module with their licences.
+platenest is AGPL-3.0-or-later, by Valeriy V. Pushkar. The package brings its licence, and its `LICENSES.txt` lists
+Sparrow, jagua-rs and the other crates in the module with theirs. Both files are in the image with the package.
 
 ## 5. The project it writes
 
@@ -267,7 +268,7 @@ a phone. The plan starts with a project saved from the window.
 
 ## 11. Tests
 
-One set of cases, `packages/nest/cases/*.json`, is written so that the Python and the TypeScript library can both run
+One set of cases, `cases/*.json` in platenest, is written so that the Python and the TypeScript library can both run
 it. The shapes are those of platenest's `tests/shapes.py` (owner). A case gives outlines, counts, bed, excluded areas
 and spacing, and what must hold:
 

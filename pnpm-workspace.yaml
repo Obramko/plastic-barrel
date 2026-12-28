@@ -13,3 +13,8 @@ allowBuilds:
   "@carbon/icons-react": false
   # esbuild's postinstall only checks its platform binary, which comes as an optional dependency
   esbuild: false
+
+# pnpm waits a day before it takes a new release, and this one came in on the day it was published.
+# Its files are those that its tag builds; the line can go with the next version.
+minimumReleaseAgeExclude:
+  - platenest@0.4.0
