@@ -43,17 +43,24 @@ Every description carries this diagram. Only the last line differs: it names the
 the keys once all of them exist.
 
 ```mermaid
-flowchart LR
-  subgraph platenest
-    L1[L1 shared tests] --> L2[L2 WebAssembly module]
-    L2 --> L3[L3 TypeScript layout]
-    L1 --> L4[L4 TypeScript 3MF]
-    L3 --> L5[L5 round beds and holes]
-    L2 --> L6[L6 Python on the module]
-  end
+flowchart TB
+  L1["L1 shared tests"]
+  L2["L2 WebAssembly module"]
+  L3["L3 TypeScript layout"]
+  L4["L4 TypeScript 3MF"]
+  L5["L5 round beds and holes"]
+  L6["L6 Python on the module"]
+  L1 --> L2
+  L2 --> L3
+  L1 --> L4
+  L3 --> L5
+  L2 --> L6
   subgraph plastic-barrel
-    F1[F1 page in the browser] --> F2[F2 plates on the farm]
-    F1 --> F3[F3 server jobs]
+    F1["F1 page in the browser"]
+    F2["F2 plates on the farm"]
+    F3["F3 server jobs"]
+    F1 --> F2
+    F1 --> F3
   end
   L3 --> F1
   L4 --> F1
