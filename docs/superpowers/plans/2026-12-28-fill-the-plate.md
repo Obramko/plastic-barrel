@@ -39,33 +39,33 @@ stages on the same day, so this plan sets the order instead of section 12.
 | F2 | plastic-barrel | plates on the farm and finding a sent bed | F1 |
 | F3 | plastic-barrel | server jobs and the setting for where to compute | F1 |
 
-Every description carries this diagram. Only the last line differs: it names the pull request being read. Numbers replace
-the keys once all of them exist.
+Every description carries this diagram. Only the last line differs: it names the pull request being read. The boxes hold
+names, never the keys of the table; pull request numbers go before the names once all of them exist.
 
 ```mermaid
 flowchart TB
-  L1["L1 shared tests"]
-  L2["L2 WebAssembly module"]
-  L3["L3 TypeScript layout"]
-  L4["L4 TypeScript 3MF"]
-  L5["L5 round beds and holes"]
-  L6["L6 Python on the module"]
-  L1 --> L2
-  L2 --> L3
-  L1 --> L4
-  L3 --> L5
-  L2 --> L6
+  tests["shared tests"]
+  wasm["WebAssembly module"]
+  layout["TypeScript layout"]
+  project["TypeScript 3MF"]
+  zones["round beds and holes"]
+  python["Python on the module"]
+  tests --> wasm
+  wasm --> layout
+  tests --> project
+  layout --> zones
+  wasm --> python
   subgraph plastic-barrel
-    F1["F1 page in the browser"]
-    F2["F2 plates on the farm"]
-    F3["F3 server jobs"]
-    F1 --> F2
-    F1 --> F3
+    page["page in the browser"]
+    plates["plates on the farm"]
+    server["server jobs"]
+    page --> plates
+    page --> server
   end
-  L3 --> F1
-  L4 --> F1
+  layout --> page
+  project --> page
   classDef current fill:#d9b064,stroke:#8a6a2c,color:#24190a
-  class L1 current
+  class tests current
 ```
 
 Each later stage gets its own steps in this file before its first line of code, because its interfaces come from the
