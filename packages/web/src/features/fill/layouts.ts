@@ -1,0 +1,182 @@
+import {
+  areaOf,
+  type Bed,
+  bedOf,
+  type Clock,
+  DEFAULTS,
+  type Item,
+  type Obstacle,
+  type Outline,
+  obstacle,
+  type Placement,
+  type Point,
+  type Refusal,
+  refusal,
+  type Settings,
+  search,
+} from '@plastic-barrel/nest';
+import type { BedView } from '../../app/api.ts';
+
+/** A part of the group as the search needs it. */
+export interface SearchItem {
+  /** With the brim around it. */
+  outline: Outline;
+  height: number;
+  /** The filaments it may print with, from 1. */
+  filaments: number[];
+  /** Copies in one set. */
+  count: number;
+}
+
+export interface SearchTask {
+  /** The settings the bed prints with. */
+  settings: Settings;
+  /** The printer's bed as the farm knows it; null for the one of the settings alone. */
+  farmBed: BedView | null;
+  items: SearchItem[];
+  spacing: number;
+  /** The counts that need a bed. */
+  counts: number[];
+  /** Looks for more and more sets up to this many; 0 for the counts alone. */
+  upTo: number;
+  /** The largest layout an earlier search found. */
+  known: { sets: number; placements: readonly Placement[] } | null;
+  /** Another one tries other layouts. */
+  seed: number;
+}
+
+/** Why a printer cannot take the group; `part` is the index of the item it is about. */
+export type SearchRefusal = { reason: Refusal; part: number } | { reason: Obstacle; part: null };
+
+export type SearchEvent =
+  /** The part of the bed that is laid out on, and where its corner is on the slicer's bed. */
+  | { kind: 'bed'; bed: Bed; offset: Point }
+  | ({ kind: 'refused' } & SearchRefusal)
+  | { kind: 'layout'; sets: number; placements: Placement[] }
+  /** `dense` is false when the denser search could not run. */
+  | { kind: 'end'; dense: boolean };
+
+/** The bed of the settings, cut to the one the farm knows. */
+export function bedFor(
+  settings: Settings,
+  farmBed: BedView | null,
+): { bed: Bed & { allowed: Point[][]; excluded: Point[][] }; offset: Point } {
+  const bed = bedOf(settings);
+  if (farmBed === null) return { bed, offset: [0, 0] };
+  const corners = (settings.printable_area as string[]).map((text) => text.split('x').map(Number));
+  const originX = Math.min(...corners.map(([x]) => x as number));
+  const originY = Math.min(...corners.map(([, y]) => y as number));
+  const left = farmBed.originX - originX;
+  const front = farmBed.originY - originY;
+  const x = Math.max(0, left);
+  const y = Math.max(0, front);
+  const move = (points: ReadonlyArray<readonly number[]>, dx: number, dy: number) =>
+    points.map(([a, b]): Point => [(a as number) - dx, (b as number) - dy]);
+  const own = (points: ReadonlyArray<readonly number[]>) => move(points, originX + x, originY + y);
+  const height = Math.min(bed.height ?? Number.POSITIVE_INFINITY, farmBed.maxHeight);
+  return {
+    bed: {
+      width: Math.min(bed.width, left + farmBed.width) - x,
+      depth: Math.min(bed.depth, front + farmBed.depth) - y,
+      height,
+      allowed:
+        farmBed.shape === 'rectangle'
+          ? bed.allowed.map((area) => move(area, x, y))
+          : [own(farmBed.polygon)],
+      excluded: [
+        ...bed.excluded.map((area) => move(area, x, y)),
+        ...(farmBed.exclude.length < 3 ? [] : [own(farmBed.exclude)]),
+      ],
+    },
+    offset: [x, y],
+  };
+}
+
+/** The first `sets` sets of a larger layout. */
+function take(items: readonly SearchItem[], placements: readonly Placement[], sets: number) {
+  const left = items.map(({ count }) => count * sets);
+  return placements.filter(
+    ({ item }) => (left[item] as number) > 0 && (left[item] as number)-- > 0,
+  );
+}
+
+/**
+ * Finds the beds of one group on one printer. The wanted counts come first, in rows or from the
+ * bitmap, which takes about a second; then the largest layout grows by one set at a time. A count
+ * neither finds alone is taken out of a larger layout, so every count up to the largest has a bed.
+ *
+ * It blocks between two events and belongs in a worker.
+ */
+export function* layouts(
+  task: SearchTask,
+  module: WebAssembly.Module | null,
+  clock: Clock,
+): Generator<SearchEvent, void> {
+  const { settings, items, spacing } = task;
+  const { bed, offset } = bedFor(settings, task.farmBed);
+  yield { kind: 'bed', bed, offset };
+  const rotations = DEFAULTS.rotations;
+  const stop = obstacle(settings, items);
+  if (stop !== null) {
+    yield { kind: 'refused', reason: stop, part: null };
+    return;
+  }
+  for (const [part, { outline, height }] of items.entries()) {
+    const reason =
+      bed.width > 0 && bed.depth > 0
+        ? refusal(outline, height, bed, { spacing, rotations })
+        : 'too_large';
+    if (reason !== null) {
+      yield { kind: 'refused', reason, part };
+      return;
+    }
+  }
+
+  const set: Item[] = items.map(({ outline, count }) => ({ outline, count }));
+  const area = set.reduce((sum, { outline, count }) => sum + count * areaOf(outline), 0);
+  let best = task.known;
+  let open = task.counts.toSorted((a, b) => a - b);
+  const options = { ...DEFAULTS, spacing, seed: task.seed };
+
+  for (const count of open) {
+    if (count * area > bed.width * bed.depth) break;
+    const exactly = { ...options, sets: { from: count, to: count } };
+    for (const layout of search(null, set, bed, exactly, clock)) {
+      if (layout === null) continue;
+      yield { kind: 'layout', sets: count, placements: layout.placements };
+      open = open.filter((other) => other !== count);
+      if (count > (best?.sets ?? 0)) best = layout;
+      break;
+    }
+    // A larger one would fail the same way; the climb below finds it if anything does.
+    if (open.includes(count) && count > (best?.sets ?? 0)) break;
+  }
+
+  const from = (best?.sets ?? 0) + 1;
+  if (from <= task.upTo) {
+    for (const layout of search(
+      module,
+      set,
+      bed,
+      { ...options, sets: { from, to: task.upTo } },
+      clock,
+    )) {
+      if (layout === null) continue;
+      best = layout;
+      yield { kind: 'layout', sets: layout.sets, placements: layout.placements };
+      yield* smaller(best);
+    }
+  }
+  if (best !== null) yield* smaller(best);
+  yield { kind: 'end', dense: module !== null || task.upTo === 0 };
+
+  function* smaller(layout: {
+    sets: number;
+    placements: readonly Placement[];
+  }): Generator<SearchEvent> {
+    for (const count of open.filter((other) => other < layout.sets)) {
+      yield { kind: 'layout', sets: count, placements: take(items, layout.placements, count) };
+    }
+    open = open.filter((other) => other > layout.sets);
+  }
+}

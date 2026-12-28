@@ -85,6 +85,31 @@ msgstr "(з фото)"
 msgid "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
 msgstr "{0, plural, one {{listed} не буде тут, коли плита буде готова о {ready}} few {нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}} many {нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}} other {нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}}}"
 
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{most} fits, trying {next}} other {{most} fit, trying {next}}}"
+msgstr "{0, plural, one {Вміщується {most}, пробуємо {next}} few {Вміщується {most}, пробуємо {next}} many {Вміщується {most}, пробуємо {next}} other {Вміщується {most}, пробуємо {next}}}"
+
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{most} fits} other {{most} fit}}"
+msgstr "{0, plural, one {Вміщується {most}} few {Вміщується {most}} many {Вміщується {most}} other {Вміщується {most}}}"
+
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{most} set fits, trying {next}} other {{most} sets fit, trying {next}}}"
+msgstr "{0, plural, one {Вміщується {most} набір, пробуємо {next}} few {Вміщується {most} набори, пробуємо {next}} many {Вміщується {most} наборів, пробуємо {next}} other {Вміщується {most} набору, пробуємо {next}}}"
+
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{most} set fits} other {{most} sets fit}}"
+msgstr "{0, plural, one {Вміщується {most} набір} few {Вміщується {most} набори} many {Вміщується {most} наборів} other {Вміщується {most} набору}}"
+
+#. placeholder {0}: out.length
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {{outList} does not fit, so the project gets no such bed.} other {{outList} do not fit, so the project gets no such beds.}}"
+msgstr "{0, plural, one {{outList} не вміщується, тож такого столу в проєкті не буде.} few {{outList} не вміщуються, тож таких столів у проєкті не буде.} many {{outList} не вміщуються, тож таких столів у проєкті не буде.} other {{outList} не вміщуються, тож таких столів у проєкті не буде.}}"
+
 #. placeholder {0}: entry.spools
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
@@ -104,6 +129,11 @@ msgstr "{0, plural, one {# з’єднання: браузер, кіоск чи 
 #: src/features/printer/HostPanel.tsx
 msgid "{0, plural, one {# core} other {# cores}}"
 msgstr "{0, plural, one {# ядро} few {# ядра} many {# ядер} other {# ядра}}"
+
+#. placeholder {0}: parts.length
+#: src/features/fill/FillPage.tsx
+msgid "{0, plural, one {# different part from the project of version {number}} other {# different parts from the project of version {number}}}"
+msgstr "{0, plural, one {# різна деталь із проєкту версії {number}} few {# різні деталі з проєкту версії {number}} many {# різних деталей із проєкту версії {number}} other {# різної деталі з проєкту версії {number}}}"
 
 #. placeholder {0}: data.entries
 #: src/features/settings/system/DebugLogsSection.tsx
@@ -197,10 +227,25 @@ msgstr "{0, plural, one {Архівна плита не друкується. Ц
 msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 msgstr "{0, plural, one {І ще # філамент.} few {І ще # філаменти.} many {І ще # філаментів.} other {І ще # філаменту.}}"
 
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {At most {most} fits} other {At most {most} fit}}"
+msgstr "{0, plural, one {Вміщується щонайбільше {most}} few {Вміщується щонайбільше {most}} many {Вміщується щонайбільше {most}} other {Вміщується щонайбільше {most}}}"
+
+#. placeholder {0}: found.most
+#: src/features/fill/BedResults.tsx
+msgid "{0, plural, one {At most {most} set fits} other {At most {most} sets fit}}"
+msgstr "{0, plural, one {Вміщується щонайбільше {most} набір} few {Вміщується щонайбільше {most} набори} many {Вміщується щонайбільше {most} наборів} other {Вміщується щонайбільше {most} набору}}"
+
 #. placeholder {0}: printer.bedLevel.overdueDays
 #: src/features/printer/MeasureBed.tsx
 msgid "{0, plural, one {Controlled measurement overdue: no free time for # day.} other {Controlled measurement overdue: no free time for # days.}}"
 msgstr "{0, plural, one {Контрольне вимірювання прострочене: # день без вільного часу.} few {Контрольне вимірювання прострочене: # дні без вільного часу.} many {Контрольне вимірювання прострочене: # днів без вільного часу.} other {Контрольне вимірювання прострочене: # дня без вільного часу.}}"
+
+#. placeholder {0}: requests.length
+#: src/features/fill/FillPage.tsx
+msgid "{0, plural, one {Download # project} other {Download # projects}}"
+msgstr "{0, plural, one {Завантажити # проєкт} few {Завантажити # проєкти} many {Завантажити # проєктів} other {Завантажити # проєкту}}"
 
 #. placeholder {0}: end.nights
 #: src/features/queues/queueText.ts
@@ -496,6 +541,12 @@ msgstr "{0}, по ядрах {1}"
 msgid "{0}, since {began}, end unknown"
 msgstr "{0}, з {began}, кінець невідомий"
 
+#. placeholder {0}: plate.name
+#. placeholder {1}: version.number
+#: src/features/fill/PrinterRow.tsx
+msgid "{0}, version {1}"
+msgstr "{0}, версія {1}"
+
 #. placeholder {0}: printer.name
 #. placeholder {1}: describedWith(status.text, warnings, status.filamentNote === null ? filamentWords : null)
 #: src/features/farm/PrinterCards.tsx
@@ -667,6 +718,10 @@ msgstr "{count, plural, one {о {at} тут буде {who}} few {о {at} тут 
 #: src/features/scheduler/decisionText.tsx
 msgid "{count, plural, one {{who} is here too at {at}} other {{who} are here too at {at}}}"
 msgstr "{count, plural, one {о {at} тут буде також {who}} few {о {at} тут будуть також {who}} many {о {at} тут будуть також {who}} other {о {at} тут будуть також {who}}}"
+
+#: src/features/fill/FillPage.tsx
+msgid "{count, plural, one {# bed} other {# beds}}"
+msgstr "{count, plural, one {# стіл} few {# столи} many {# столів} other {# столу}}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{count, plural, one {# day} other {# days}}"
@@ -3301,6 +3356,10 @@ msgstr "Екран просить входу. Виберіть, яким кіо�
 msgid "A screw closer than this to the base screw counts as level. 0.05 mm is about 6 minutes of a turn on an M3 screw."
 msgstr "Гвинт, чия висота відрізняється від базового менше ніж на це значення, вважається рівним. 0,05 мм — це близько 6 хвилин оберту гвинта M3."
 
+#: src/features/fill/FillPage.tsx
+msgid "A search is still running. The project gets the beds found so far."
+msgstr "Пошук ще триває. У проєкт потраплять столи, знайдені на цю мить."
+
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
@@ -3356,6 +3415,10 @@ msgstr "Джерело обмежує, скільки принтерів грі�
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "A source stays in its location; only printers there can use it."
 msgstr "Джерело лишається в своїй локації; ним можуть користуватися лише принтери звідти."
+
+#: src/features/fill/BedResults.tsx
+msgid "A spiral vase prints one part at a time."
+msgstr "У режимі вази друкується лише одна деталь за раз."
 
 #: src/features/printing/ToolSpools.tsx
 msgid "A spool for each tool"
@@ -3515,6 +3578,7 @@ msgctxt "order state"
 msgid "Active"
 msgstr "Активне"
 
+#: src/features/fill/CountChoice.tsx
 #: src/features/production/BomEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
@@ -3542,6 +3606,10 @@ msgstr "Додати колір"
 #: src/features/queues/ConditionTree.tsx
 msgid "Add a condition"
 msgstr "Додати умову"
+
+#: src/features/fill/CountChoice.tsx
+msgid "Add a count"
+msgstr "Додати кількість"
 
 #: src/features/production/OrderDatesFields.tsx
 msgid "Add a date"
@@ -3603,6 +3671,7 @@ msgid "Add a person to {name}"
 msgstr "Додати людину до рядка «{name}»"
 
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/fill/FillPage.tsx
 msgid "Add a printer"
 msgstr "Додати принтер"
 
@@ -4262,6 +4331,10 @@ msgstr "Інше з’єднання з ШІ вже має цю назву."
 msgid "Another API token already answers for this scheduler."
 msgstr "За цей планувальник уже відповідає інший API-токен."
 
+#: src/features/fill/CountChoice.tsx
+msgid "Another count"
+msgstr "Інша кількість"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Another download of the farm is still running. Wait for it to end."
 msgstr "Ферму вже завантажують. Дочекайтеся кінця."
@@ -4483,6 +4556,10 @@ msgstr "Як у профілі"
 #: src/features/files/LinkFileDialog.tsx
 msgid "As in version {version}."
 msgstr "Як у версії {version}."
+
+#: src/features/fill/CountChoice.tsx
+msgid "As many as fit"
+msgstr "Найбільше"
 
 #: src/features/settings/GroupPickField.tsx
 msgid "As on the farm"
@@ -4866,6 +4943,10 @@ msgstr "Стіл"
 #: src/features/control/ScrewsDialog.tsx
 msgid "bed {0} °C"
 msgstr "стіл {0} °C"
+
+#: src/features/fill/PrinterRow.tsx
+msgid "bed {size}"
+msgstr "стіл {size}"
 
 #: src/features/condition/columns.tsx
 msgctxt "condition card"
@@ -6937,6 +7018,10 @@ msgstr "Не вдалося завантажити друки."
 msgid "Could not load the profile’s own settings."
 msgstr "Не вдалося завантажити власні налаштування профілю."
 
+#: src/features/fill/PrinterRow.tsx
+msgid "Could not load the project. Reload the page."
+msgstr "Не вдалося завантажити проєкт. Перезавантажте сторінку."
+
 #: src/features/production/ArchivePlateDialog.tsx
 msgid "Could not load the queue rows of this plate."
 msgstr "Не вдалося завантажити рядки черг цієї плити."
@@ -7925,6 +8010,14 @@ msgstr "«Готово» вимикає стіл."
 msgid "Done, back to auto"
 msgstr "Готово, повернути в Авто"
 
+#: src/features/fill/FillPage.tsx
+msgid "Download"
+msgstr "Завантажити"
+
+#: src/features/fill/FillPage.tsx
+msgid "Download {name}"
+msgstr "Завантажити {name}"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Download the farm"
 msgstr "Завантажити ферму"
@@ -7937,6 +8030,10 @@ msgstr "Завантажувати ферму"
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "Download the plugin for OrcaSlicer 2.5"
 msgstr "Завантажити плагін для OrcaSlicer 2.5"
+
+#: src/features/fill/FillPage.tsx
+msgid "Download the project"
+msgstr "Завантажити проєкт"
 
 #. placeholder {0}: look.label
 #: src/features/settings/GroupOrderField.tsx
@@ -7999,6 +8096,10 @@ msgstr "Під час друку файл сам керує цим обдуво�
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Кожна зміна з’єднання принтера, стану Klipper, завдання, технічного стану, перевірки й режиму — зі значенням до і після."
 
+#: src/features/fill/CountChoice.tsx
+msgid "Each count becomes a bed of its own in the project. A count that does not fit a printer is left out for it."
+msgstr "Кожна кількість стане окремим столом у проєкті. Якщо на принтер стільки не вміщується, цього столу не буде."
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Each day the bot posts a message here, pins it and keeps it up to date: when to go, today’s visits and who will be there. Its replies quote that message."
 msgstr "Щодня бот публікує тут повідомлення, закріплює його й оновлює: коли йти, обходи сьогодні й хто буде. Свої відповіді бот дає на це повідомлення."
@@ -8019,6 +8120,10 @@ msgstr "Кожен слот філаменту переходить на про�
 msgctxt "set for"
 msgid "each kiosk"
 msgstr "кожного кіоска"
+
+#: src/features/fill/FillPage.tsx
+msgid "Each on its own"
+msgstr "Кожну окремо"
 
 #: src/features/settings/LightFields.tsx
 msgid "Each one left empty follows the farm."
@@ -8446,6 +8551,11 @@ msgstr "Примусово менеджером"
 msgid "Enlarge the picture of {name}"
 msgstr "Збільшити зображення {name}"
 
+#: src/features/fill/BedResults.tsx
+msgctxt "ends a search"
+msgid "Enough"
+msgstr "Досить"
+
 #: src/features/help/AskPanel.tsx
 msgid "Enough questions for now. Ask again after {time}."
 msgstr "Поки що досить запитань. Спитайте знову після {time}."
@@ -8589,6 +8699,14 @@ msgstr "Усі інші черги тут уже мають рядок цьог�
 #: src/features/settings/SpoolDisplay.tsx
 msgid "Every page and the chat bot show a spool the same way: its colour, a first line and a second line with the details."
 msgstr "Кожна сторінка і чат-бот показують котушку однаково: її колір, перший рядок і другий рядок із подробицями."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every part gets projects of its own."
+msgstr "Кожна деталь отримає власні проєкти."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every part has 0, so there is nothing to lay out."
+msgstr "Для всіх деталей стоїть 0, тож розкладати нічого."
 
 #: src/features/farm/NeedsYou.tsx
 msgid "every part is good"
@@ -9196,6 +9314,12 @@ msgstr "Том для файлів"
 #: src/features/access/permissions.ts
 msgid "files, starts, pauses, rejects and alarms"
 msgstr "файли, запуски, паузи, відбраковка й тривоги"
+
+#: src/features/fill/FillPage.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/pages/FillPlatePage.tsx
+msgid "Fill the bed"
+msgstr "Заповнити стіл"
 
 #: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PlatePicker.tsx
@@ -10531,9 +10655,17 @@ msgstr "Скільки дає один друк"
 msgid "How many parts of each kind are rejected? The rest go on."
 msgstr "Скільки деталей кожного виду в брак? Решта піде далі."
 
+#: src/features/fill/FillPage.tsx
+msgid "How many parts on the bed"
+msgstr "Скільки деталей на столі"
+
 #: src/features/settings/texts.ts
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
 msgstr "Скільки принтерів може простоювати, перш ніж когось покличуть. Піти до них може будь-хто."
+
+#: src/features/fill/FillPage.tsx
+msgid "How many sets on the bed"
+msgstr "Скільки наборів на столі"
 
 #: src/features/queues/RowDialog.tsx
 msgid "How many to make"
@@ -10590,6 +10722,10 @@ msgstr "Як створити токен GitHub"
 #: src/features/help/AskPanel.tsx
 msgid "How to do that is in the documentation."
 msgstr "Як це зробити, написано в документації."
+
+#: src/features/fill/FillPage.tsx
+msgid "How to fill"
+msgstr "Як заповнювати"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "How to replace a farm that holds data"
@@ -11517,6 +11653,10 @@ msgstr "Зсув шарів"
 msgid "Layers from {from} to {to} mm"
 msgstr "Шари від {from} до {to} мм"
 
+#: src/features/fill/FillPage.tsx
+msgid "Leave"
+msgstr "Піти"
+
 #: src/features/settings/texts.ts
 msgid "Leave as sent"
 msgstr "Залишати як є"
@@ -11549,6 +11689,10 @@ msgstr "Залиште друк на столі до кінця заборони
 #: src/features/printer/SpoolCard.tsx
 msgid "Leave the spool on."
 msgstr "Не міняйте котушку."
+
+#: src/features/fill/FillPage.tsx
+msgid "Leave without the projects?"
+msgstr "Піти без проєктів?"
 
 #: src/features/schedule/PersonPresence.tsx
 msgctxt "another person"
@@ -11611,6 +11755,10 @@ msgstr "Менше"
 #: src/features/settings/GroupPickField.tsx
 msgid "Less idle time"
 msgstr "Менший простій"
+
+#: src/features/fill/FillPage.tsx
+msgid "Less space"
+msgstr "Менший відступ"
 
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
@@ -12261,6 +12409,7 @@ msgstr "Завантажуємо деталі…"
 msgid "Loading the past…"
 msgstr "Завантажуємо минуле…"
 
+#: src/features/fill/FillPage.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "Loading the plate…"
 msgstr "Завантаження плити…"
@@ -12521,6 +12670,10 @@ msgstr "світло камери вмикається, поки на неї д�
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Looking for colours and effects…"
 msgstr "Шукаємо кольори й ефекти…"
+
+#: src/features/fill/BedResults.tsx
+msgid "Looking for room"
+msgstr "Шукаємо місце"
 
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
@@ -13193,6 +13346,10 @@ msgstr "Більше рядів"
 #: src/features/settings/Personalisation.tsx
 msgid "More seconds"
 msgstr "Більше секунд"
+
+#: src/features/fill/FillPage.tsx
+msgid "More space"
+msgstr "Більший відступ"
 
 #: src/features/printing/ClearButton.tsx
 msgid "More ways to clear {name}"
@@ -14412,6 +14569,10 @@ msgstr "Виробів ще нема. Виріб — це те, що проси�
 msgid "No profile"
 msgstr "Без профілю"
 
+#: src/features/fill/FillPage.tsx
+msgid "No project for this profile yet. Send any plate for it from OrcaSlicer."
+msgstr "Для цього профілю ще немає проєкту. Надішліть будь-яку плиту для нього з OrcaSlicer."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "QR-коду поки немає: бот ферми ще не підключився до сервера. Він не запущений або не налаштований."
@@ -14999,6 +15160,10 @@ msgstr "нічого не підходить принтеру {0}"
 msgctxt "printer tile"
 msgid "Nothing fits its spool"
 msgstr "Нічого під його котушку"
+
+#: src/features/fill/BedResults.tsx
+msgid "Nothing fits this bed"
+msgstr "На цей стіл нічого не вміщується"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Nothing for “{search}” on {printerName}"
@@ -15678,11 +15843,16 @@ msgstr "Окремий вид не так, як його полиця, напр�
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
 msgstr "Одна лампа чи стрічка, яку використовує кілька принтерів. Погляд на камеру будь-якого з них вмикає її."
 
+#: src/features/fill/CountChoice.tsx
 #: src/features/production/OrderDatesFields.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "One less"
 msgstr "На один менше"
+
+#: src/features/fill/FillPage.tsx
+msgid "One less {label}"
+msgstr "На одну менше: {label}"
 
 #: src/features/settings/Personalisation.tsx
 msgid "One list"
@@ -15708,11 +15878,16 @@ msgstr "На хвилину більше"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/ProductCards.tsx
+#: src/features/fill/CountChoice.tsx
 #: src/features/production/OrderDatesFields.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "One more"
 msgstr "На один більше"
+
+#: src/features/fill/FillPage.tsx
+msgid "One more {label}"
+msgstr "На одну більше: {label}"
 
 #: src/features/printing/RejectsDialog.tsx
 msgid "One more rejected {name}"
@@ -15763,6 +15938,10 @@ msgstr "На одне запитання більше"
 #: src/features/production/OrderForm.tsx
 msgid "One rule per colour of a part. A colour without a rule accepts any filament."
 msgstr "Одне правило на колір деталі. Колір без правила приймає будь-який філамент."
+
+#: src/features/fill/BedResults.tsx
+msgid "One set does not fit this bed"
+msgstr "Один набір не вміщується на цей стіл"
 
 #: src/features/farm/display.ts
 msgid "One table"
@@ -15937,6 +16116,10 @@ msgstr "Відкрити {0}"
 #: src/features/scheduler/ConfirmStartGroup.tsx
 msgid "Open {name}"
 msgstr "Відкрити {name}"
+
+#: src/features/fill/FillPage.tsx
+msgid "Open a project in OrcaSlicer, slice its beds and send them to the farm as usual."
+msgstr "Відкрийте проєкт в OrcaSlicer, наріжте його столи й надішліть на ферму як завжди."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
@@ -16305,6 +16488,10 @@ msgstr "деталь"
 msgid "Part"
 msgstr "Деталь"
 
+#: src/features/fill/FillPage.tsx
+msgid "Part “{first}” from the project of version {number}"
+msgstr "Деталь «{first}» із проєкту версії {number}"
+
 #: src/features/printing/Recount.tsx
 msgid "Part and filament"
 msgstr "Деталь і філамент"
@@ -16373,6 +16560,10 @@ msgstr "Частини вкладки «Система»"
 #: src/features/control/ControlTab.tsx
 msgid "Parts of the tab"
 msgstr "Блоки вкладки"
+
+#: src/features/fill/FillPage.tsx
+msgid "Parts on the bed"
+msgstr "Деталі на столі"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "parts only"
@@ -16991,6 +17182,7 @@ msgid "Plate: {name} ×{count}"
 msgstr "Плита: {name} ×{count}"
 
 #: src/app/navItems.tsx
+#: src/features/fill/FillPage.tsx
 #: src/features/production/PlateBrowser.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
@@ -17518,6 +17710,7 @@ msgstr "принтери"
 #: src/features/access/permissions.ts
 #: src/features/aiClients/parts.ts
 #: src/features/farm/Places.tsx
+#: src/features/fill/FillPage.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
@@ -17812,6 +18005,10 @@ msgstr "Проєкт"
 #: src/features/files/VersionProject.tsx
 msgid "Project added"
 msgstr "Проєкт додано"
+
+#: src/features/fill/FillPage.tsx
+msgid "Projects for the slicer"
+msgstr "Проєкти для слайсера"
 
 #: src/features/production/RenamePlateDialog.tsx
 msgid "Proposals come from version {number}, the newest one."
@@ -18166,6 +18363,14 @@ msgstr "Читаємо стан менеджера…"
 #: src/features/models/OrcaPicker.tsx
 msgid "Reading the models from the printer database…"
 msgstr "Читаємо моделі з бази принтерів…"
+
+#: src/features/fill/FillPage.tsx
+msgid "Reading the project…"
+msgstr "Читаємо проєкт…"
+
+#: src/features/fill/PrinterRow.tsx
+msgid "Reading the settings…"
+msgstr "Читаємо налаштування…"
 
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Reading what would start…"
@@ -19391,6 +19596,10 @@ msgstr "Пошук"
 msgid "Search in {folderName}"
 msgstr "Шукати в {folderName}"
 
+#: src/features/fill/BedResults.tsx
+msgid "Search more"
+msgstr "Шукати ще"
+
 #: src/features/production/PartsView.tsx
 msgid "Search parts"
 msgstr "Шукати деталі"
@@ -19762,6 +19971,10 @@ msgstr "Налаштування для всіх блокувань"
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "Settings for the plugin"
 msgstr "Налаштування для плагіна"
+
+#: src/features/fill/PrinterRow.tsx
+msgid "Settings from the file"
+msgstr "Налаштування з файлу"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
@@ -20301,6 +20514,10 @@ msgstr "Сортувати за"
 msgid "Sort files"
 msgstr "Сортувати файли"
 
+#: src/features/fill/FillPage.tsx
+msgid "Space between parts, mm"
+msgstr "Відступ між деталями, мм"
+
 #: src/features/settings/FilesSettings.tsx
 msgid "Space on printers"
 msgstr "Місце на принтерах"
@@ -20770,6 +20987,7 @@ msgstr "Стан: {states}"
 msgid "State: worst first"
 msgstr "Стан: найгірші спершу"
 
+#: src/features/fill/FillPage.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Stay"
 msgstr "Залишитися"
@@ -21284,6 +21502,7 @@ msgstr "Цього місця чи комірки вже немає. Вибер�
 msgid "That plate is for another printer profile than the one that printed this."
 msgstr "Ця плита призначена для іншого профілю принтера, ніж той, що друкував."
 
+#: src/features/fill/FillPage.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "That plate no longer exists."
 msgstr "Цієї плити вже нема."
@@ -21521,6 +21740,14 @@ msgstr "Температура столу під час контрольного
 msgid "The bed temperature when no plate is queued for the printer."
 msgstr "Температура столу, коли для принтера немає плити в черзі."
 
+#: src/features/fill/BedResults.tsx
+msgid "The beds are ready"
+msgstr "Столи готові"
+
+#: src/features/fill/FillPage.tsx
+msgid "The beds found here are kept only while this page is open."
+msgstr "Знайдені столи зберігаються, лише поки ця сторінка відкрита."
+
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The bot is reachable"
 msgstr "Бот на зв’язку"
@@ -21536,6 +21763,10 @@ msgstr "Що бот відповідає на нього"
 #: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
+
+#: src/features/fill/FillPage.tsx
+msgid "The browser could not make the projects. Try again with fewer printers."
+msgstr "Браузер не зміг зібрати проєкти. Спробуйте ще раз із меншою кількістю принтерів."
 
 #: src/features/push/PushPanel.tsx
 msgid "The browser could not turn push on. Check the connection and try again."
@@ -21716,6 +21947,10 @@ msgstr "Кінець має відрізнятися від початку."
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
 msgstr "Ферма вже має Spoolman. Номери філаментів і котушок двох екземплярів Spoolman збігаються, тому ферма працює з одним."
+
+#: src/features/fill/FillRefusal.tsx
+msgid "The farm cannot read this version’s project."
+msgstr "Ферма не може прочитати проєкт цієї версії."
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "The farm cannot tell which printer profile this file is for."
@@ -22487,6 +22722,11 @@ msgstr "Наступний місяць"
 msgid "The month before"
 msgstr "Попередній місяць"
 
+#: src/features/fill/BedResults.tsx
+msgctxt "the bed with the largest count"
+msgid "the most"
+msgstr "найбільше"
+
 #: src/features/settings/AiConnections.tsx
 msgid "The name of the file"
 msgstr "Назва файлу"
@@ -22697,6 +22937,18 @@ msgstr "Інший принтер друкує з цієї котушки, то�
 msgid "the pages of parts, products, plates and filaments; Manage the catalog includes it"
 msgstr "сторінки деталей, виробів, плит і філаментів; входить у «Керувати каталогом»"
 
+#: src/features/fill/BedResults.tsx
+msgid "The part “{part}” has no area on the bed"
+msgstr "Деталь «{part}» не займає місця на столі"
+
+#: src/features/fill/BedResults.tsx
+msgid "The part “{part}” is larger than this bed"
+msgstr "Деталь «{part}» більша за цей стіл"
+
+#: src/features/fill/BedResults.tsx
+msgid "The part “{part}” is taller than this printer prints"
+msgstr "Деталь «{part}» вища, ніж друкує цей принтер"
+
 #: src/features/production/PlateDetail.tsx
 msgid "The part {partName} got a new colour, “{colour}”, after version {last}."
 msgstr "Деталь «{partName}» отримала новий колір, «{colour}», після версії {last}."
@@ -22828,6 +23080,10 @@ msgstr "Плиту {printerName} не знято."
 #: src/app/api.ts
 msgid "The plate of this print has not been cleared yet. Clear it first."
 msgstr "Плиту цього друку ще не знято. Спершу зніміть її."
+
+#: src/features/fill/FillPage.tsx
+msgid "The plate of this version has no parts in the project."
+msgstr "На плиті цієї версії в проєкті немає деталей."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the plate prints with several tools, so the spools are picked in the start dialog"
@@ -23393,6 +23649,14 @@ msgstr "Проєкт нічого не змінює на окремих об’�
 msgid "The project does not fit this version."
 msgstr "Проєкт не підходить до цієї версії."
 
+#: src/features/fill/FillPage.tsx
+msgid "The project is damaged. Save it again in the slicer and attach it anew."
+msgstr "Проєкт пошкоджено. Збережіть його в слайсері ще раз і додайте заново."
+
+#: src/features/fill/FillPage.tsx
+msgid "The project is too large: unpacked, it takes more than 512 MB."
+msgstr "Проєкт завеликий: розпакований, він займає понад 512 МБ."
+
 #: src/features/files/VersionProject.tsx
 msgid "The project was not removed."
 msgstr "Проєкт не прибрано."
@@ -23592,6 +23856,10 @@ msgstr "Екран не відключено."
 #: src/features/kiosk/KiosksTab.tsx
 msgid "The screen was not renamed."
 msgstr "Екран не перейменовано."
+
+#: src/features/fill/BedResults.tsx
+msgid "The search broke off"
+msgstr "Пошук обірвався"
 
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
@@ -24044,6 +24312,10 @@ msgstr "Це значення задає середовище сервера. З
 msgid "the service account key"
 msgstr "ключ сервісного акаунта"
 
+#: src/features/fill/PrinterRow.tsx
+msgid "The settings of this file cannot be read. Choose another file."
+msgstr "Налаштування цього файлу не читаються. Виберіть інший файл."
+
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The settings were not saved."
@@ -24060,6 +24332,10 @@ msgstr "Найкоротший час зняття не може бути дов
 #: src/features/settings/texts.ts
 msgid "The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun."
 msgstr "Найменший запас у хвилинах, з яким плита має завершитися до початку блокування друку разом із його перевищенням."
+
+#: src/features/fill/FillPage.tsx
+msgid "The slicer decides on the brim here, so it is not counted. Leave more space if the parts get one."
+msgstr "Кайму тут вирішує слайсер, тому її не враховано. Якщо деталі її отримають, залиште більший відступ."
 
 #: src/features/production/VersionSettings.tsx
 msgid "The slicer did not write its settings into this file."
@@ -24355,6 +24631,10 @@ msgstr "Далі хомінг і вимір над кожним гвинтом."
 msgid "Then look at the nozzle: the new filament comes out of it."
 msgstr "Далі дивіться на сопло: з нього вийде новий філамент."
 
+#: src/features/fill/FillPage.tsx
+msgid "There is no bed to put into a project yet."
+msgstr "Поки що немає столу для проєкту."
+
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
 msgstr "Тут немає проєкту слайсера. Перезавантажте сторінку."
@@ -24412,6 +24692,10 @@ msgstr "Ці групові чати й далі отримуватимуть п
 msgid "These macros can be run from the Control tab, by people with the permission to run macros and never from a kiosk. Internal macros (starting with “_”, PRINT_START, PAUSE and the like) are not listed."
 msgstr "Ці макроси можна запускати з вкладки «Керування»: тим, хто має право запускати макроси, і ніколи з кіоску. Службові макроси (з «_», PRINT_START, PAUSE і подібні) тут не показано."
 
+#: src/features/fill/BedResults.tsx
+msgid "These settings print a prime tower, and its place is known only after slicing."
+msgstr "З цими налаштуваннями друкується вежа очищення, а її місце відоме лише після нарізання."
+
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "These start right away:"
 msgstr "Одразу стартують:"
@@ -24468,6 +24752,10 @@ msgstr "Цей браузер не може зв’язатися з камер�
 #: src/features/account/PasskeysPanel.tsx
 msgid "This browser cannot use passkeys."
 msgstr "Цей браузер не підтримує ключів доступу."
+
+#: src/features/fill/FillPage.tsx
+msgid "This browser could not run the denser search, so more parts may fit than it found."
+msgstr "Цей браузер не зміг запустити щільніший пошук, тож деталей може вміститися більше, ніж знайдено."
 
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
@@ -24568,6 +24856,10 @@ msgstr "Кольори ферми"
 #: src/app/api.ts
 msgid "This feature is switched off on the farm. Reload the page."
 msgstr "На фермі це вимкнено. Перезавантажте сторінку."
+
+#: src/features/fill/BedResults.tsx
+msgid "This file has fewer filaments than the parts use. Choose another file or printer."
+msgstr "У цьому файлі менше філаментів, ніж потрібно деталям. Виберіть інший файл або принтер."
 
 #: src/app/api.ts
 msgid "This file is no longer among one-off files. Reload the page."
@@ -24779,6 +25071,10 @@ msgstr "Таке машинне ім’я вже зайняте."
 #: src/app/api.ts
 msgid "This macro is not allowed on this printer."
 msgstr "Цей макрос не дозволений на цьому принтері."
+
+#: src/features/fill/FillPage.tsx
+msgid "This many of each part make one set. With 0 a part stays off the bed."
+msgstr "Стільки деталей в одному наборі. З 0 деталь не потрапить на стіл."
 
 #: src/app/api.ts
 msgid "This named colour holds filaments of another colour combination. A named colour holds either single colours or one combination."
@@ -25007,9 +25303,21 @@ msgstr "У цієї версії немає файлу, часу друку аб
 msgid "This version has no file, print time or bed temperature."
 msgstr "У цієї версії немає файлу, часу друку чи температури столу."
 
+#: src/features/fill/FillRefusal.tsx
+msgid "This version has no slicer project."
+msgstr "Ця версія не має проєкту слайсера."
+
 #: src/app/api.ts
 msgid "This version has no such file."
 msgstr "У цієї версії немає такого файлу."
+
+#: src/features/fill/PrinterRow.tsx
+msgid "This version no longer has its project. Choose another file."
+msgstr "Ця версія вже не має проєкту. Виберіть інший файл."
+
+#: src/features/fill/FillRefusal.tsx
+msgid "This version’s plate was not found in its project."
+msgstr "Плиту цієї версії не знайдено в її проєкті."
 
 #: src/app/api.ts
 msgid "This visit cannot be put off: no printer follows soon enough."
@@ -25213,6 +25521,10 @@ msgstr "Обходи сьогодні"
 msgid "Together with the printer"
 msgstr "Разом із принтером"
 
+#: src/features/fill/FillPage.tsx
+msgid "Together, in sets"
+msgstr "Разом, наборами"
+
 #: src/features/aiClients/AiClientsPanel.tsx
 msgid "token"
 msgstr "токен"
@@ -25396,6 +25708,10 @@ msgstr "Вмикає світло камер у принтерів обабіч 
 #: src/app/api.ts
 msgid "Two dates of the order are the same."
 msgstr "Дві дати замовлення однакові."
+
+#: src/features/fill/PrinterRow.tsx
+msgid "Two heads print this bed at once, so one print gives twice as many."
+msgstr "Цей стіл друкують одразу дві голови, тож один друк дає вдвічі більше."
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
@@ -26178,6 +26494,10 @@ msgstr "Чекає людину: {why}"
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits for a start confirmation"
 msgstr "Чекає підтвердження старту"
+
+#: src/features/fill/BedResults.tsx
+msgid "Waits for another search"
+msgstr "Чекає на інший пошук"
 
 #: src/features/queues/bars/Legend.tsx
 #: src/features/queues/bars/PastSheet.tsx

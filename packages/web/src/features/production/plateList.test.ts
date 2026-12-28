@@ -63,6 +63,7 @@ function plate(
     sentByName: null,
     pauseChanges: [],
     unmapped: [],
+    project: null,
     thumbnailUrl:
       v.thumbnail === true ? `/api/plate-versions/${name}-v${i + 1}/files/thumbnail` : null,
   }));
