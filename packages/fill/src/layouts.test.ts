@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { faults, type Outline, type Placement } from '@plastic-barrel/nest';
+import { faults, type Outline, type Placement } from 'platenest';
 import { describe, expect, it } from 'vitest';
 import { MOST } from './found.ts';
 import {
@@ -119,7 +119,7 @@ describe('layouts', () => {
 
   it('the denser search finds more brackets than the bitmap', { timeout: 30_000 }, () => {
     const module = new WebAssembly.Module(
-      readFileSync(new URL(import.meta.resolve('@plastic-barrel/nest/sparrow.wasm'))),
+      readFileSync(new URL(import.meta.resolve('platenest/sparrow.wasm'))),
     );
     const without = Math.max(...run({ items: [item(bracket)], upTo: 10 }).beds.keys());
     const { beds, end } = run({ items: [item(bracket)], upTo: 10 }, module);

@@ -37,7 +37,6 @@
     "docs:schema": "node tools/schema-docs/generate.ts",
     "docs:user": "node tools/user-docs/main.ts",
     "docs:screenshots": "node tools/doc-screenshots/main.ts",
-    "nest:wasm": "docker run --rm -v ./packages/nest/rust:/module -e CARGO_TARGET_DIR=/tmp/target rust:1.100.0-slim-bookworm sh /module/build.sh",
     "api:generate": "node tools/openapi/export.ts",
     "i18n:extract": "pnpm --filter @plastic-barrel/web i18n:extract",
     "i18n:check": "pnpm --filter @plastic-barrel/web i18n:check"

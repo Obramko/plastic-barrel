@@ -7,6 +7,7 @@ export {
   type SearchItem,
   type SearchRefusal,
   type SearchTask,
+  type WasmModule,
 } from './layouts.ts';
 export {
   archiveOf,

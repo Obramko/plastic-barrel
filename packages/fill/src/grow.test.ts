@@ -1,15 +1,25 @@
 import assert from 'node:assert/strict';
+import { boundsOf, type Outline, type Point } from 'platenest';
 import { test } from 'vitest';
-import { grow } from '../src/grow.ts';
-import { boundsOf } from '../src/outline.ts';
-import type { Outline } from '../src/types.ts';
-import { rect } from './shapes.ts';
+import { grow } from './grow.ts';
+
+const rect = (x: number, y: number, w: number, d: number): Point[] => [
+  [x, y],
+  [x + w, y],
+  [x + w, y + d],
+  [x, y + d],
+];
 
 const square: Outline = [{ outer: rect(0, 0, 10, 10), holes: [] }];
 
 test('an outline grows by the brim on every side', () => {
   const [x, y, right, back] = boundsOf(grow(square, 5));
-  for (const [value, expected] of [[x, -5], [y, -5], [right, 15], [back, 15]] as const) {
+  for (const [value, expected] of [
+    [x, -5],
+    [y, -5],
+    [right, 15],
+    [back, 15],
+  ] as const) {
     assert.ok(Math.abs(value - expected) < 0.01, `${value} is not ${expected}`);
   }
 });
@@ -18,8 +28,8 @@ test('a brim fills a hole narrower than two of it and leaves a wider one', () =>
   const holed = (size: number): Outline => [
     { outer: rect(0, 0, 60, 60), holes: [rect(20, 20, size, size).toReversed()] },
   ];
-  assert.equal(grow(holed(8), 5)[0]!.holes.length, 0);
-  assert.equal(grow(holed(20), 5)[0]!.holes.length, 1);
+  assert.equal(grow(holed(8), 5)[0]?.holes.length, 0);
+  assert.equal(grow(holed(20), 5)[0]?.holes.length, 1);
 });
 
 test('two feet become one piece once their brims meet', () => {

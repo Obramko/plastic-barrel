@@ -1,4 +1,4 @@
-import type { Bed, Placement, Point } from '@plastic-barrel/nest';
+import type { Bed, Placement, Point } from 'platenest';
 import { bedsOf, type Found, MOST, missing, NOTHING, type Wanted } from './found.ts';
 import type { SearchEvent, SearchRefusal, SearchTask } from './layouts.ts';
 

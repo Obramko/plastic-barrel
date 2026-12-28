@@ -488,7 +488,7 @@ async function nginxFollowsTheApp(): Promise<void> {
 /** The module is a file that no import names, so a build that leaves it out fails only here. */
 async function bedsCanBeFilled(): Promise<void> {
   const load = `const { readFile } = await import('node:fs/promises');
-    const file = new URL(import.meta.resolve('@plastic-barrel/nest/sparrow.wasm'));
+    const file = new URL(import.meta.resolve('platenest/sparrow.wasm'));
     const module = await WebAssembly.compile(await readFile(file));
     console.log(WebAssembly.Module.exports(module).length > 0);`;
   const args = ['exec', '-T', '-w', '/app/packages/api', 'app', 'node', '--input-type=module'];
