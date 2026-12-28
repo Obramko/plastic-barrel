@@ -39,8 +39,28 @@ stages on the same day, so this plan sets the order instead of section 12.
 | F2 | plastic-barrel | plates on the farm and finding a sent bed | F1 |
 | F3 | plastic-barrel | server jobs and the setting for where to compute | F1 |
 
-Every description carries this diagram. Only the last line differs: it names the pull request being read. The boxes hold
-names, never the keys of the table; pull request numbers go before the names once all of them exist.
+Every description to the library's author carries this diagram. Only its last line differs: it names the pull request
+being read. The boxes hold names, never the keys of the table; numbers go before the names once all of them exist.
+
+```mermaid
+flowchart TB
+  tests["shared tests"]
+  wasm["WebAssembly module"]
+  layout["TypeScript layout"]
+  project["TypeScript 3MF"]
+  zones["round beds and holes"]
+  python["Python on the module"]
+  tests --> wasm
+  wasm --> layout
+  tests --> project
+  layout --> zones
+  wasm --> python
+  classDef current fill:#d9b064,stroke:#8a6a2c,color:#24190a
+  class tests current
+```
+
+The author has no use for the farm, so nothing sent to platenest mentions it. The farm's own pull requests carry the
+whole picture:
 
 ```mermaid
 flowchart TB
@@ -65,7 +85,7 @@ flowchart TB
   layout --> page
   project --> page
   classDef current fill:#d9b064,stroke:#8a6a2c,color:#24190a
-  class tests current
+  class page current
 ```
 
 Each later stage gets its own steps in this file before its first line of code, because its interfaces come from the
