@@ -3696,7 +3696,6 @@ msgid "Add a person to {name}"
 msgstr "Add a person to {name}"
 
 #: src/features/files/PrintersWithFiles.tsx
-#: src/features/fill/FillPage.tsx
 msgid "Add a printer"
 msgstr "Add a printer"
 
@@ -14662,7 +14661,7 @@ msgstr "No products yet. A product is what an order asks for, such as a cat wand
 msgid "No profile"
 msgstr "No profile"
 
-#: src/features/fill/FillPage.tsx
+#: src/features/fill/PrinterRow.tsx
 msgid "No project for this profile yet. Send any plate for it from OrcaSlicer."
 msgstr "No project for this profile yet. Send any plate for it from OrcaSlicer."
 
