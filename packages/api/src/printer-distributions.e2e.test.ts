@@ -191,6 +191,7 @@ describe('distributing a plate', { timeout: 30_000 }, () => {
     await distribute(plate.id, [luna.id]);
 
     await until('the file', () => holds(luna.sim, 'Chosen handles'));
+    await until('recorded', async () => (await overview(plate.id)).distribution === null);
     const seen = await overview(plate.id);
     expect(seen.current).toMatchObject({ versionId: plate.versionId, number: 1 });
     const row = seen.printers.find((printer: { id: string }) => printer.id === luna.id);
@@ -411,12 +412,13 @@ describe('distributing a plate', { timeout: 30_000 }, () => {
           note.kind === 'distribution_failed' && note.upload?.plateId === plate.id,
       );
     };
-    await until('the notification', async () => (await failedNotes()).length > 0);
+    // An upload that breaks off for another reason waits a minute first, here and below.
+    await afterRetry('the notification', async () => (await failedNotes()).length > 0);
     expect((await failedNotes())[0]).toMatchObject({ closedAt: null });
 
     const again = await send('POST', `/api/distributions/${id}/retry`, admin, {});
     expect(again.statusCode).toBe(200);
-    await until(
+    await afterRetry(
       'the files',
       () => holds(luna.sim, 'Retried wand') && holds(tiger.sim, 'Retried wand'),
     );
@@ -452,7 +454,7 @@ describe('distributing a plate', { timeout: 30_000 }, () => {
           note.kind === 'distribution_failed' && note.upload?.plateId === plate.id,
       );
     };
-    await until('the notification', async () => (await notes()).length > 0);
+    await afterRetry('the notification', async () => (await notes()).length > 0);
     await t.settings.setFarm({ printerUploadConcurrency: 2 }, t.clock.now());
 
     const seen = await notes();

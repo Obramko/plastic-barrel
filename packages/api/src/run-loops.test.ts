@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { FileRepeat, PrintRun } from '@plastic-barrel/core';
 import { type NewRun, RejectReasonRepository } from '@plastic-barrel/db';
 import type { MoonrakerSim, SimJobStatus } from '@plastic-barrel/moonraker-sim';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
+import type { EndingPass } from './run-loops.ts';
 import { RunOutcomes } from './run-outcomes.ts';
 
 /** Five passes of 1000 mm between a tenth and nine tenths of the file. */
@@ -123,6 +124,12 @@ const outcomes = () =>
       throw error;
     },
   });
+
+/** The pass about to end. The tracker hears that the run prints after the database says so. */
+async function ending(): Promise<EndingPass | null> {
+  await until('the pass about to end', () => farm.t.tracker.ending(mittens) !== null);
+  return farm.t.tracker.ending(mittens);
+}
 
 const ended = (id: string) => until('the end', async () => (await get(id)).state === 'ended');
 const loopOf = (id: string) => farm.t.runs.ofLoop(id);
@@ -271,7 +278,7 @@ describe('a file that repeats its plate', { timeout: 20_000 }, () => {
     await stands(0.785, 123_300);
     await until('the rest', () => (farm.t.farm.view(mittens)?.passes?.progress ?? 0) > 0.85);
     expect(farm.t.farm.view(mittens)?.passes?.remainingS).toBeGreaterThan(1200);
-    expect(farm.t.tracker.ending(mittens)).toMatchObject({ runId: id });
+    expect(await ending()).toMatchObject({ runId: id });
     sim.setFileMetadata(PATH, {});
   });
 
@@ -323,11 +330,14 @@ describe('a file a person started for a row that is gone', { timeout: 20_000 }, 
     const change = { startedVia: 'web' as const, rowId: row.id };
     const first = await farm.t.runs.create(firstPass(change));
     await farm.t.runs.setState(first.id, 'ended', farm.t.clock.now(), { outcome: 'complete' });
+    // The farm ends the file as soon as it sees the pass; held back, so the pass can be read here.
+    const end = vi.spyOn(farm.t.tracker, 'endLoop').mockImplementation(() => {});
+    onTestFinished(() => end.mockRestore());
     // The pass after it found the row gone, and the manager restarted in it.
     await printing({ startedVia: 'web', loop: { id: first.id, pass: 2, markMm: 0, markS: 0 } });
     await stands(0.5, 500);
     await until('the pass', () => farm.t.farm.view(mittens)?.passes?.number === 2);
-    expect(farm.t.tracker.ending(mittens)).toMatchObject({ rowId: null, forRow: true });
+    expect(await ending()).toMatchObject({ rowId: null, forRow: true });
   });
 });
 
