@@ -76,7 +76,9 @@ export class Searches {
       } else if (JSON.stringify(entry.wanted) !== JSON.stringify(wanted)) {
         entry.wanted = wanted;
         const { state } = entry.view;
-        if (state !== 'refused' && state !== 'failed') this.#again(entry);
+        // A search that broke off waits for "Search more", unless nothing is missing any more.
+        const broken = state === 'failed' && missing(entry.view.found, wanted) !== null;
+        if (state !== 'refused' && !broken) this.#again(entry);
       }
     }
     this.#pump();
@@ -112,8 +114,8 @@ export class Searches {
       entry.stop?.();
       entry.stop = null;
       this.#set(entry, { state: 'waiting' });
-    } else if (entry.stop !== null) {
-      entry.stop();
+    } else if (entry.stop !== null || view.state === 'failed') {
+      entry.stop?.();
       entry.stop = null;
       this.#set(entry, { state: 'ended' });
     }
@@ -171,7 +173,11 @@ export class Searches {
             entry.stop = null;
             this.#set(entry, {
               state: 'ended',
-              found: { ...now, aimed: Math.max(now.aimed, need.upTo) },
+              found: {
+                ...now,
+                aimed: Math.max(now.aimed, need.upTo),
+                tried: Math.max(now.tried, need.upTo),
+              },
               dense: entry.view.dense && event.dense,
             });
             break;

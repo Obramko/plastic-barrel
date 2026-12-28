@@ -93,11 +93,13 @@ export interface Found {
   beds: ReadonlyMap<number, readonly Placement[]>;
   /** The largest of them; 0 for none. */
   most: number;
-  /** The highest count a finished search aimed at; a higher one was never tried. */
+  /** The highest count that is not looked for again, because a search ended or a person stopped it. */
   aimed: number;
+  /** The highest count a search looked for to its end; a higher one may still fit. */
+  tried: number;
 }
 
-export const NOTHING: Found = { beds: new Map(), most: 0, aimed: 0 };
+export const NOTHING: Found = { beds: new Map(), most: 0, aimed: 0, tried: 0 };
 
 export interface Wanted {
   counts: readonly number[];
@@ -125,9 +127,16 @@ export function bedsOf(found: Found, wanted: Wanted): number[] {
   return [...new Set(counts)].sort((a, b) => a - b);
 }
 
-/** The wanted counts that were tried and did not fit. */
-export function leftOut(found: Found, wanted: Wanted): number[] {
-  return wanted.counts
+/**
+ * The wanted counts that get no bed: `tooMany` were looked for to the end and do not fit,
+ * `unfinished` may fit, but a person stopped the search first.
+ */
+export function leftOut(found: Found, wanted: Wanted): { tooMany: number[]; unfinished: number[] } {
+  const out = wanted.counts
     .filter((count) => count > found.most && count <= found.aimed)
     .sort((a, b) => a - b);
+  return {
+    tooMany: out.filter((count) => count <= found.tried),
+    unfinished: out.filter((count) => count > found.tried),
+  };
 }

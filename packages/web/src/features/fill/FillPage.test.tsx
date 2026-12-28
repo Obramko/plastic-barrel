@@ -23,6 +23,8 @@ import { archiveOf, Projects } from './projects.ts';
 
 /** Holds the searches between two layouts while a test looks at the page. */
 let paused = false;
+/** Holds them by itself once a bed with this many is found. */
+let pauseAt: number | null = null;
 
 // The work of the workers, done here a step at a time; without the denser search.
 vi.mock('./engine.ts', () => ({
@@ -40,8 +42,9 @@ vi.mock('./engine.ts', () => ({
         const timer = setInterval(() => {
           if (paused) return;
           const next = events.next();
-          if (next.done === true) clearInterval(timer);
-          else on(next.value);
+          if (next.done === true) return clearInterval(timer);
+          on(next.value);
+          if (next.value.kind === 'layout' && next.value.sets === pauseAt) paused = true;
         }, 1);
         return () => clearInterval(timer);
       },
@@ -190,6 +193,7 @@ let downloads: Array<{ name: string; blob: Blob }>;
 
 beforeEach(() => {
   paused = false;
+  pauseAt = null;
   asked = [];
   answer = null;
   rights = [];
@@ -344,6 +348,23 @@ describe('filling a bed', () => {
     paused = false;
     await user.click(within(row).getByRole('button', { name: 'Search more' }));
     await within(row).findByText('At most 9 fit');
+  });
+
+  it('after "Enough" does not say that a count nobody finished looking for does not fit', async () => {
+    const user = userEvent.setup();
+    pauseAt = 5;
+    open(serve({ [versionOf(BRACKET)]: bracket }));
+    const row = await rowOf('Cat Tower');
+    await user.click(await within(row).findByRole('button', { name: 'Enough' }));
+    expect(
+      within(row).getByText(/^No bed was found for .*×20 before the search was stopped/),
+    ).toBeInTheDocument();
+    expect(within(row).queryByText(/not fit, so/)).not.toBeInTheDocument();
+    pauseAt = null;
+    paused = false;
+    await user.click(within(row).getByRole('button', { name: 'Search more' }));
+    expect(await within(row).findByText(/×20 do(es)? not fit, so/)).toBeInTheDocument();
+    expect(within(row).queryByText(/^No bed was found/)).not.toBeInTheDocument();
   });
 
   it('asks before beds that were not downloaded are lost', async () => {

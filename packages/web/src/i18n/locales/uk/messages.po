@@ -105,7 +105,7 @@ msgstr "{0, plural, one {Вміщується {most} набір, пробуєм�
 msgid "{0, plural, one {{most} set fits} other {{most} sets fit}}"
 msgstr "{0, plural, one {Вміщується {most} набір} few {Вміщується {most} набори} many {Вміщується {most} наборів} other {Вміщується {most} набору}}"
 
-#. placeholder {0}: out.length
+#. placeholder {0}: tooMany.length
 #: src/features/fill/BedResults.tsx
 msgid "{0, plural, one {{outList} does not fit, so the project gets no such bed.} other {{outList} do not fit, so the project gets no such beds.}}"
 msgstr "{0, plural, one {{outList} не вміщується, тож такого столу в проєкті не буде.} few {{outList} не вміщуються, тож таких столів у проєкті не буде.} many {{outList} не вміщуються, тож таких столів у проєкті не буде.} other {{outList} не вміщуються, тож таких столів у проєкті не буде.}}"
@@ -14066,6 +14066,10 @@ msgstr "У конфігурації принтера немає розділу �
 #: src/features/settings/BedLevelSettings.tsx
 msgid "No bed probe"
 msgstr "Немає щупа столу"
+
+#: src/features/fill/BedResults.tsx
+msgid "No bed was found for {unfinishedList} before the search was stopped. “Search more” goes on looking."
+msgstr "Пошук зупинено раніше, ніж знайшовся стіл для {unfinishedList}. «Шукати ще» продовжить його."
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "No blocks. Printers start whenever the scheduler sends a plate."

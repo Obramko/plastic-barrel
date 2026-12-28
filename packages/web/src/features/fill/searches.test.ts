@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SearchEvent, SearchTask } from './layouts.ts';
-import { MOST } from './plan.ts';
+import { type Found, leftOut, MOST } from './plan.ts';
 import { Searches, type SearchFor } from './searches.ts';
 
 const FOR: SearchFor = { settings: {}, farmBed: null, items: [], spacing: 2 };
@@ -97,6 +97,23 @@ describe('Searches', () => {
     expect(last().task.seed).not.toBe(seed);
   });
 
+  it('after "Enough" a larger count was not looked for to the end, also once a smaller one is added', () => {
+    const { searches, last, finds } = start();
+    const wanted = { counts: [1, 20], most: true };
+    searches.update(wants([1, 20]));
+    finds(1, 14);
+    searches.enough('tower');
+    const found = () => searches.view().get('tower')?.found as Found;
+    expect(leftOut(found(), wanted)).toEqual({ tooMany: [], unfinished: [20] });
+    searches.update(wants([1, 7, 20]));
+    finds(7);
+    last().on({ kind: 'end', dense: true });
+    expect(leftOut(found(), wanted)).toEqual({ tooMany: [], unfinished: [20] });
+    searches.more('tower');
+    last().on({ kind: 'end', dense: true });
+    expect(leftOut(found(), wanted)).toEqual({ tooMany: [20], unfinished: [] });
+  });
+
   it('keeps why a printer was refused and starts nothing for it again', () => {
     const { searches, tasks, last } = start();
     searches.update(wants([1]));
@@ -117,6 +134,23 @@ describe('Searches', () => {
     expect(searches.view().get('tower')).toMatchObject({ state: 'failed', found: { most: 1 } });
     searches.more('tower');
     expect(searches.view().get('tower')?.state).toBe('searching');
+  });
+
+  it('a search that broke off is over once every wanted count has a bed', () => {
+    const { searches, tasks, last, finds } = start();
+    searches.update(wants([1, 5], false));
+    finds(1);
+    last().failed();
+    searches.update(wants([1], false));
+    expect(searches.view().get('tower')?.state).toBe('ended');
+    searches.update(wants([1, 5], false));
+    expect(searches.view().get('tower')?.state).toBe('searching');
+    // It breaks off again right after the last bed it was for.
+    finds(5);
+    last().failed();
+    searches.more('tower');
+    expect(searches.view().get('tower')?.state).toBe('ended');
+    expect(tasks).toHaveLength(2);
   });
 
   it('tells nobody when an update changes nothing', () => {

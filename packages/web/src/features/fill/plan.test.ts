@@ -112,6 +112,7 @@ describe('what is missing', () => {
     beds: new Map(counts.map((count) => [count, []])),
     most: Math.max(0, ...counts),
     aimed,
+    tried: aimed,
   });
 
   it('everything at the start', () => {
@@ -126,8 +127,8 @@ describe('what is missing', () => {
   it('nothing once the search ended, though 20 did not fit', () => {
     const wanted = { counts: [1, 5, 20], most: true };
     expect(missing(found([1, 5, 14], MOST), wanted)).toBeNull();
-    expect(leftOut(found([1, 5, 14], MOST), wanted)).toEqual([20]);
-    expect(leftOut(found([1, 5], 0), wanted)).toEqual([]);
+    expect(leftOut(found([1, 5, 14], MOST), wanted)).toEqual({ tooMany: [20], unfinished: [] });
+    expect(leftOut(found([1, 5], 0), wanted)).toEqual({ tooMany: [], unfinished: [] });
   });
 
   it('a count added below the largest needs a bed but no climb', () => {

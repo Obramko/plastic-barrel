@@ -105,7 +105,7 @@ msgstr "{0, plural, one {{most} set fits, trying {next}} other {{most} sets fit,
 msgid "{0, plural, one {{most} set fits} other {{most} sets fit}}"
 msgstr "{0, plural, one {{most} set fits} other {{most} sets fit}}"
 
-#. placeholder {0}: out.length
+#. placeholder {0}: tooMany.length
 #: src/features/fill/BedResults.tsx
 msgid "{0, plural, one {{outList} does not fit, so the project gets no such bed.} other {{outList} do not fit, so the project gets no such beds.}}"
 msgstr "{0, plural, one {{outList} does not fit, so the project gets no such bed.} other {{outList} do not fit, so the project gets no such beds.}}"
@@ -14066,6 +14066,10 @@ msgstr "No bed mesh section in the printer configuration"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "No bed probe"
 msgstr "No bed probe"
+
+#: src/features/fill/BedResults.tsx
+msgid "No bed was found for {unfinishedList} before the search was stopped. “Search more” goes on looking."
+msgstr "No bed was found for {unfinishedList} before the search was stopped. “Search more” goes on looking."
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "No blocks. Printers start whenever the scheduler sends a plate."
