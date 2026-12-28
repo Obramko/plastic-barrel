@@ -16,6 +16,7 @@ import {
   type Account,
   DOCS_ADMIN,
   type DocsFarm,
+  PLATES_PROFILE,
   PRINTER_NAMES,
   type PrinterName,
   until,
@@ -136,9 +137,11 @@ async function operatorWeek(farm: DocsFarm): Promise<void> {
 /**
  * The operator's week and rows in the location's queues: wand handles and feather clips in Day, laser
  * mice in Night. Ginger has a black PLA spool, so the player has a plate for it. With `player`, the
- * auto starts switch is on and waits until Ginger takes its plate.
+ * auto starts switch is on and waits until Ginger takes its plate. The plates' filament profile is
+ * new, so a start waits for a person.
  */
 async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Promise<void> {
+  await newProfile(farm);
   await operatorWeek(farm);
   farm.sims.Ginger.setActiveSpool(11);
   await until('Ginger to have spool 11', () => {
@@ -184,6 +187,15 @@ async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Pr
   }
 }
 
+/** Takes the links off the profile the plates print with, as one that has just come with a file. */
+async function newProfile(farm: DocsFarm): Promise<void> {
+  const { colours } = farm.t;
+  for (const { id, name, filamentIds } of await colours.listProfiles()) {
+    if (name !== PLATES_PROFILE) continue;
+    for (const filamentId of filamentIds) await colours.unlinkProfile(id, filamentId);
+  }
+}
+
 /** The profile the catalog's plates use, under the name of an earlier calibration, with its links. */
 async function earlierProfile(farm: DocsFarm): Promise<void> {
   const profiles = (await farm.send('admin', 'GET', '/api/filament-profiles')) as Array<{
@@ -191,8 +203,8 @@ async function earlierProfile(farm: DocsFarm): Promise<void> {
     printerProfileId: string;
     material: string;
   }>;
-  const black = profiles.find((profile) => profile.name === 'Cat PLA Basic');
-  if (black === undefined) throw new Error('The docs farm has no profile Cat PLA Basic');
+  const black = profiles.find((profile) => profile.name === PLATES_PROFILE);
+  if (black === undefined) throw new Error(`The docs farm has no profile ${PLATES_PROFILE}`);
   const { id } = (await farm.send('admin', 'POST', '/api/filament-profiles', {
     name: 'Cat PLA Basic 18 September',
     printerProfileId: black.printerProfileId,
@@ -775,6 +787,8 @@ async function filamentsWithEffects(farm: DocsFarm): Promise<void> {
       colourHex,
     });
   }
+  // The farm keeps Spoolman's lists for a minute.
+  await farm.send('admin', 'POST', '/api/spoolman/refresh');
   const pink = (await farm.t.colours.listNamed()).find((colour) => colour.name === 'pink');
   const glow = (await farm.t.effects.list()).find((effect) => effect.builtin === 'glow');
   await farm.send('admin', 'POST', '/api/filaments/colour-links', {
@@ -2008,6 +2022,21 @@ export const shots: readonly Shot[] = [
     },
   },
   { name: 'filaments-colour-names', route: '/filaments', viewport: 'desktop' },
+  {
+    // A new filament profile: the menu counts it, and its card proposes an earlier one's links.
+    name: 'filaments-new-profile',
+    route: '/filaments?section=profiles',
+    viewport: 'desktop',
+    setUp: async (farm) => {
+      await earlierProfile(farm);
+      await newProfile(farm);
+    },
+    prepare: async (_farm, page) => {
+      await page
+        .getByRole('button', { name: /^(Link these|Привʼязати ці|Прив’язати ці)/ })
+        .waitFor();
+    },
+  },
   {
     name: 'filaments-effects',
     route: '/filaments?section=effects',

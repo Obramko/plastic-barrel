@@ -148,8 +148,8 @@ whenever the queues, the presence or a print block change.
 ### Starts that wait for a person
 
 A few starts need someone at the printer first: after a print block that asks for a person, a plate with
-a filament change at a pause, and a spool whose filament is not linked to the plate's filament profile. The player
-picks the plate and waits: the printer's **Next print** panel says **Waits for a start confirmation**,
+a filament change at a pause, and a plate whose filament profile has no filaments linked or is not
+linked to the loaded one. The player picks the plate and waits: the printer's **Next print** panel says **Waits for a start confirmation**,
 and the **Farm** page lists it under **Confirm start**. See
 [Confirm a start](confirm-starts.md).
 
@@ -218,7 +218,7 @@ beside it, which opens its conditions with a tick or a cross on each (see
 [Conditions](queues.md#and-or-and-not)). An entry written before conditions became a tree says only
 that no plate passed them.
 
-![The decision log on a phone: at 09:30 Ginger took Wand handles x4 from Day and waits for a person, with Why folded](../../screenshots/en/decision-log.png)
+![The decision log on a phone: at 09:30 Ginger took Wand handles x4 from Day and waits for a person, with the reason under it and Why folded](../../screenshots/en/decision-log.png)
 
 ## The time bars
 
