@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { rectangleBed } from '@plastic-barrel/core';
-import { GCODE_KIND, PROJECT_KIND } from '@plastic-barrel/db';
+import { PROJECT_KIND } from '@plastic-barrel/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 import { buildProject } from '../test-project.ts';

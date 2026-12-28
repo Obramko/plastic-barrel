@@ -3091,7 +3091,7 @@ export const shots: readonly Shot[] = [
     name: 'fill-the-bed',
     route: '/plates/{plate:clips}/fill',
     viewport: 'desktop',
-    height: 1080,
+    height: 1330,
     setUp: projectsToFill,
     prepare: async (_farm, page) => {
       await page.getByRole('button', { name: /^(Add a printer|Додати принтер)$/ }).click();
@@ -3103,7 +3103,7 @@ export const shots: readonly Shot[] = [
     name: 'fill-the-bed-sets',
     route: '/plates/{plate:handles}/fill',
     viewport: 'desktop',
-    height: 1080,
+    height: 1290,
     setUp: projectsToFill,
     prepare: (_farm, page) => searchesEnded(page, 1),
   },
