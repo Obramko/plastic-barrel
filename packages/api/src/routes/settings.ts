@@ -755,6 +755,12 @@ const FARM_FIELDS = {
     description:
       'Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.',
   },
+  fillComputeAt: {
+    type: 'string',
+    enum: choices('fillComputeAt'),
+    description:
+      'Where the search for filled beds runs: `choose`, the default, lets each person choose, `browser` keeps it in their browser, `server` on the server, one search at a time at the lowest priority.',
+  },
   plateNameModel: {
     type: 'string',
     enum: choices('plateNameModel'),
@@ -1263,6 +1269,7 @@ const AllSettings = Type.Object({
   spoolWeightWrite: field('spoolWeightWrite'),
   schedulerMode: field('schedulerMode'),
   plateAutoVersion: field('plateAutoVersion'),
+  fillComputeAt: field('fillComputeAt'),
   plateNameModel: field('plateNameModel'),
   plateNameProfile: field('plateNameProfile'),
   plateNameNozzle: field('plateNameNozzle'),

@@ -50,6 +50,8 @@ export type GroupPick = (typeof GROUP_PICKS)[number];
 /** A switch with two values, for settings that are either on or off. */
 export const ON_OFF = ['on', 'off'] as const;
 export type OnOff = (typeof ON_OFF)[number];
+export const FILL_COMPUTE_AT = ['choose', 'browser', 'server'] as const;
+export type FillComputeAt = (typeof FILL_COMPUTE_AT)[number];
 export const PAUSED_HOT_NOZZLE = ['warn', 'off'] as const;
 export type PausedHotNozzle = (typeof PAUSED_HOT_NOZZLE)[number];
 
@@ -532,6 +534,8 @@ export interface Settings {
    * version without a person (M2b spec 2.4). Off by default: a person confirms each version.
    */
   plateAutoVersion: OnOff;
+  /** Where a bed is filled: the person chooses, or always one place (fill the plate design 3). */
+  fillComputeAt: FillComputeAt;
   /** Whether proposed plate names carry the printer model (M2b spec 2.4). */
   plateNameModel: OnOff;
   /** Whether proposed plate names carry the printer profile (M2b spec 2.4). */
@@ -1404,6 +1408,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   },
   // Files and printing (M2b spec, section 7).
   plateAutoVersion: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
+  fillComputeAt: {
+    type: { kind: 'choice', values: FILL_COMPUTE_AT },
+    default: 'choose',
+    scopes: ['farm'],
+  },
   plateNameModel: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
   plateNameProfile: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
   plateNameNozzle: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },

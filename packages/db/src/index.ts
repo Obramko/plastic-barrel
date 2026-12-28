@@ -126,6 +126,7 @@ export {
   type FillInput,
   type WaitingBed,
 } from './fill-beds.ts';
+export { type FillJob, FillJobRepository, type FillJobState } from './fill-jobs.ts';
 export {
   type HeaterAction,
   type HeaterActionInput,
