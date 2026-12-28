@@ -16,6 +16,9 @@ need a person at the printer first, so the scheduler picks the plate and waits:
 - the loaded filament **is not linked to** the plate's filament profile, which has others; see
   [A filament the profile is not linked to](#a-filament-the-profile-is-not-linked-to).
 
+For the last two, only the plate waits. The printer prints everything else in its queues first, and stops to
+ask you when nothing but such plates is left; see [What the printer does meanwhile](#what-the-printer-does-meanwhile).
+
 A start you make by hand never waits: you are the person.
 
 ![The Farm page with Ginger under Confirm start: Wand handles x4, the farm does not know which filaments suit Cat PLA Basic, and a dot on Catalog in the menu](../../screenshots/en/farm-next.png)
@@ -44,16 +47,38 @@ list of an untracked printer, there is only **Confirm start**.
 The printer's **Next print** panel says **Waits for a start confirmation**, and the decision log records
 the start as **Waits for a person** with the reason under it.
 
+### What the printer does meanwhile
+
+A plate the farm has a question about does not hold up the rest of the queue. For example, Whiskers has
+printed wand handles all week. Someone puts feather clips first in the queue, sliced with a new filament
+profile. Whiskers goes on with the handles, and the clips wait:
+
+- The **Farm** page lists the profile under **Needs you**, in **Link filaments**: which plates wait for it,
+  why, and the order that needs one of them by a date. People with `filaments.map` see it.
+- Press **Link filaments** and link the ones that suit. The plate then prints in its own place in the
+  queue, as soon as a printer is free. Nothing has to be stopped.
+- When another printer can print the row with its filament, or the row has another plate that suits, nothing
+  waits and nothing is listed.
+- When only such plates are left, the printer takes one, stands still and appears in **Confirm start**. It
+  starts something else by itself if a plate without questions comes into its queues meanwhile.
+
+The time bars and the ends of queues and orders do not count a plate that waits, since the farm does not
+know when you will answer. An order that depends on it has no end until then.
+
+![The Farm page: Needs you, Link filaments: Cat PLA Basic 24 October, Feather clips waiting in the queue, and the order that needs them by October 30, while Ginger prints the wand handles](../../screenshots/en/farm-link-filaments.png)
+
+A filament change at a pause and a print block still keep the printer waiting with its plate.
+
 ### A new filament profile
 
 A preset saved under a new name, such as after a new calibration, comes to the farm as a new filament
-profile with no filaments linked to it. Every start of a plate sliced with it waits for a person until
-someone with `filaments.map` links filaments to the profile. You can do it before any printer stops:
+profile with no filaments linked to it. A plate sliced with it waits until someone with `filaments.map`
+links filaments to the profile, and the printers print other plates meanwhile. The farm shows such a
+profile in three places:
 
 - **Filaments** in the menu shows how many such profiles your plates use. While **Catalog** is closed, a
   dot stands on it instead; on a phone the dot is on **More**.
-- The **Farm** page lists the profile under **Needs you**, in **Link filaments**, with the printers whose
-  next plate needs it.
+- The **Farm** page lists the profile under **Needs you**, in **Link filaments**, with the plates that wait.
 - The printer's page says it under **Mode**, with the way to the links.
 
 A profile that no plate prints with is not counted.
@@ -96,7 +121,7 @@ names the filament and the profile. People with `filaments.map` get two choices:
   this filament need no confirmation.
 - **This time only** starts this print and changes no links. The next such plate asks again.
 
-The printer keeps the plate while it waits, also at night, and does not look for another. Put on a linked
+The start waits only when the printer has [nothing else to print](#what-the-printer-does-meanwhile). Put on a linked
 filament and the plate starts without a question. Any other spool you put on begins the wait again, so a
 confirmation given for the spool before it does not count. A button in an old chat message then links and
 starts nothing: the bot says that the spool or the plate has changed. Send `/confirm` again.
