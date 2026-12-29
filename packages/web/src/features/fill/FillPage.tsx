@@ -49,6 +49,7 @@ import { type Compute, storeCompute, storedCompute } from './computeMemory.ts';
 import type { Engine, Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
 import { askOf, choicesOf, type FillJob, foundOf, isRunning, keyOf, savedOf } from './job.ts';
+import { keepProject } from './keepProject.ts';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
 import { storedPlacedAs, storePlacedAs } from './placedAsMemory.ts';
 import {
@@ -818,7 +819,7 @@ interface FilledProject {
   request: ProjectRequest;
 }
 
-type PlateOfBed = { plateId: string; plateName: string; made: boolean };
+type PlateOfBed = { id: string; plateId: string; plateName: string; made: boolean };
 
 interface Made {
   url: string;
@@ -875,6 +876,12 @@ async function givePlates(
 /** The farm made no plates; the message says why. */
 class NoPlates extends Error {}
 
+/** A project for the plates of its beds, on its way to the farm. */
+interface Unkept {
+  beds: string[];
+  file: File;
+}
+
 /** The server did not write a project; the message says why. */
 class Refused extends Error {}
 
@@ -910,6 +917,8 @@ function DownloadSection({
   );
   const [made, setMade] = useState<Made[]>([]);
   const [taken, setTaken] = useState('');
+  /** The projects the farm did not take, and why. */
+  const [unkept, setUnkept] = useState<{ projects: Unkept[]; reason: string } | null>(null);
   const urls = useRef<string[]>([]);
   useEffect(
     () => () => {
@@ -925,13 +934,36 @@ function DownloadSection({
   const blocker = useBlocker({
     // Another part or plate chosen on this page is a change like any other.
     shouldBlockFn: ({ current, next }) => unsaved && current.routeId !== next.routeId,
-    enableBeforeUnload: () => unsaved,
+    // A closed page would break off a project on its way to the farm.
+    enableBeforeUnload: () => unsaved || pending,
     withResolver: true,
   });
+
+  /** Gives the farm the projects for the pages of their plates. */
+  async function keep(projects: readonly Unkept[]) {
+    const missed: Unkept[] = [];
+    let reason = '';
+    for (const project of projects) {
+      const problem = await keepProject(api, project.beds, project.file);
+      if (problem === null) continue;
+      missed.push(project);
+      reason ||= problem;
+    }
+    setUnkept(missed.length === 0 ? null : { projects: missed, reason });
+    void queryClient.invalidateQueries({ queryKey: PLATES_KEY });
+  }
+
+  async function sendAgain() {
+    if (unkept === null) return;
+    setPending(true);
+    await keep(unkept.projects);
+    setPending(false);
+  }
 
   async function download() {
     setPending(true);
     setFailed(null);
+    setUnkept(null);
     try {
       const given = plates
         ? await givePlates(api, versionId, projects)
@@ -953,6 +985,14 @@ function DownloadSection({
       link.click();
       setMade(next);
       setTaken(beds);
+      await keep(
+        files.flatMap(({ name, bytes }, index) => {
+          const own = given[index]?.plates ?? [];
+          return own.length === 0
+            ? []
+            : [{ beds: own.map(({ id }) => id), file: new File([bytes], name) }];
+        }),
+      );
     } catch (error) {
       if (error instanceof NoPlates) setFailed({ noPlates: error.message });
       else setFailed(error instanceof Refused ? { refused: error.message } : 'write');
@@ -1046,7 +1086,8 @@ function DownloadSection({
           ) : plates ? (
             <Trans>
               Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin.
-              Keep the names of the file and its beds: the farm knows a bed by them.
+              Keep the names of the file and its beds: the farm knows a bed by them. A new plate’s
+              page has the project until its first file comes.
             </Trans>
           ) : (
             <Trans>
@@ -1070,6 +1111,22 @@ function DownloadSection({
         </Alert>
       )}
       {made.length > 0 && <MadeProjects made={made} />}
+      {unkept !== null && (
+        <Alert tone="warning">
+          <div className="flex flex-col items-start gap-3">
+            <p className="m-0">
+              <Trans>
+                The farm did not keep the project, so the pages of the plates cannot give it. You
+                have it in your downloads.
+              </Trans>
+              {unkept.reason !== '' && ` ${unkept.reason}`}
+            </p>
+            <Button isPending={pending} onPress={() => void sendAgain()}>
+              <Trans>Send again</Trans>
+            </Button>
+          </div>
+        </Alert>
+      )}
       <ConfirmDialog
         title={t`Leave without the projects?`}
         isOpen={blocker.status === 'blocked'}

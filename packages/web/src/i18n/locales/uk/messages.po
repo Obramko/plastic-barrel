@@ -3946,6 +3946,10 @@ msgstr "Додайте деталі, з яких складається один
 msgid "Add the queue"
 msgstr "Додати чергу"
 
+#: src/features/fill/FilledBed.tsx
+msgid "Add the sliced file"
+msgstr "Додати нарізаний файл"
+
 #: src/features/calendar/TeamDialog.tsx
 msgid "Add the team"
 msgstr "Додати команду"
@@ -8164,9 +8168,14 @@ msgstr "Завантажувати ферму"
 msgid "Download the plugin for OrcaSlicer 2.5"
 msgstr "Завантажити плагін для OrcaSlicer 2.5"
 
+#: src/features/fill/FilledBed.tsx
 #: src/features/fill/FillPage.tsx
 msgid "Download the project"
 msgstr "Завантажити проєкт"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Download the project and open it in OrcaSlicer."
+msgstr "Завантажте проєкт і відкрийте його в OrcaSlicer."
 
 #. placeholder {0}: look.label
 #: src/features/settings/GroupOrderField.tsx
@@ -9470,6 +9479,10 @@ msgstr "файли, запуски, паузи, відбраковка й три
 #: src/pages/FillPlatePage.tsx
 msgid "Fill the bed"
 msgstr "Заповнити стіл"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Fill the bed again"
+msgstr "Заповнити стіл ще раз"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Filling beds"
@@ -11271,6 +11284,10 @@ msgstr "Він бере список профілю."
 msgid "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
 msgstr "Вона йде на кожен робочий принтер профілю плити, ніби хтось натиснув «Розіслати на принтери»."
 
+#: src/features/fill/FilledBed.tsx
+msgid "It holds several beds; this plate’s is number {number} of {plates}."
+msgstr "У ньому кілька столів, цієї плити — номер {number} з {plates}."
+
 #: src/features/scheduler/decisionText.tsx
 msgid "it is {day}"
 msgstr "це {day}"
@@ -12412,6 +12429,10 @@ msgstr "Завантажуємо сітку столу…"
 #: src/features/control/ScrewsDialog.tsx
 msgid "Loading the bed screws…"
 msgstr "Завантаження гвинтів столу…"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Loading the bed…"
+msgstr "Завантаження стола…"
 
 #: src/features/calendar/CalendarPage.tsx
 msgid "Loading the calendar…"
@@ -16381,8 +16402,8 @@ msgid "Open a project in OrcaSlicer, slice its beds and send them to the farm as
 msgstr "Відкрийте проєкт в OrcaSlicer, наріжте його столи й надішліть на ферму як завжди."
 
 #: src/features/fill/FillPage.tsx
-msgid "Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin. Keep the names of the file and its beds: the farm knows a bed by them."
-msgstr "Відкрийте проєкт в OrcaSlicer, наріжте столи й надішліть їх плагіном ферми. Не змінюйте назв файлу й столів: за ними ферма впізнає стіл."
+msgid "Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin. Keep the names of the file and its beds: the farm knows a bed by them. A new plate’s page has the project until its first file comes."
+msgstr "Відкрийте проєкт в OrcaSlicer, наріжте столи й надішліть їх плагіном ферми. Не змінюйте назв файлу й столів: за ними ферма впізнає стіл. Поки першого файлу немає, проєкт лежить на сторінці нової плити."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
@@ -16423,6 +16444,10 @@ msgstr "Відкрити плиту"
 #: src/features/queues/bars/PastSheet.tsx
 msgid "Open the print"
 msgstr "Відкрити друк"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Open the project of this bed in OrcaSlicer."
+msgstr "Відкрийте проєкт цього стола в OrcaSlicer."
 
 #: src/features/queues/bars/PlateSheet.tsx
 msgid "Open the row"
@@ -16658,6 +16683,10 @@ msgstr "Інший час…"
 msgid "Otherwise ask whoever looks after the farm to make you a link."
 msgstr "Інакше попросіть посилання в того, хто керує фермою."
 
+#: src/features/fill/FilledBed.tsx
+msgid "Otherwise fill the bed again with the same parts and count: the project goes to this plate and stays on the farm."
+msgstr "Якщо ні, заповніть стіл ще раз тими самими деталями в тій самій кількості: проєкт потрапить до цієї плити й залишиться на фермі."
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
 msgstr "поза обслуговуванням"
@@ -16793,6 +16822,7 @@ msgid "parts"
 msgstr "шт."
 
 #: src/app/navItems.tsx
+#: src/features/fill/FilledBed.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/PartDetail.tsx
@@ -17875,6 +17905,7 @@ msgstr "принтер"
 #: src/features/farm/display.ts
 #: src/features/files/ImportFromPrinter.tsx
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/fill/FilledBed.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/production/VersionSettings.tsx
@@ -20021,6 +20052,10 @@ msgstr "Надішліть <0>{command}</0> Chat-застосунку ферми
 msgid "send a plate's newest version to printers ahead of a start"
 msgstr "надсилати найновішу версію плити на принтери до старту"
 
+#: src/features/fill/FillPage.tsx
+msgid "Send again"
+msgstr "Надіслати ще раз"
+
 #: src/features/settings/FilesSettings.tsx
 msgid "Send every new version to the printers by itself"
 msgstr "Надсилати кожну нову версію на принтери саму"
@@ -20032,6 +20067,10 @@ msgstr "Надсилати файли на принтери"
 #: src/features/access/ResetLinkDialog.tsx
 msgid "Send it to them alone: whoever opens it first sets the password. After you close this, nobody can see the link again."
 msgstr "Надішліть його лише цій людині: пароль задасть той, хто відкриє посилання першим. Коли ви закриєте це вікно, побачити посилання знову буде неможливо."
+
+#: src/features/fill/FilledBed.tsx
+msgid "Send it with the farm’s plugin, and it becomes version 1 of this plate by itself."
+msgstr "Надішліть його плагіном ферми, і він сам стане версією 1 цієї плити."
 
 #: src/features/account/LinkedChats.tsx
 msgid "Send notifications here"
@@ -20568,6 +20607,10 @@ msgstr "Наріжте файл для цього профілю й привʼя
 #: src/features/production/PlatesView.tsx
 msgid "Slice in your slicer, send the file here, then link it to a plate"
 msgstr "Наріжте в слайсері, надішліть файл сюди, потім прив’яжіть його до плити"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Slice the bed. Keep the names of the file and the bed: the farm knows the bed by them."
+msgstr "Наріжте стіл. Не змінюйте назв файлу й стола: за ними ферма впізнає стіл."
 
 #. placeholder {0}: proposal.mismatch.slicedFor
 #. placeholder {1}: proposal.mismatch.sentThrough
@@ -22049,6 +22092,10 @@ msgstr "Температура столу під час контрольного
 msgid "The bed temperature when no plate is queued for the printer."
 msgstr "Температура столу, коли для принтера немає плити в черзі."
 
+#: src/features/fill/FilledBed.tsx
+msgid "The bed to slice"
+msgstr "Стіл для нарізки"
+
 #: src/features/fill/BedResults.tsx
 msgid "The beds are ready"
 msgstr "Столи готові"
@@ -22284,6 +22331,14 @@ msgstr "Ферма видалить файл. Його друки лишатьс
 #: src/app/api.ts
 msgid "The farm did not accept this passkey. Try again, or sign in with your password."
 msgstr "Ферма не прийняла цей ключ доступу. Спробуйте ще раз або увійдіть із паролем."
+
+#: src/features/fill/FillPage.tsx
+msgid "The farm did not keep the project, so the pages of the plates cannot give it. You have it in your downloads."
+msgstr "Ферма не зберегла проєкт, тож на сторінках плит його не буде. У вас він є серед завантажених файлів."
+
+#: src/features/fill/FilledBed.tsx
+msgid "The farm does not have the project. If you still have the file that was downloaded, open that one."
+msgstr "На фермі цього проєкту немає. Якщо у вас лишився завантажений тоді файл, відкрийте його."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "The farm does not know that these suit this profile. You can still use one."
@@ -23425,6 +23480,10 @@ msgstr "плиту ще не знято"
 #: src/features/printing/PrinterChooser.tsx
 msgid "The plate is not cleared"
 msgstr "Друк не знято"
+
+#: src/features/fill/FilledBed.tsx
+msgid "The plate its parts came from is gone, so the bed cannot be filled again."
+msgstr "Плити, з якої взято деталі, вже немає, тож заповнити стіл ще раз не вийде."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the plate needs more tools than the printer has"
@@ -26871,10 +26930,6 @@ msgstr "Чекає на файл"
 msgid "Waiting for its file from OrcaSlicer."
 msgstr "Чекає на файл з OrcaSlicer."
 
-#: src/features/production/PlateDetail.tsx
-msgid "Waiting for its file from OrcaSlicer. Open the project that was filled for it, slice the bed and send it with the farm’s plugin: that makes the first version."
-msgstr "Чекає на файл з OrcaSlicer. Відкрийте проєкт, у якому заповнено цей стіл, наріжте його й надішліть плагіном ферми: так з’явиться перша версія."
-
 #: src/features/printer/MeasureBed.tsx
 msgid "Waiting for Klipper to finish starting"
 msgstr "Чекає, доки Klipper завершить запуск"
@@ -27594,6 +27649,10 @@ msgstr "Без ключа шифрування своєї ферми"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Without the key"
 msgstr "Без ключа"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Without the plugin, save the G-code and add it here."
+msgstr "Без плагіна збережіть G-code і додайте його тут."
 
 #: src/features/settings/lightTexts.ts
 msgid "WLED over HTTP"

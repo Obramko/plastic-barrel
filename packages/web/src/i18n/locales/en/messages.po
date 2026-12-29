@@ -3946,6 +3946,10 @@ msgstr "Add the parts one kit is made of: one the farm already has, or a new one
 msgid "Add the queue"
 msgstr "Add the queue"
 
+#: src/features/fill/FilledBed.tsx
+msgid "Add the sliced file"
+msgstr "Add the sliced file"
+
 #: src/features/calendar/TeamDialog.tsx
 msgid "Add the team"
 msgstr "Add the team"
@@ -8164,9 +8168,14 @@ msgstr "Download the farm"
 msgid "Download the plugin for OrcaSlicer 2.5"
 msgstr "Download the plugin for OrcaSlicer 2.5"
 
+#: src/features/fill/FilledBed.tsx
 #: src/features/fill/FillPage.tsx
 msgid "Download the project"
 msgstr "Download the project"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Download the project and open it in OrcaSlicer."
+msgstr "Download the project and open it in OrcaSlicer."
 
 #. placeholder {0}: look.label
 #: src/features/settings/GroupOrderField.tsx
@@ -9470,6 +9479,10 @@ msgstr "files, starts, pauses, rejects and alarms"
 #: src/pages/FillPlatePage.tsx
 msgid "Fill the bed"
 msgstr "Fill the bed"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Fill the bed again"
+msgstr "Fill the bed again"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Filling beds"
@@ -11271,6 +11284,10 @@ msgstr "It follows the profile’s list."
 msgid "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
 msgstr "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
 
+#: src/features/fill/FilledBed.tsx
+msgid "It holds several beds; this plate’s is number {number} of {plates}."
+msgstr "It holds several beds; this plate’s is number {number} of {plates}."
+
 #: src/features/scheduler/decisionText.tsx
 msgid "it is {day}"
 msgstr "it is {day}"
@@ -12412,6 +12429,10 @@ msgstr "Loading the bed mesh…"
 #: src/features/control/ScrewsDialog.tsx
 msgid "Loading the bed screws…"
 msgstr "Loading the bed screws…"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Loading the bed…"
+msgstr "Loading the bed…"
 
 #: src/features/calendar/CalendarPage.tsx
 msgid "Loading the calendar…"
@@ -16381,8 +16402,8 @@ msgid "Open a project in OrcaSlicer, slice its beds and send them to the farm as
 msgstr "Open a project in OrcaSlicer, slice its beds and send them to the farm as usual."
 
 #: src/features/fill/FillPage.tsx
-msgid "Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin. Keep the names of the file and its beds: the farm knows a bed by them."
-msgstr "Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin. Keep the names of the file and its beds: the farm knows a bed by them."
+msgid "Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin. Keep the names of the file and its beds: the farm knows a bed by them. A new plate’s page has the project until its first file comes."
+msgstr "Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin. Keep the names of the file and its beds: the farm knows a bed by them. A new plate’s page has the project until its first file comes."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
@@ -16423,6 +16444,10 @@ msgstr "Open the plate"
 #: src/features/queues/bars/PastSheet.tsx
 msgid "Open the print"
 msgstr "Open the print"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Open the project of this bed in OrcaSlicer."
+msgstr "Open the project of this bed in OrcaSlicer."
 
 #: src/features/queues/bars/PlateSheet.tsx
 msgid "Open the row"
@@ -16658,6 +16683,10 @@ msgstr "Other time…"
 msgid "Otherwise ask whoever looks after the farm to make you a link."
 msgstr "Otherwise ask whoever looks after the farm to make you a link."
 
+#: src/features/fill/FilledBed.tsx
+msgid "Otherwise fill the bed again with the same parts and count: the project goes to this plate and stays on the farm."
+msgstr "Otherwise fill the bed again with the same parts and count: the project goes to this plate and stays on the farm."
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
 msgstr "out of service"
@@ -16793,6 +16822,7 @@ msgid "parts"
 msgstr "parts"
 
 #: src/app/navItems.tsx
+#: src/features/fill/FilledBed.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/PartDetail.tsx
@@ -17875,6 +17905,7 @@ msgstr "printer"
 #: src/features/farm/display.ts
 #: src/features/files/ImportFromPrinter.tsx
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/fill/FilledBed.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/production/VersionSettings.tsx
@@ -20021,6 +20052,10 @@ msgstr "Send <0>{command}</0> to the farm’s Chat app by <1>{until}</1>."
 msgid "send a plate's newest version to printers ahead of a start"
 msgstr "send a plate's newest version to printers ahead of a start"
 
+#: src/features/fill/FillPage.tsx
+msgid "Send again"
+msgstr "Send again"
+
 #: src/features/settings/FilesSettings.tsx
 msgid "Send every new version to the printers by itself"
 msgstr "Send every new version to the printers by itself"
@@ -20032,6 +20067,10 @@ msgstr "Send files to printers"
 #: src/features/access/ResetLinkDialog.tsx
 msgid "Send it to them alone: whoever opens it first sets the password. After you close this, nobody can see the link again."
 msgstr "Send it to them alone: whoever opens it first sets the password. After you close this, nobody can see the link again."
+
+#: src/features/fill/FilledBed.tsx
+msgid "Send it with the farm’s plugin, and it becomes version 1 of this plate by itself."
+msgstr "Send it with the farm’s plugin, and it becomes version 1 of this plate by itself."
 
 #: src/features/account/LinkedChats.tsx
 msgid "Send notifications here"
@@ -20568,6 +20607,10 @@ msgstr "Slice a file for this profile and link it, or print a file that is on {p
 #: src/features/production/PlatesView.tsx
 msgid "Slice in your slicer, send the file here, then link it to a plate"
 msgstr "Slice in your slicer, send the file here, then link it to a plate"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Slice the bed. Keep the names of the file and the bed: the farm knows the bed by them."
+msgstr "Slice the bed. Keep the names of the file and the bed: the farm knows the bed by them."
 
 #. placeholder {0}: proposal.mismatch.slicedFor
 #. placeholder {1}: proposal.mismatch.sentThrough
@@ -22049,6 +22092,10 @@ msgstr "The bed temperature of a controlled measurement. As the next plate measu
 msgid "The bed temperature when no plate is queued for the printer."
 msgstr "The bed temperature when no plate is queued for the printer."
 
+#: src/features/fill/FilledBed.tsx
+msgid "The bed to slice"
+msgstr "The bed to slice"
+
 #: src/features/fill/BedResults.tsx
 msgid "The beds are ready"
 msgstr "The beds are ready"
@@ -22284,6 +22331,14 @@ msgstr "The farm deletes the file. Its prints stay in history, and Repeat no lon
 #: src/app/api.ts
 msgid "The farm did not accept this passkey. Try again, or sign in with your password."
 msgstr "The farm did not accept this passkey. Try again, or sign in with your password."
+
+#: src/features/fill/FillPage.tsx
+msgid "The farm did not keep the project, so the pages of the plates cannot give it. You have it in your downloads."
+msgstr "The farm did not keep the project, so the pages of the plates cannot give it. You have it in your downloads."
+
+#: src/features/fill/FilledBed.tsx
+msgid "The farm does not have the project. If you still have the file that was downloaded, open that one."
+msgstr "The farm does not have the project. If you still have the file that was downloaded, open that one."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "The farm does not know that these suit this profile. You can still use one."
@@ -23425,6 +23480,10 @@ msgstr "the plate is not cleared"
 #: src/features/printing/PrinterChooser.tsx
 msgid "The plate is not cleared"
 msgstr "The plate is not cleared"
+
+#: src/features/fill/FilledBed.tsx
+msgid "The plate its parts came from is gone, so the bed cannot be filled again."
+msgstr "The plate its parts came from is gone, so the bed cannot be filled again."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the plate needs more tools than the printer has"
@@ -26871,10 +26930,6 @@ msgstr "Waiting for its file"
 msgid "Waiting for its file from OrcaSlicer."
 msgstr "Waiting for its file from OrcaSlicer."
 
-#: src/features/production/PlateDetail.tsx
-msgid "Waiting for its file from OrcaSlicer. Open the project that was filled for it, slice the bed and send it with the farm’s plugin: that makes the first version."
-msgstr "Waiting for its file from OrcaSlicer. Open the project that was filled for it, slice the bed and send it with the farm’s plugin: that makes the first version."
-
 #: src/features/printer/MeasureBed.tsx
 msgid "Waiting for Klipper to finish starting"
 msgstr "Waiting for Klipper to finish starting"
@@ -27594,6 +27649,10 @@ msgstr "Without the encryption key of its farm"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Without the key"
 msgstr "Without the key"
+
+#: src/features/fill/FilledBed.tsx
+msgid "Without the plugin, save the G-code and add it here."
+msgstr "Without the plugin, save the G-code and add it here."
 
 #: src/features/settings/lightTexts.ts
 msgid "WLED over HTTP"

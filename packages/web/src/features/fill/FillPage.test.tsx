@@ -165,6 +165,12 @@ interface FillBody {
 let asked: FillBody[];
 /** The farm's answer to it; null for a refusal. */
 let answer: ((body: FillBody) => object) | null;
+/** The projects the page gave the farm, with the beds each was for. */
+let kept: Array<{ beds: string[]; bytes: Uint8Array }>;
+/** Why the farm does not keep a project; null when it does. */
+let keepsNot: string | null;
+/** What a plate waits for, as the farm says; null for one that waits for nothing. */
+let waitsFor: object | null;
 /** The rights to make plates, for the person on the page. */
 const MAKER = ['catalog.manage', 'files.confirm'];
 let rights: string[];
@@ -261,6 +267,7 @@ function serve(files: Record<string, Uint8Array>, plates = [BRACKET, MOUSE]) {
       };
     }
     if (path === '/api/plates') return { status: 200, body: plates };
+    if (path.endsWith('/filled-bed') && waitsFor !== null) return { status: 200, body: waitsFor };
     if (path === '/api/products') {
       const lines = [
         { partId: HANDLE.id, quantity: 1 },
@@ -292,6 +299,17 @@ function serve(files: Record<string, Uint8Array>, plates = [BRACKET, MOUSE]) {
       farm.calls.push([url.pathname + url.search, null]);
       return new Response(bracket as Uint8Array<ArrayBuffer>);
     }
+    if (url.pathname === '/api/plates/fill/project') {
+      if (keepsNot !== null) {
+        return Response.json({ code: 'storage_full', error: keepsNot }, { status: 507 });
+      }
+      const sent = input instanceof Request ? input : new Request(url, init);
+      kept.push({
+        beds: (url.searchParams.get('beds') ?? '').split(','),
+        bytes: new Uint8Array(await sent.arrayBuffer()),
+      });
+      return Response.json({ plateIds: [] });
+    }
     const version = /^\/api\/plate-versions\/(.+)\/project$/.exec(url.pathname)?.[1];
     if (version === undefined) return json(input, init);
     const file = files[version];
@@ -316,6 +334,9 @@ beforeEach(() => {
   pauseAt = null;
   asked = [];
   answer = null;
+  kept = [];
+  keepsNot = null;
+  waitsFor = null;
   confirmed = [];
   profiles = [EMPTY, MITTENS, TOWER];
   rights = [];
@@ -359,6 +380,7 @@ const numbered = ({ projects }: FillBody) => ({
     name: `${name} 2`,
     fileName: `${name} 2 Cat Tower 0.4`,
     beds: counts.map((count) => ({
+      id: `bed-${count}`,
       count,
       name: `${name} 2 ×${count} – Cat Tower 0.4`,
       plateId: id(`d${String(count).padStart(4, '0')}`),
@@ -669,6 +691,28 @@ describe('filling a bed', () => {
       expect(
         screen.getByRole('link', { name: `Cat wand 2 ×${most} – Cat Tower 0.4` }),
       ).toHaveAttribute('href', expect.stringMatching(/^\/plates\//));
+      // The plates' pages have the same file from now on.
+      expect(kept).toEqual([{ beds: ['bed-1', `bed-${most}`], bytes: await bytesOf(0) }]);
+    });
+
+    it('says when the farm did not keep the project, and gives it again', async () => {
+      const user = userEvent.setup();
+      rights = MAKER;
+      answer = numbered;
+      keepsNot = 'No room';
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      await within(await rowOf('Cat Tower')).findByText('At most 9 fit');
+      await user.click(
+        screen.getByRole('button', { name: 'Create plates and download the project' }),
+      );
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('almost out of disk space');
+      expect(downloads).toHaveLength(1);
+      keepsNot = null;
+      await user.click(within(alert).getByRole('button', { name: 'Send again' }));
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+      expect(kept).toMatchObject([{ beds: ['bed-1', 'bed-5', 'bed-9'] }]);
+      expect(downloads).toHaveLength(1);
     });
 
     it('only downloads when asked to', async () => {
@@ -680,6 +724,7 @@ describe('filling a bed', () => {
       await user.click(screen.getByRole('button', { name: 'Download the project' }));
       await waitFor(() => expect(downloads).toHaveLength(1));
       expect(asked).toEqual([]);
+      expect(kept).toEqual([]);
       expect(downloads[0]?.name).toBe('Bracket Cat Tower 0.4.3mf');
     });
 
@@ -1080,14 +1125,72 @@ describe('filling a bed', () => {
     });
   });
 
-  it('a plate made for a bed says that it waits for its file', async () => {
-    const empty = { ...BRACKET, versions: [], currentVersionId: null, waitsForFile: true };
-    rights = ['prints.start'];
-    open(serve({}, [empty] as never), BRACKET, '');
-    const button = await screen.findByRole('button', { name: 'Print' });
-    expect(button).toHaveAccessibleDescription('Waiting for its file from OrcaSlicer.');
-    expect(screen.getByText(/that makes the first version/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Fill the bed' })).not.toBeInTheDocument();
+  describe('a plate made for a bed', () => {
+    const EMPTY_PLATE = {
+      ...plate('0009', 'Cat wand ×5 – Cat Tower 0.4', TOWER.id),
+      versions: [],
+      currentVersionId: null,
+      waitsForFile: true,
+    };
+    const openEmpty = () =>
+      open(serve({}, [BRACKET, EMPTY_PLATE] as never), EMPTY_PLATE as never, '');
+    const WAITS = {
+      fileName: 'Cat wand Cat Tower 0.4',
+      count: 5,
+      objects: [
+        { name: 'Handle & 100', count: 1, partId: HANDLE.id },
+        { name: 'Clip & 101', count: 2, partId: CLIP.id },
+        { name: 'Clip & 102', count: 1, partId: CLIP.id },
+        { name: 'Bell', count: 1, partId: null },
+      ],
+      source: { plateId: BRACKET.id, plateName: 'Bracket' },
+      project: { plate: 2, plates: 3, sizeBytes: 2_140_000 },
+    };
+
+    it('gives its project and says what goes on it and what to do', async () => {
+      waitsFor = WAITS;
+      rights = ['prints.start'];
+      openEmpty();
+      const button = await screen.findByRole('button', { name: 'Print' });
+      expect(button).toHaveAccessibleDescription('Waiting for its file from OrcaSlicer.');
+      const section = await screen.findByRole('region', { name: 'The bed to slice' });
+      for (const part of ['Wand handle ×5', 'Feather clip ×15', 'Bell ×5']) {
+        expect(await within(section).findByText(part)).toBeInTheDocument();
+      }
+      expect(within(section).getByText('Cat Tower 0.4')).toBeInTheDocument();
+      const link = within(section).getByRole('link', { name: /^Download the project/ });
+      expect(link).toHaveAttribute('href', `/api/plates/${EMPTY_PLATE.id}/project`);
+      expect(link).toHaveAttribute('download', 'Cat wand Cat Tower 0.4.3mf');
+      expect(within(section).getByText(/this plate’s is number 2 of 3/)).toBeInTheDocument();
+      // Adding a file takes the rights to send and to link one.
+      expect(
+        within(section).queryByRole('button', { name: 'Add the sliced file' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('without a project says so and leads to filling the bed again', async () => {
+      waitsFor = { ...WAITS, project: null };
+      openEmpty();
+      const section = await screen.findByRole('region', { name: 'The bed to slice' });
+      expect(
+        await within(section).findByText(/The farm does not have the project/),
+      ).toBeInTheDocument();
+      expect(await within(section).findByText('Wand handle ×5')).toBeInTheDocument();
+      expect(
+        within(section).queryByRole('link', { name: /^Download the project/ }),
+      ).not.toBeInTheDocument();
+      expect(within(section).getByRole('link', { name: 'Fill the bed again' })).toHaveAttribute(
+        'href',
+        `/plates/${BRACKET.id}/fill`,
+      );
+    });
+
+    it('says when the plate its parts came from is gone too', async () => {
+      waitsFor = { ...WAITS, project: null, source: null };
+      openEmpty();
+      expect(await screen.findByText(/its parts came from is gone/)).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Fill the bed again' })).not.toBeInTheDocument();
+    });
   });
 
   it('a version without a project turns the button off with the reason', async () => {

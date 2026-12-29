@@ -163,6 +163,8 @@ interface Served {
   products?: unknown[];
   /** The parts the form offers. */
   parts?: Array<{ id: string; name: string }>;
+  /** A plate without a version that waits for the file of a filled bed. */
+  empty?: { id: string; name: string };
 }
 
 function serve({
@@ -173,6 +175,7 @@ function serve({
   autoDistribute = false,
   products = [],
   parts = candidates.parts,
+  empty,
 }: Served = {}) {
   const details = new Map<string, ReturnType<typeof upload>>(waiting.map((u) => [u.id, u]));
   let parted = { size: 0, offset: 0, state: 'receiving' };
@@ -218,7 +221,19 @@ function serve({
       };
     }
     if (path === '/api/printer-profiles') return { status: 200, body: [CAT_TOWER, KITTEN] };
-    if (path === '/api/plates') return { status: 200, body: [wandPlate] };
+    if (path === '/api/plates') {
+      const waits = { ...wandPlate, ...empty, versions: [], currentVersionId: null };
+      return {
+        status: 200,
+        body: [wandPlate, ...(empty === undefined ? [] : [{ ...waits, waitsForFile: true }])],
+      };
+    }
+    if (empty !== undefined && path === `/api/plates/${empty.id}/filled-bed`) {
+      const objects = [{ name: 'handle', count: 1, partId: HANDLE }];
+      const project = { plate: 1, plates: 1, sizeBytes: 1000 };
+      const bed = { fileName: 'Wand Cat Tower 0.4', count: 4, objects, source: null, project };
+      return { status: 200, body: bed };
+    }
     if (path === '/api/uploads' && method === 'GET')
       return { status: 200, body: [...details.values()] };
     if (path === '/api/uploads/sessions' && method === 'POST') {
@@ -248,7 +263,20 @@ function serve({
         ? { status: 404 }
         : {
             status: 200,
-            body: { slicerLink: null, ...found, candidates: { ...candidates, parts } },
+            body: {
+              slicerLink: null,
+              ...found,
+              candidates: {
+                ...candidates,
+                parts,
+                plates: [
+                  ...candidates.plates,
+                  ...(empty === undefined
+                    ? []
+                    : [{ ...candidates.plates[0], ...empty, current: null, nextNumber: 1 }]),
+                ],
+              },
+            },
           };
     }
     if (one?.[2] === '/confirm') {
@@ -300,6 +328,24 @@ describe('files that need attention and linking a file', () => {
     );
     const sent = fetch.calls.find((call) => call.method === 'POST' && call.path === '/api/uploads');
     expect(sent?.body).toMatchObject({ contentType: 'application/octet-stream' });
+  });
+
+  it('a file added on the page of an empty plate is linked to that plate', async () => {
+    const user = userEvent.setup();
+    const empty = { id: '00000000-0000-4000-8000-00000000c009', name: 'Wand ×4 – Cat Tower 0.4' };
+    // By its objects alone the farm would take it for another plate.
+    const fetch = serve({ result: { kind: 'waiting', upload: upload(UPLOAD, 4) }, empty });
+    renderAt(`/plates/${empty.id}`, fetch);
+    await screen.findByRole('button', { name: 'Add the sliced file' });
+    await chooseFile(user);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(await within(dialog).findByRole('combobox', { name: 'Plate' })).toHaveValue(
+      `${empty.name}: version 1`,
+    );
+    await user.click(await within(dialog).findByRole('button', { name: 'Create version 1' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const confirm = fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`);
+    expect(confirm?.body).toMatchObject({ plate: { id: empty.id } });
   });
 
   it('a file larger than one part goes in parts and opens the dialog the same way', async () => {
