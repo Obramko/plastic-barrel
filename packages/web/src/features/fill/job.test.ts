@@ -6,6 +6,7 @@ import { groupsOf, type How } from './plan.ts';
 const PARTS = [
   { name: 'Handle', copies: 1 },
   { name: 'Clip', copies: 3 },
+  { name: 'Bell', copies: 2 },
 ] as unknown as SourcePart[];
 const printers = [{ profileId: 'tower', versionId: 'v1' }];
 const wanted = { counts: [1, 5], most: true };
@@ -19,10 +20,11 @@ function jobOf(how: How, perSet: number[]): FillJob {
 
 describe('the choices of a job', () => {
   it.each([
-    ['sets', [2, 5]],
-    ['sets', [1, 0]],
-    ['sets', [0, 0]],
-    ['each', [1, 3]],
+    ['sets', [2, 5, 1]],
+    ['sets', [1, 0, 0]],
+    ['sets', [0, 0, 0]],
+    ['each', [1, 3, 2]],
+    ['each', [1, 0, 2]],
   ] as const)('come back for %s of %j', (how, perSet) => {
     expect(choicesOf(jobOf(how, [...perSet]), PARTS)).toEqual({
       how,
@@ -31,6 +33,22 @@ describe('the choices of a job', () => {
       spacing: 2,
       printers,
     });
+  });
+
+  it('have the names of the parts, which are part of what was asked', () => {
+    const names = ['Grip', 'Clip', 'Bell'];
+    const ask = (own?: string[]) =>
+      askOf('v1', groupsOf(PARTS, 'sets', [1, 1, 1]), {
+        wanted,
+        spacing: 2,
+        printers,
+        ...(own && { names: own }),
+      });
+    const { versionId, ...request } = ask(names);
+    const job = { versionId, request } as unknown as FillJob;
+    expect(choicesOf(job, PARTS)?.names).toEqual(names);
+    expect(askKey(askedOf(job))).toBe(askKey(ask(names)));
+    expect(askKey(ask())).not.toBe(askKey(ask(names)));
   });
 
   it('are none for a job that this page cannot have asked for', () => {

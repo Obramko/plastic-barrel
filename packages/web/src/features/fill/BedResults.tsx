@@ -21,6 +21,7 @@ export function SearchState({
   parts,
   wanted,
   view,
+  isBare,
   onEnough,
   onMore,
 }: {
@@ -28,6 +29,8 @@ export function SearchState({
   parts: readonly SourcePart[];
   wanted: Wanted;
   view: SearchView;
+  /** The project gets no settings. */
+  isBare: boolean;
   onEnough: () => void;
   onMore: () => void;
 }) {
@@ -39,7 +42,7 @@ export function SearchState({
       (wanted.most || out.tooMany.length + out.unfinished.length > 0));
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-x-1">
-      <State group={group} parts={parts} view={view} wanted={wanted} />
+      <State group={group} parts={parts} view={view} wanted={wanted} isBare={isBare} />
       {state === 'searching' && found.most > 0 && (
         <Button variant="quiet" onPress={onEnough}>
           <Trans context="ends a search">Enough</Trans>
@@ -135,11 +138,13 @@ function State({
   parts,
   view: { state, found, refusal },
   wanted,
+  isBare,
 }: {
   group: Group;
   parts: readonly SourcePart[];
   view: SearchView;
   wanted: Wanted;
+  isBare: boolean;
 }) {
   const { t, i18n } = useLingui();
   const sets = group.items.length > 1 || (group.items[0]?.count ?? 1) > 1;
@@ -190,7 +195,9 @@ function State({
           );
         case 'prime_tower':
           return check(
-            t`These settings print a prime tower, and its place is known only after slicing.`,
+            isBare
+              ? t`Several filaments may need a prime tower, and without settings its place is not known.`
+              : t`These settings print a prime tower, and its place is known only after slicing.`,
           );
         case 'spiral':
           return check(t`A spiral vase prints one part at a time.`);

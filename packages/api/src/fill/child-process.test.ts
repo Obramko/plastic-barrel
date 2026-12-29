@@ -1,7 +1,8 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { getPriority, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { SearchEvent } from '@plastic-barrel/fill';
+import { rectangleBed } from '@plastic-barrel/core';
+import { bareId, type FarmBed, type SearchEvent } from '@plastic-barrel/fill';
 import { box, save } from '@plastic-barrel/fill/testing';
 import { openProject } from 'platenest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,7 +31,7 @@ function start(options: ChildOptions = {}) {
 
 const TASK = {
   versionId: 'v1',
-  farmBed: null,
+  farmBed: null as FarmBed | null,
   items: [{ part: 0, count: 1 }],
   spacing: 2,
   counts: [1, 5],
@@ -96,6 +97,27 @@ describe('the process that fills beds', { timeout: 60_000 }, () => {
     expect(await child.openSettings('v2', small, 1)).toEqual({ ok: true, value: null });
     const events = await run(child, { versionId: 'v2' });
     expect(events.at(-1)).toMatchObject({ kind: 'refused', reason: 'too_large' });
+  });
+
+  it('lays out for a printer without settings', async () => {
+    const bed = {
+      shape: 'rectangle',
+      width: 60,
+      depth: 60,
+      originX: 0,
+      originY: 0,
+      maxHeight: 250,
+      polygon: rectangleBed(60, 60),
+      exclude: [],
+    };
+    const child = start();
+    await child.openSource('v1', source, 1);
+    const printer = { bed, nozzles: [0.4] };
+    await child.openBare(printer);
+    const events = await run(child, { versionId: bareId(printer), farmBed: bed, counts: [1, 50] });
+    const sets = events.flatMap((event) => (event.kind === 'layout' ? [event.sets] : []));
+    expect(sets).toContain(1);
+    expect(sets).not.toContain(50);
   });
 
   it('says what is wrong with a project', async () => {

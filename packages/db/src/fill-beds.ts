@@ -244,6 +244,23 @@ export class FillBedRepository {
       }));
   }
 
+  /**
+   * The names of objects that a project gave others, the old ones and the new, with the parts they
+   * print. Files with either may come long after the bed's own.
+   */
+  async aliases(): Promise<Array<{ name: string; partId: string | null }>> {
+    const { rows } = await sql<{ name: string; source: string; partId: string | null }>`
+      select distinct object ->> 'name' as name, object ->> 'source' as source,
+        object ->> 'partId' as "partId"
+      from fill_beds, jsonb_array_elements(objects) as object
+      where object ? 'source' and object ? 'partId'
+      order by 1 desc`.execute(this.#db);
+    return rows.flatMap(({ name, source, partId }) => [
+      { name, partId },
+      { name: source, partId },
+    ]);
+  }
+
   /** The bed's file came: the next one goes by the slicer plate's link. */
   async markSent(id: string, at: Date): Promise<void> {
     await this.#db.updateTable('fill_beds').set({ sent_at: at }).where('id', '=', id).execute();

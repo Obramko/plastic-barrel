@@ -1,4 +1,5 @@
 import type {
+  BarePrinter,
   Opened,
   ProjectFile,
   ProjectRequest,
@@ -23,6 +24,8 @@ export interface Engine {
     file: Uint8Array,
     plate: number | null,
   ): Promise<Opened<VersionSettings>>;
+  /** For a printer without settings, known by its `bareId`. */
+  openBare(printer: BarePrinter): Promise<VersionSettings>;
   write(requests: ProjectRequest[]): Promise<Written>;
   /** Puts files that the server wrote in one archive. */
   archive(files: ProjectFile[]): Promise<Uint8Array<ArrayBuffer>>;
@@ -58,6 +61,7 @@ export function createEngine(): Engine {
   return {
     openSource: (versionId, file, plate) => ask({ kind: 'source', versionId, file, plate }),
     openSettings: (versionId, file, plate) => ask({ kind: 'settings', versionId, file, plate }),
+    openBare: (printer) => ask({ kind: 'bare', printer }),
     write: (requests) => ask({ kind: 'write', requests }),
     archive: (files) => ask({ kind: 'archive', files }),
     search(task, on, failed) {

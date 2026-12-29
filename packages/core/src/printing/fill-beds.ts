@@ -1,9 +1,11 @@
-import { projectObjectKey, SLICER_TOWER } from './slicer-project.ts';
-import type { ConfirmedObject } from './upload-match.ts';
+import { objectNameKey, projectObjectKey, SLICER_TOWER } from './slicer-project.ts';
+import { type ConfirmedObject, type GivenObject, isNumberedApart } from './upload-match.ts';
 
 /** An object of one set on a filled bed, under its name in the slicer project. */
 export interface FillObject {
   name: string;
+  /** Its name in the project the parts come from, when a person or the farm gave it another. */
+  source?: string;
   /** Copies of it in one set. */
   count: number;
   /** The part it prints, null for "not a part"; left out when the farm cannot tell. */
@@ -40,6 +42,24 @@ export function fillFileName(words: readonly string[]): string {
     .trim();
 }
 
+const MODEL_FILE = /\.(stl|3mf|obj|step|stp|amf)$/i;
+
+/** The longest name of a part. */
+export const PART_NAME_MAX = 100;
+
+/**
+ * A name as an object of a project can have it: in one line, no longer than the name of a part.
+ * Empty when it has no letter or digit, since G-code keeps too little of such a name to know it by.
+ */
+export function projectObjectName(name: string): string {
+  const line = name
+    .replace(/[\p{Cc}\s]+/gu, ' ')
+    .trim()
+    .slice(0, PART_NAME_MAX)
+    .trim();
+  return /[\p{L}\p{N}]/u.test(line) ? line : '';
+}
+
 /** A project's or a bed's name for comparing: only its letters, digits and the "×" of a count. */
 const nameKey = (name: string) =>
   name
@@ -72,9 +92,37 @@ const sameCounts = (a: Map<string, number>, b: Map<string, number>) =>
 
 const isTower = (object: string) => SLICER_TOWER.test(projectObjectKey(object));
 
-/** Whether two sets hold the same objects in the same counts. */
+/** Whether two sets hold the same objects of a source in the same counts, whatever they are called now. */
 export function sameSet(a: readonly FillObject[], b: readonly FillObject[]): boolean {
-  return sameCounts(countsOf(a), countsOf(b));
+  const before = (set: readonly FillObject[]) =>
+    countsOf(set.map(({ name, source, count }) => ({ name: source ?? name, count })));
+  return sameCounts(before(a), before(b));
+}
+
+type PartId = string | null | undefined;
+
+/**
+ * Finds the parts an object's name stands for among named objects. A number at the end of a name
+ * counts when both names have it for sure; else it may be a copy's and is left out.
+ */
+function partsByName(
+  objects: ReadonlyArray<{ name: string; partId?: PartId }>,
+  /** Whether the number at the end of an object's name is its own. */
+  isExact: (name: string) => boolean,
+): (name: string, isExact: boolean) => PartId[] {
+  const exact = new Map<string, Set<PartId>>();
+  const loose = new Map<string, Set<PartId>>();
+  const learn = (into: typeof exact, key: string, partId: PartId) =>
+    into.set(key, (into.get(key) ?? new Set()).add(partId));
+  for (const { name, partId } of objects) {
+    if (isExact(name)) learn(exact, objectNameKey(name), partId);
+    learn(loose, projectObjectKey(name), partId);
+  }
+  return (name, own) => [
+    ...((own ? exact.get(objectNameKey(name)) : undefined) ??
+      loose.get(projectObjectKey(name)) ??
+      []),
+  ];
 }
 
 /**
@@ -91,23 +139,19 @@ export function fillParts(
     yields: Readonly<Record<string, number>>;
   },
 ): FillObject[] {
-  const parts = new Map<string, Set<string | null>>();
-  for (const { name, partId } of source.objects) {
-    const key = projectObjectKey(name);
-    parts.set(key, (parts.get(key) ?? new Set()).add(partId));
-  }
   const yields = Object.entries(source.yields);
   const [only] = source.copies;
-  if (
+  const alone =
     source.objects.length === 0 &&
     source.copies.length === 1 &&
     yields.length === 1 &&
-    only?.copies === yields[0]?.[1]
-  ) {
-    parts.set(projectObjectKey(only?.name ?? ''), new Set([yields[0]?.[0] ?? null]));
-  }
+    only?.copies === yields[0]?.[1];
+  const partsOf = partsByName(
+    alone ? [{ name: only?.name ?? '', partId: yields[0]?.[0] ?? null }] : source.objects,
+    isNumberedApart,
+  );
   return set.map(({ name, count }) => {
-    const found = [...(parts.get(projectObjectKey(name)) ?? [])];
+    const found = partsOf(name, true);
     return found.length === 1 ? { name, count, partId: found[0] ?? null } : { name, count };
   });
 }
@@ -146,18 +190,39 @@ export function fillBedObjects(
   objects: readonly string[],
   bed: Pick<FillBed, 'objects'>,
 ): ConfirmedObject[] | null {
-  const parts = new Map<string, Set<string | null>>();
-  for (const { name, partId } of bed.objects) {
-    if (partId === undefined) return null;
-    const key = projectObjectKey(name);
-    parts.set(key, (parts.get(key) ?? new Set()).add(partId));
-  }
+  if (bed.objects.some(({ partId }) => partId === undefined)) return null;
+  const partsOf = partsByName(bed.objects, () => true);
   const confirmed: ConfirmedObject[] = [];
   for (const name of objects) {
-    const found = isTower(name) ? [null] : [...(parts.get(projectObjectKey(name)) ?? [])];
+    const found = isTower(name) ? [null] : partsOf(name, isNumberedApart(name));
     const [partId] = found;
     if (found.length !== 1 || partId === undefined) return null;
     confirmed.push({ name, partId });
   }
   return confirmed;
+}
+
+/**
+ * What the bed a file comes from says of its objects: the part, or for one the farm does not know the
+ * name it was given in the project. For `proposeObjectMap`.
+ */
+export function bedNames(
+  objects: readonly string[],
+  bed: Pick<FillBed, 'objects'>,
+): Map<string, GivenObject> {
+  const partsOf = partsByName(bed.objects, () => true);
+  const given = new Map<string, GivenObject>();
+  for (const object of objects) {
+    if (isTower(object)) continue;
+    const found = partsOf(object, isNumberedApart(object));
+    const [partId] = found;
+    if (found.length !== 1) continue;
+    if (partId !== undefined) given.set(object, { partId });
+    const own = bed.objects.find(({ name }) => objectNameKey(name) === objectNameKey(object));
+    const source = own?.source?.replace(MODEL_FILE, '');
+    if (partId !== undefined || own === undefined || source === undefined) continue;
+    if (objectNameKey(own.name) !== objectNameKey(source))
+      given.set(object, { newPartName: own.name });
+  }
+  return given;
 }

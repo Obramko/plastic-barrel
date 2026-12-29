@@ -1,4 +1,5 @@
 import type {
+  BarePrinter,
   FarmBed,
   Opened,
   ProjectRequest,
@@ -9,7 +10,7 @@ import type {
 
 /** What a search is for, by references: the child holds the meshes and the settings. */
 export interface ServerSearch {
-  /** The version whose settings the bed prints with. */
+  /** The version whose settings the bed prints with, or a `bareId`. */
   versionId: string;
   farmBed: FarmBed | null;
   /** `part` is an index into the different parts of the source plate. */
@@ -23,6 +24,7 @@ export type ServerTask = ServerSearch & Omit<SearchTask, keyof SearchFor>;
 export type Ask = { id: number } & (
   | { kind: 'source'; versionId: string; path: string; plate: number }
   | { kind: 'settings'; versionId: string; path: string; plate: number | null }
+  | { kind: 'bare'; printer: BarePrinter }
   | { kind: 'write'; request: ProjectRequest; path: string }
   | { kind: 'search'; task: ServerTask }
   | { kind: 'stop' }

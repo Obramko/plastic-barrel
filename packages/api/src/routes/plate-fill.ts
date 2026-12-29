@@ -1,5 +1,11 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type Clock, fillParts } from '@plastic-barrel/core';
+import {
+  type Clock,
+  type FillObject,
+  fillParts,
+  PART_NAME_MAX,
+  projectObjectName,
+} from '@plastic-barrel/core';
 import {
   CatalogRuleError,
   type FillBedRepository,
@@ -25,12 +31,25 @@ const FillBody = Type.Object({
     Type.Object({
       name: DisplayName,
       printerProfileId: Type.String({ format: 'uuid' }),
-      objects: Type.Array(Type.Object({ name: Type.String({ maxLength: 255 }), count: Count }), {
-        minItems: 1,
-        maxItems: 200,
-        description:
-          'The objects of one set, named as in the version’s project, with the copies of each.',
-      }),
+      objects: Type.Array(
+        Type.Object({
+          name: Type.String({ maxLength: 255 }),
+          count: Count,
+          renamedTo: Type.Optional(
+            Type.String({
+              maxLength: PART_NAME_MAX,
+              description:
+                'What the object is called in the project that is made. The farm knows its part by it when the bed is sent, and a part it does not know yet is proposed under this name. The parts of the farm keep their names.',
+            }),
+          ),
+        }),
+        {
+          minItems: 1,
+          maxItems: 200,
+          description:
+            'The objects of one set, named as in the version’s project, with the copies of each.',
+        },
+      ),
       counts: Type.Array(Count, {
         minItems: 1,
         maxItems: 50,
@@ -72,6 +91,12 @@ const FilledSchema = Type.Object({
     { description: 'The projects in the order they were asked for, with a bed per count.' },
   ),
 });
+
+/** The object under its new name, with the one it has in the version's project. */
+function renamed(object: FillObject, to = ''): FillObject {
+  const name = projectObjectName(to);
+  return name === '' || name === object.name ? object : { ...object, name, source: object.name };
+}
 
 /** Plates for beds that a layout filled, before their files come (fill the plate design 6). */
 export function plateFillRoutes(
@@ -150,7 +175,13 @@ export function plateFillRoutes(
               if (profile === null) {
                 throw new CatalogRuleError('unknown_printer_profile', 'No such printer profile');
               }
-              return { name: name.trim(), profile, objects: fillParts(objects, source), counts };
+              const known = fillParts(objects, source);
+              return {
+                name: name.trim(),
+                profile,
+                objects: known.map((object, index) => renamed(object, objects[index]?.renamedTo)),
+                counts,
+              };
             }),
           ),
           by: request.principal.userId,

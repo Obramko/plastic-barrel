@@ -3,6 +3,7 @@ import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import {
   autoVersionFits,
+  bedNames,
   type Clock,
   type ConfirmedObject,
   callSafely,
@@ -28,6 +29,7 @@ import {
   type SlotFeed,
   type UploadAnalysis,
   type UploadNotice,
+  type UploadProposal,
   uploadAnalysis,
   uploadReasons,
 } from '@plastic-barrel/core';
@@ -181,6 +183,19 @@ export { UploadNotFoundError, UploadStateError };
  * Refuses a service plate that would yield parts or carry roles or products, and one asked of an
  * existing plate: whether a plate is a service plate is fixed when it is made (plain printing 9.2).
  */
+/** Whether every object is known, and they are the parts of these others in the same counts. */
+function sameParts(
+  objectMap: UploadProposal['objectMap'],
+  others: readonly ConfirmedObject[],
+): boolean {
+  const parts = (all: ReadonlyArray<{ partId: string | null }>) =>
+    all.map(({ partId }) => partId ?? '').sort();
+  return (
+    objectMap.every(({ newPartName }) => newPartName === null) &&
+    JSON.stringify(parts(objectMap)) === JSON.stringify(parts(others))
+  );
+}
+
 function refuseServiceParts(input: ConfirmInput): void {
   if ('id' in input.plate) {
     throw new UploadInputError(
@@ -222,7 +237,7 @@ export interface UploadDeps {
   /** Slicer plates linked to farm plates (OrcaSlicer plugin design, release 2). */
   slicerLinks: Pick<SlicerPlateLinkRepository, 'find' | 'put'>;
   /** Beds the farm laid out whose first file is still to come (fill the plate design 6). */
-  fillBeds: Pick<FillBedRepository, 'waiting' | 'markSent' | 'release'>;
+  fillBeds: Pick<FillBedRepository, 'waiting' | 'markSent' | 'release' | 'aliases'>;
   /** Records a confirmed file on the printer it was imported from (R16). */
   adoptFile?: (input: {
     printerId: string;
@@ -380,11 +395,13 @@ export class UploadService {
     const newestVersion = plate === null ? null : matching.compared(plate);
     const previous = newestVersion === null ? null : await plateFiles.objects(newestVersion.id);
     const ofBed = bed === null ? null : fillBedObjects(objects, bed);
+    const given = bed === null ? undefined : bedNames(objects, bed);
+    const objectMap = proposeObjectMap(objects, parts, previous, matching.known, given);
     const proposal = {
       profileId,
       plateId,
       newPlateName: newPlateName ?? baseName,
-      objectMap: proposeObjectMap(objects, parts, previous ?? ofBed, matching.known),
+      objectMap,
       mismatch,
     };
     const newest =
@@ -392,7 +409,10 @@ export class UploadService {
         ? null
         : await this.#newest(
             newestVersion,
-            previous.map((object) => object.name),
+            // A person who renamed the parts of a bed changed nothing on it.
+            bed !== null && sameParts(objectMap, previous)
+              ? objects
+              : previous.map((object) => object.name),
           );
     const reasons = uploadReasons({ analysis, proposal, newest });
     const upload = await uploads.create({

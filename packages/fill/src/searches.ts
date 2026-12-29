@@ -66,6 +66,8 @@ export class Searches<For = SearchFor> {
   readonly #start: StartSearch<For>;
   readonly #limit: number;
   readonly #entries = new Map<string, Entry<For>>();
+  /** Those nobody wants now, such as of a part that was left out; they go on when wanted again. */
+  readonly #left = new Map<string, Entry<For>>();
   readonly #listeners = new Set<() => void>();
   #view: ReadonlyMap<string, SearchView> = new Map();
   #changed = false;
@@ -82,17 +84,29 @@ export class Searches<For = SearchFor> {
 
   readonly view = (): ReadonlyMap<string, SearchView> => this.#view;
 
-  /** Makes the running searches the wanted ones, by key. A new one may go on from a saved one. */
+  /**
+   * Makes the running searches the wanted ones, by key. A new one goes on from a saved one or from
+   * where it was when it was last wanted, whichever got further.
+   */
   update(
     wants: ReadonlyMap<string, { for: For; wanted: Wanted; saved?: SavedSearch | undefined }>,
   ): void {
     for (const [key, entry] of this.#entries) {
       if (wants.has(key)) continue;
       entry.stop?.();
+      entry.stop = null;
+      if (entry.view.state === 'searching') this.#set(entry, { state: 'waiting' });
       this.#entries.delete(key);
+      this.#left.set(key, entry);
       this.#changed = true;
     }
     for (const [key, { for: what, wanted, saved }] of wants) {
+      const left = this.#left.get(key);
+      this.#left.delete(key);
+      if (left !== undefined && (saved === undefined || isFurther(left.view.found, saved))) {
+        this.#entries.set(key, left);
+        this.#changed = true;
+      }
       const entry = this.#entries.get(key);
       if (entry === undefined) {
         const view = saved === undefined ? fresh(wanted) : viewOf(saved);
@@ -148,6 +162,7 @@ export class Searches<For = SearchFor> {
   close(): void {
     for (const entry of this.#entries.values()) entry.stop?.();
     this.#entries.clear();
+    this.#left.clear();
   }
 
   #again(entry: Entry<For>) {
@@ -248,6 +263,11 @@ export class Searches<For = SearchFor> {
     for (const listener of this.#listeners) listener();
   }
 }
+
+type Progress = Pick<Found, 'most' | 'aimed' | 'tried'>;
+
+const isFurther = (one: Progress, other: Progress): boolean =>
+  (one.most - other.most || one.aimed - other.aimed || one.tried - other.tried) > 0;
 
 function fresh(wanted: Wanted): SearchView {
   const state = missing(NOTHING, wanted) === null ? 'ended' : 'waiting';

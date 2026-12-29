@@ -21,17 +21,21 @@ type JobProject = FillJob['projects'][number];
 /** What a person set on the page. */
 export interface Choices {
   how: How;
+  /** 0 for a part that is left out. */
   perSet: number[];
   wanted: Wanted;
   spacing: number;
-  printers: Array<{ profileId: string; versionId: string }>;
+  /** `versionId` gives the settings; null for a project without any. */
+  printers: Array<{ profileId: string; versionId: string | null }>;
+  /** What the parts of the source are called in the projects; left out for their own names. */
+  names?: string[];
 }
 
 /** The page's request of the server. */
 export function askOf(
   versionId: string,
   groups: ReadonlyArray<{ items: readonly GroupItem[] }>,
-  { wanted, spacing, printers }: Pick<Choices, 'wanted' | 'spacing' | 'printers'>,
+  { wanted, spacing, printers, names }: Omit<Choices, 'how' | 'perSet'>,
 ): FillAsk {
   return {
     versionId,
@@ -45,6 +49,7 @@ export function askOf(
       printerProfileId: printer.profileId,
       versionId: printer.versionId,
     })),
+    ...(names === undefined ? {} : { names: [...names] }),
   };
 }
 
@@ -57,6 +62,7 @@ export const askedOf = ({ versionId, request }: FillJob): FillAsk =>
       profileId: printerProfileId,
       versionId: id,
     })),
+    ...(request.names === undefined ? {} : { names: request.names }),
   });
 
 /** Names a request. The order of its printers is only that of the list on the page. */
@@ -68,12 +74,14 @@ export const askKey = ({ printers, ...ask }: FillAsk): string =>
 
 /** The page's choices that lead to a job; null for a job this page cannot have made. */
 export function choicesOf(job: FillJob, parts: readonly SourcePart[]): Choices | null {
-  const { groups, counts, most, spacing, printers } = job.request;
-  const how: How = parts.length > 1 && groups.length === parts.length ? 'each' : 'sets';
-  const perSet =
-    how === 'each'
-      ? parts.map(({ copies }) => copies)
-      : parts.map((_, part) => groups[0]?.items.find((item) => item.part === part)?.count ?? 0);
+  const { groups, counts, most, spacing, printers, names } = job.request;
+  // One part on its own is a set of one as well, and has the same beds.
+  const how: How = groups.length > 1 ? 'each' : 'sets';
+  const items = groups.flatMap((group) => group.items);
+  const perSet = parts.map(({ copies }, part) => {
+    const count = items.find((item) => item.part === part)?.count ?? 0;
+    return how === 'each' && count > 0 ? copies : count;
+  });
   const profiles = printers.map(({ printerProfileId }) => printerProfileId);
   const same =
     JSON.stringify(groupsOf(parts, how, perSet).map(({ items }) => items)) ===
@@ -88,12 +96,13 @@ export function choicesOf(job: FillJob, parts: readonly SourcePart[]): Choices |
       profileId: printerProfileId,
       versionId,
     })),
+    ...(names === undefined ? {} : { names }),
   };
 }
 
 /** Names the search for one project on one printer, in the browser and on the server alike. */
 export const keyOf = (
-  printer: { profileId: string; versionId: string },
+  printer: Choices['printers'][number],
   items: readonly GroupItem[],
   spacing: number,
 ): string =>

@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import type { ProjectRequest, SearchEvent, StartSearch } from '@plastic-barrel/fill';
+import type { BarePrinter, ProjectRequest, SearchEvent, StartSearch } from '@plastic-barrel/fill';
 import type { Ask, ServerSearch, SettingsAnswer, SourceAnswer, Tell } from './child-messages.ts';
 
 /** Why the child ended before it was done. */
@@ -21,6 +21,8 @@ export interface FillChild {
   openSource(versionId: string, path: string, plate: number): Promise<SourceAnswer>;
   /** `plate` is the number of the version's own plate there, null when it is not known. */
   openSettings(versionId: string, path: string, plate: number | null): Promise<SettingsAnswer>;
+  /** For a printer without settings, known by its `bareId`. */
+  openBare(printer: BarePrinter): Promise<void>;
   write(request: ProjectRequest, path: string): Promise<void>;
   search: StartSearch<ServerSearch>;
   close(): void;
@@ -150,6 +152,7 @@ export function startFillChild({
       call((id) => ({ id, kind: 'source', versionId, path, plate })),
     openSettings: (versionId, path, plate) =>
       call((id) => ({ id, kind: 'settings', versionId, path, plate })),
+    openBare: (printer) => call((id) => ({ id, kind: 'bare', printer })),
     write: (request, path) => call((id) => ({ id, kind: 'write', request, path })),
     search(task, on, failed) {
       // Whoever starts the search first keeps what ends it.

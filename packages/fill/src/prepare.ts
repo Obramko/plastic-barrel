@@ -21,6 +21,8 @@ interface Target {
   from: string;
   part: ProjectPart;
   same: SamePart | null;
+  /** What it is called; empty for the name it has. */
+  name: string;
 }
 
 export interface Prepared {
@@ -49,20 +51,39 @@ const orderOf = (model: string) => [
  */
 export function prepare(
   source: Project,
-  asked: { parts: readonly ProjectPart[]; beds: readonly FilledBed[]; as: PlacedAs },
-  chosen: { project: Project; sameAs: (part: ProjectPart) => SamePart | null } | null,
+  asked: {
+    parts: readonly ProjectPart[];
+    /** The new names of the parts, in their order. */
+    names: ReadonlyArray<string | null>;
+    beds: readonly FilledBed[];
+    as: PlacedAs;
+  },
+  chosen: {
+    project: Project;
+    /** It has no settings, so only what is set on the parts themselves stays. */
+    isBare: boolean;
+    sameAs: (part: ProjectPart) => SamePart | null;
+  } | null,
 ): Prepared {
   const { as } = asked;
   const parts = [...asked.parts];
-  if (chosen === null && as === 'instances') return { source, parts, beds: [...asked.beds] };
+  const names = parts.map((_, index) => oneLine(asked.names[index] ?? ''));
+  if (chosen === null && as === 'instances') {
+    const config = textOf(source.files, OBJECTS);
+    const renamed = [...tags(config, 'object')].reduce((text, tag) => {
+      const name = names[parts.findIndex(({ object }) => object === idOf(tag))] ?? '';
+      return text.replace(tag.outer, () => withName(tag, name));
+    }, config);
+    const files = { ...source.files, [OBJECTS]: strToU8(renamed) };
+    return { source: { ...source, files }, parts, beds: [...asked.beds] };
+  }
   const model = textOf(source.files, MODEL);
   const order = orderOf(model);
   const known = new Map(parts.map((part) => [part, chosen?.sameAs(part) ?? null]));
   const targets: Target[] = [];
-  const target = (part: ProjectPart, id: string): Target => {
-    const made = { id, from: part.object, part, same: known.get(part) ?? null };
-    targets.push(made);
-    return made;
+  const target = (part: ProjectPart, id: string): void => {
+    const name = names[parts.indexOf(part)] ?? '';
+    targets.push({ id, from: part.object, part, same: known.get(part) ?? null, name });
   };
   let beds = [...asked.beds];
   let own = parts;
@@ -97,7 +118,7 @@ export function prepare(
     else files[name] = strToU8(text);
   };
   if (as === 'copies') put(MODEL, withCopies(model, targets));
-  put(OBJECTS, configOf(source, chosen?.project ?? null, targets));
+  put(OBJECTS, configOf(source, chosen, targets));
   const notes = (name: string, find: (text: string, index: number) => string | undefined) => {
     const [mine, theirs] = [source, chosen?.project ?? source].map(({ files: all }) => ({
       text: textOf(all, name),
@@ -180,19 +201,49 @@ function withCopies(model: string, targets: readonly Target[]): string {
   return `${resources}${build.replace(/\/>$/, '>')}\n${items.join('\n')}\n</build>\n</model>\n`;
 }
 
+/** The object printed with the only filament there is; a volume with 0 follows its object. */
+const withFirstFilament = (object: string) =>
+  object.replace(/(<metadata\s+key="extruder"\s+value=")[1-9]\d*/g, '$11');
 const partsIn = (object: Tag) => [...tags(object.inner, 'part')];
 const without = (text: string, all: readonly Tag[]) =>
   all.reduce((left, { outer }) => left.replace(outer, () => ''), text);
 
+const oneLine = (name: string) => name.replace(/[\p{Cc}\s]+/gu, ' ').trim();
+
+/** An object under another name. Its only volume gets that too, as when a person renames it in the slicer. */
+function withName(object: Tag, name: string): string {
+  if (name === '') return object.outer;
+  const line = metadata({ name });
+  const named = (inner: string) => {
+    const old = [...tags(inner, 'metadata')].find((tag) => keyOf(tag) === 'name');
+    return old === undefined ? `\n${line}${inner}` : inner.replace(old.outer, () => line);
+  };
+  const parts = partsIn(object);
+  const [only] = parts;
+  const volumes =
+    parts.length === 1 && only !== undefined && only.outer !== only.open
+      ? [`${only.open}${named(only.inner)}</part>`]
+      : parts.map(({ outer }) => outer);
+  const own = named(without(object.inner, parts)).trimEnd();
+  return `${object.open}${[own, ...volumes].join('\n')}\n</object>`;
+}
+
 /** The objects with their settings, and the source's plates as they are. */
-function configOf(source: Project, chosen: Project | null, targets: readonly Target[]): string {
+function configOf(
+  source: Project,
+  chosen: { project: Project; isBare: boolean } | null,
+  targets: readonly Target[],
+): string {
   const config = textOf(source.files, OBJECTS);
   const objectsOf = (text: string) =>
     new Map([...tags(text, 'object')].map((tag) => [idOf(tag), tag]));
   const mine = objectsOf(config);
-  const theirs = objectsOf(chosen === null ? '' : textOf(chosen.files, OBJECTS));
-  const carried = chosen === null ? {} : carriedSettings(source.settings, chosen.settings);
-  const objects = targets.flatMap(({ id, from, same }) => {
+  const theirs = objectsOf(chosen === null ? '' : textOf(chosen.project.files, OBJECTS));
+  const carried =
+    chosen === null || chosen.isBare
+      ? {}
+      : carriedSettings(source.settings, chosen.project.settings);
+  const objects = targets.flatMap(({ id, from, same, name }) => {
     const object = mine.get(from);
     if (object === undefined) return [];
     const parts = partsIn(object);
@@ -219,7 +270,13 @@ function configOf(source: Project, chosen: Project | null, targets: readonly Tar
         metadata(Object.fromEntries(Object.entries(carried).filter(([key]) => !keys.has(key)))),
       );
     }
-    return `${withId(object.open, id)}\n${[...set, ...inner, rest].join('\n')}\n</object>`;
+    const all = [...set, ...inner, rest].join('\n');
+    const open = withId(object.open, id);
+    const written = chosen?.isBare ? withFirstFilament(all) : all;
+    return withName(
+      { open, inner: `\n${written}\n`, outer: `${open}\n${written}\n</object>` },
+      name,
+    );
   });
   const plates = [...tags(config, 'plate')].map(({ outer }) => outer);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${[...objects, ...plates].join('\n')}\n</config>\n`;

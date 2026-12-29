@@ -1,4 +1,10 @@
-import { type ConfirmedObject, fillParts } from '@plastic-barrel/core';
+import {
+  type ConfirmedObject,
+  fillParts,
+  objectNameKey,
+  PART_NAME_MAX,
+  projectObjectName,
+} from '@plastic-barrel/core';
 import { shownVersion } from '../production/currentVersion.ts';
 import type { Plate } from '../production/queries.ts';
 
@@ -41,10 +47,34 @@ export function namedParts(
     parts.map(({ name }) => ({ name, count: 1 })),
     { copies: parts, ...version },
   );
-  return known.map(({ name, partId }) => ({
-    name: farm.find(({ id }) => id === partId)?.name ?? partName(name).slice(0, 80),
-    partId,
-  }));
+  return known.map(({ name, partId }) => {
+    const own = farm.find(({ id }) => id === partId)?.name ?? partName(name);
+    return { name: projectObjectName(own) || own, partId };
+  });
+}
+
+/**
+ * What the projects call the parts: as the person `typed`, else by their own names. G-code keeps only
+ * letters and digits for sure, so a name that another part has already but for the rest gets a number,
+ * and none of a part of the farm that it is not.
+ */
+export function projectNames(
+  parts: readonly NamedPart[],
+  typed: ReadonlyArray<string | null>,
+  farm: ReadonlyArray<{ name: string }> = [],
+): string[] {
+  const wanted = parts.map(({ name }, part) => typed[part] ?? name);
+  const others = new Set([...wanted, ...farm.map(({ name }) => name)].map(objectNameKey));
+  const taken = new Set<string>();
+  return wanted.map((name) => {
+    let own = name;
+    for (let number = 2; taken.has(objectNameKey(own)); number += 1) {
+      const next = `${name.slice(0, PART_NAME_MAX - 5).trim()} ${number}`;
+      if (!others.has(objectNameKey(next))) own = next;
+    }
+    taken.add(objectNameKey(own));
+    return own;
+  });
 }
 
 /** The longest name made of several. */
@@ -68,24 +98,22 @@ export interface NameProduct {
 }
 
 /**
- * The projects a printer gets: one of all parts together, or one for every part. They are named
- * after what is on their beds, never after the source plate, whose name may hold its own printer
+ * The projects a printer gets: one of all parts together, or one for every part. A part with 0 in
+ * `perSet` is left out; each on its own, any other number is as good as 1. They are named after what is on their beds, never after the source plate, whose name may hold its own printer
  * and count: the product of a set that makes one, or the parts.
  */
 export function groupsOf(
+  /** Under the names of `projectNames`. */
   parts: readonly NamedPart[],
   how: How,
   perSet: readonly number[],
   products: readonly NameProduct[] = [],
 ): Group[] {
-  const taken = new Map<string, number>();
-  const names = parts.map(({ name }) => {
-    const times = (taken.get(name) ?? 0) + 1;
-    taken.set(name, times);
-    return times === 1 ? name : `${name} ${times}`;
-  });
+  const names = parts.map(({ name }) => name);
   if (parts.length > 1 && how === 'each') {
-    return names.map((name, part) => ({ id: `part-${part}`, name, items: [{ part, count: 1 }] }));
+    return names
+      .map((name, part) => ({ id: `part-${part}`, name, items: [{ part, count: 1 }] }))
+      .filter((_, part) => (perSet[part] ?? 0) > 0);
   }
   const items = (parts.length === 1 ? [1] : perSet)
     .map((count, part) => ({ part, count }))
@@ -107,7 +135,7 @@ export function groupsOf(
   const labels = items.map(({ part, count }) =>
     count === 1 ? (names[part] as string) : `${count} ${names[part]}`,
   );
-  return [{ id: 'all', name: product?.name ?? joined(labels), items }];
+  return [{ id: 'all', name: (product?.name ?? joined(labels)).slice(0, PART_NAME_MAX), items }];
 }
 
 /**

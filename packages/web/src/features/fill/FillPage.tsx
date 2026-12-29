@@ -2,11 +2,14 @@ import { ArrowLeft, Download } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { FillComputeAt } from '@plastic-barrel/core';
-import { fillBedName, fillFileName } from '@plastic-barrel/core';
+import { fillBedName, fillFileName, PART_NAME_MAX, projectObjectName } from '@plastic-barrel/core';
 import {
+  type BarePrinter,
+  bareId,
   bedsOf,
   MOST,
   NOTHING,
+  type Opened,
   type PartRoom,
   type PlacedAs,
   type ProjectFile,
@@ -28,6 +31,7 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
@@ -35,6 +39,7 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { TextField } from '../../ui/TextField.tsx';
 import { BackLink, LoadState } from '../production/bits.tsx';
 import { shownVersion } from '../production/currentVersion.ts';
 import {
@@ -48,7 +53,16 @@ import { CountChoice } from './CountChoice.tsx';
 import { type Compute, storeCompute, storedCompute } from './computeMemory.ts';
 import type { Engine, Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
-import { askOf, choicesOf, type FillJob, foundOf, isRunning, keyOf, savedOf } from './job.ts';
+import {
+  askOf,
+  choicesOf,
+  type FillJob,
+  foundOf,
+  isRunning,
+  keyOf,
+  savedOf,
+  searchesOf,
+} from './job.ts';
 import { keepProject } from './keepProject.ts';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
 import { storedPlacedAs, storePlacedAs } from './placedAsMemory.ts';
@@ -63,6 +77,7 @@ import {
   partSet,
   platesToFill,
   profilesByModel,
+  projectNames,
   settingsVersions,
 } from './plan.ts';
 import { ServerState } from './ServerState.tsx';
@@ -140,7 +155,8 @@ function FillPlate({
   const navigate = useNavigate();
   // The way back stays when the person goes on to choose the parts themselves.
   const [cameFor] = useState(partId);
-  const farmParts = useQuery(partsQuery(api)).data ?? [];
+  const partsOfFarm = useQuery(partsQuery(api));
+  const farmParts = partsOfFarm.data ?? [];
   const wantedPart = farmParts.find((part) => part.id === cameFor);
   const tools = useFillTools();
   // The version the page began with: a newer one that arrives meanwhile must not throw work away.
@@ -248,14 +264,16 @@ function FillPlate({
         tools !== null &&
         version !== undefined &&
         known &&
-        !objects.isPending ? (
+        !objects.isPending &&
+        !partsOfFarm.isPending ? (
         <Fill
           plate={plate}
           versionId={version.id}
           plates={plates}
           profiles={profiles}
           parts={parts}
-          names={namedParts(parts, farmParts, confirmed)}
+          named={namedParts(parts, farmParts, confirmed)}
+          farmParts={farmParts}
           source={source.data.value}
           tools={tools}
           computeAt={server.data?.computeAt ?? 'browser'}
@@ -296,7 +314,8 @@ function Problem({ problem }: { problem: ProjectProblem }) {
 interface Row {
   profileId: string;
   isSelected: boolean;
-  versionId: string;
+  /** Null for a project without settings. */
+  versionId: string | null;
 }
 
 function Fill({
@@ -305,7 +324,8 @@ function Fill({
   plates,
   profiles,
   parts,
-  names,
+  named,
+  farmParts,
   source,
   tools,
   computeAt,
@@ -319,8 +339,10 @@ function Fill({
   plates: readonly Plate[];
   profiles: readonly PrinterProfile[];
   parts: readonly SourcePart[];
-  /** The same parts as the farm knows them, which the beds are named after. */
-  names: readonly NamedPart[];
+  /** The same parts as the farm knows them. */
+  named: readonly NamedPart[];
+  /** All parts of the farm. */
+  farmParts: ReadonlyArray<{ id: string; name: string }>;
   /** The settings of the source's own project. */
   source: VersionSettings;
   tools: FillTools;
@@ -362,9 +384,30 @@ function Fill({
   const [brought, setBrought] = useState<ReadonlyMap<string, SearchView>>(new Map());
   const onServer = (computeAt === 'choose' ? chosenPlace : computeAt) === 'server';
   const [how, setHow] = useState<How>(before?.how ?? 'sets');
-  const [perSet, setPerSet] = useState(
-    () => before?.perSet ?? only ?? parts.map(({ copies }) => copies),
+  const [laidOut, setLaidOut] = useState<LaidOut[]>(() => {
+    const first = before?.perSet ?? only;
+    return parts.map(({ copies }, part) => ({
+      isTicked: first?.[part] !== 0,
+      perSet: first?.[part] || copies,
+    }));
+  });
+  const defaults = projectNames(named, [], farmParts);
+  /** Which of the default names are those of parts in the catalog. */
+  const inCatalog = named.map(({ partId }) => farmParts.some(({ id }) => id === partId));
+  /** The names the person gave the parts; null for a part that keeps its own. */
+  const [typed, setTyped] = useState<Array<string | null>>(() =>
+    defaults.map((name, part) => {
+      const own = before?.names?.[part] ?? '';
+      return own === '' || own === name ? null : own;
+    }),
   );
+  /** What the projects call the parts, and what their beds are named after. */
+  const names = projectNames(named, typed, farmParts);
+  const rename = (part: number, text: string) => {
+    const name = projectObjectName(text);
+    const own = name === '' || name === defaults[part] ? null : name;
+    setTyped((all) => all.map((other, at) => (at === part ? own : other)));
+  };
   const [offered, setOffered] = useState(() =>
     sorted([...FIRST_COUNTS, ...(before?.wanted.counts ?? [])]),
   );
@@ -394,29 +437,53 @@ function Fill({
     touched.findLast(({ profileId }) => profileId === id) ?? {
       profileId: id,
       isSelected: false,
-      versionId: versionsOf.get(id)?.[0]?.version.id ?? '',
+      versionId: versionsOf.get(id)?.[0]?.version.id ?? null,
     };
   const rows = byModel.flat().map(rowOf);
   const chosen = rows.filter((row) => row.isSelected);
-  // The server opens the projects itself.
-  const others = onServer
-    ? []
-    : [...new Set(chosen.map((row) => row.versionId))].filter((id) => id !== versionId);
+  const profileOf = (id: string) => profiles.find((profile) => profile.id === id);
+  /** The bed as the farm knows it: the profile's own one, such as a copy mode's half, or its model's. */
+  const bedOf = (profile: PrinterProfile | undefined) =>
+    profile?.bed ?? models.data?.find((model) => model.id === profile?.modelId)?.bed;
+  /** What the farm knows of a printer without settings; null when it does not know the bed. */
+  function bareOf({ profileId }: Row): BarePrinter | null {
+    const profile = profileOf(profileId);
+    const bed = bedOf(profile);
+    if (profile === undefined || bed === undefined) return null;
+    return { bed, nozzles: profile.nozzleDiameters };
+  }
+  /** What the engine knows the settings of a printer by. */
+  function settingsId(row: Row): string | null {
+    const printer = bareOf(row);
+    return row.versionId ?? (printer && bareId(printer));
+  }
+  const opens = new Map<string, () => Promise<Opened<VersionSettings>>>();
+  for (const row of chosen) {
+    const id = row.versionId;
+    const printer = bareOf(row);
+    if (id === null) {
+      if (printer === null) continue;
+      opens.set(bareId(printer), async () => ({ ok: true, value: await engine.openBare(printer) }));
+      // The server opens the projects itself.
+    } else if (!onServer && id !== versionId) {
+      const own = versionsOf.get(row.profileId)?.find(({ version }) => version.id === id);
+      const number = own?.version.project?.plate ?? null;
+      opens.set(id, async () => engine.openSettings(id, await readProject(api, id), number));
+    }
+  }
   const opened = useQueries({
-    queries: others.map((id) => ({
+    queries: [...opens].map(([id, queryFn]) => ({
       queryKey: ['fill-settings', session, id],
       staleTime: Number.POSITIVE_INFINITY,
-      queryFn: async () => {
-        const version = [...versionsOf.values()].flat().find((own) => own.version.id === id);
-        const number = version?.version.project?.plate ?? null;
-        return engine.openSettings(id, await readProject(api, id), number);
-      },
+      queryFn,
     })),
   });
-  /** The settings a version gives, or what became of its project. */
-  function settingsOf(id: string): { state: SettingsState; own?: VersionSettings } {
+  /** The settings a printer gets, or what became of the project that gives them. */
+  function settingsOf(row: Row): { state: SettingsState; own?: VersionSettings } {
+    const id = settingsId(row);
     if (id === versionId) return { state: 'ready', own: source };
-    const query = opened[others.indexOf(id)];
+    if (id === null) return { state: 'failed' };
+    const query = opened[[...opens.keys()].indexOf(id)];
     if (query?.data !== undefined) {
       return query.data.ok
         ? { state: 'ready', own: query.data.value }
@@ -427,14 +494,16 @@ function Fill({
   }
 
   const products = useQuery(productsQuery(api)).data ?? [];
-  const groups = groupsOf(names, how, perSet, products);
-  const profileOf = (id: string) => profiles.find((profile) => profile.id === id);
-  /** The bed as the farm knows it: the profile's own one, such as a copy mode's half, or its model's. */
-  const bedOf = (profile: PrinterProfile | undefined) =>
-    profile?.bed ?? models.data?.find((model) => model.id === profile?.modelId)?.bed;
+  const counts = laidOut.map(({ isTicked, perSet }) => (isTicked ? perSet : 0));
+  const groups = groupsOf(
+    named.map(({ partId }, part) => ({ name: names[part] as string, partId })),
+    how,
+    counts,
+    products,
+  );
   const server = useServerFill(
     plate.id,
-    askOf(versionId, groups, { wanted, spacing, printers: chosen }),
+    askOf(versionId, groups, { wanted, spacing, printers: chosen, names }),
     onServer,
     begun?.job ?? null,
     {
@@ -451,7 +520,7 @@ function Fill({
   const knownOf = (key: string) => brought.get(key) ?? server.searches.get(key)?.view;
   const wants = new Map<string, { for: SearchFor; wanted: Wanted; saved?: SavedSearch }>();
   for (const row of onServer ? [] : chosen) {
-    const own = settingsOf(row.versionId).own;
+    const own = settingsOf(row).own;
     if (own === undefined || models.isPending) continue;
     for (const group of groups) {
       const items = group.items.map(({ part, count }) => {
@@ -485,7 +554,7 @@ function Fill({
     });
   /** What became of a printer's settings, in the browser or on the server. */
   function settingsState(row: Row): SettingsState {
-    if (!onServer) return settingsOf(row.versionId).state;
+    if (!onServer) return settingsOf(row).state;
     const problems = groups.map(
       ({ items }) => server.searches.get(keyOf(row, items, spacing))?.problem,
     );
@@ -503,12 +572,19 @@ function Fill({
         name: group.name,
         printer,
         printerProfileId: row.profileId,
-        objects: group.items.map(({ part, count }) => ({ name: parts[part]?.name ?? '', count })),
+        isBare: row.versionId === null,
+        objects: group.items.map(({ part, count }) => {
+          const name = parts[part]?.name ?? '';
+          const own = names[part] as string;
+          return { name, count, ...(own === name ? {} : { renamedTo: own }) };
+        }),
+        isRenamed: group.items.some(({ part }) => names[part] !== defaults[part]),
         counts,
         request: {
           file: `${fillFileName([group.name, printer])}.3mf`,
-          versionId: row.versionId,
+          versionId: settingsId(row) ?? '',
           parts: group.items.map(({ part }) => part),
+          names: group.items.map(({ part }) => names[part] as string),
           as: placedAs,
           offset: view.bed.offset,
           beds: counts.map((count) => ({
@@ -531,8 +607,11 @@ function Fill({
       { ...row, ...change },
     ]);
 
-  // What the settings on the server make of the parts is not known here.
-  const rooms = onServer ? [source] : chosen.flatMap((row) => settingsOf(row.versionId).own ?? []);
+  // What the settings of another file make of the parts is not known here when the server opens it.
+  const rooms = [
+    ...(onServer ? [source] : []),
+    ...chosen.flatMap((row) => settingsOf(row).own ?? []),
+  ];
   const automatic = rooms.some((own) =>
     groups.some(({ items }) => items.some(({ part }) => own.parts[part]?.automaticBrim === true)),
   );
@@ -543,17 +622,30 @@ function Fill({
     // The sections name the settings, so the fields' own labels step down.
     <InGroupContext value={true}>
       <div className="flex max-w-[80rem] flex-col gap-6">
-        {parts.length > 1 && (
+        {parts.length === 1 ? (
+          <div className="max-w-96">
+            <NameField
+              label={t`Name of the part in the project`}
+              name={names[0] as string}
+              own={defaults[0] as string}
+              inCatalog={inCatalog[0] === true}
+              onName={(name) => rename(0, name)}
+            />
+          </div>
+        ) : (
           <PartsSection
-            parts={parts}
+            names={names}
+            defaults={defaults}
+            inCatalog={inCatalog}
+            onName={rename}
             how={how}
             onHow={(next) => {
               setHow(next);
               onParts();
             }}
-            perSet={perSet}
-            onPerSet={(next) => {
-              setPerSet(next);
+            laidOut={laidOut}
+            onLaidOut={(next) => {
+              setLaidOut(next);
               onParts();
             }}
             unknown={only === null ? wantedPart : null}
@@ -680,6 +772,7 @@ function Fill({
           versionId={versionId}
           projects={filled}
           searching={searching}
+          isEmpty={groups.length === 0}
           write={write}
           keepsBeds={onServer}
           placedAs={placedAs}
@@ -691,6 +784,13 @@ function Fill({
       </div>
     </InGroupContext>
   );
+}
+
+/** What a person chose for one part of the source. */
+interface LaidOut {
+  isTicked: boolean;
+  /** Copies in one set, also while it is not ticked. */
+  perSet: number;
 }
 
 /** Whether a set holds the parts that `only` counts, and no others. */
@@ -717,12 +817,15 @@ async function writeOnServer(
   projects: readonly FilledProject[],
 ): Promise<Written> {
   const files: ProjectFile[] = [];
+  // It writes the names of the parts that its job has.
+  const job = await server.settled();
+  const searches = job === null ? new Map<string, never>() : searchesOf(job);
   for (const { key, name, counts, request } of projects) {
-    const project = server.searches.get(key)?.project;
-    if (server.job === null || project === undefined) throw new Error('the job is gone');
+    const project = searches.get(key)?.project;
+    if (job === null || project === undefined) throw new Error('the job is gone');
     const { data, error, response } = await api.GET('/api/fills/{id}/projects/{project}', {
       params: {
-        path: { id: server.job.id, project },
+        path: { id: job.id, project },
         query: { name, counts: counts.join(','), as: request.as },
       },
       parseAs: 'arrayBuffer',
@@ -733,73 +836,185 @@ async function writeOnServer(
   return { files, archive: files.length > 1 ? await engine.archive(files) : null };
 }
 
+/** The name of a part in the projects. It counts once the person leaves the field; empty, the part gets its own back. */
+function NameField({
+  label,
+  labelHidden = false,
+  name,
+  own,
+  inCatalog,
+  isDisabled = false,
+  onName,
+}: {
+  label: string;
+  labelHidden?: boolean;
+  name: string;
+  /** The name it has without another. */
+  own: string;
+  /** The catalog has the part under that name, so a button offers to take it from there. */
+  inCatalog: boolean;
+  isDisabled?: boolean;
+  onName: (name: string) => void;
+}) {
+  const { t } = useLingui();
+  const [draft, setDraft] = useState<string | null>(null);
+  const field = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={field}>
+      <TextField
+        label={label}
+        labelHidden={labelHidden}
+        value={draft ?? name}
+        placeholder={own}
+        maxLength={PART_NAME_MAX}
+        isDisabled={isDisabled}
+        onChange={setDraft}
+        onBlur={() => {
+          if (draft !== null) onName(draft);
+          setDraft(null);
+        }}
+        onKeyDown={({ key, target }) => {
+          if (key === 'Enter') (target as HTMLElement).blur();
+        }}
+        {...(name === own ? {} : { description: t`Was “${own}”` })}
+      />
+      {inCatalog && name !== own && !isDisabled && (
+        <Button
+          variant="quiet"
+          className="-ml-4"
+          aria-label={t`Take the name from the catalog: “${own}”`}
+          onPress={({ pointerType }) => {
+            onName(own);
+            // The button goes away; a finger would only open the keyboard of the phone.
+            if (pointerType === 'keyboard' || pointerType === 'virtual') {
+              field.current?.querySelector('input')?.focus();
+            }
+          }}
+        >
+          <Trans>Take the name from the catalog</Trans>
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function PartsSection({
-  parts,
+  names,
+  defaults,
+  inCatalog,
+  onName,
   how,
   onHow,
-  perSet,
-  onPerSet,
+  laidOut,
+  onLaidOut,
   unknown,
 }: {
-  parts: readonly SourcePart[];
+  names: readonly string[];
+  /** The names without those a person gave. */
+  defaults: readonly string[];
+  /** Which of those are names of parts in the catalog. */
+  inCatalog: readonly boolean[];
+  onName: (part: number, name: string) => void;
   how: How;
   onHow: (how: How) => void;
-  perSet: readonly number[];
-  onPerSet: (perSet: number[]) => void;
+  laidOut: readonly LaidOut[];
+  onLaidOut: (laidOut: LaidOut[]) => void;
   /** The part the person came for, when the farm cannot tell which of these it is. */
   unknown: string | null;
 }) {
   const { t } = useLingui();
-  const empty = perSet.every((count) => count === 0);
+  const isEmpty = laidOut.every(({ isTicked }) => !isTicked);
+  const renamed = laidOut.flatMap(({ isTicked }, part) =>
+    isTicked && inCatalog[part] && names[part] !== defaults[part] ? [part] : [],
+  );
   return (
     <Section title={t`Parts on the bed`} divider={false}>
       {unknown !== null && (
         <Alert tone="info">
           <Trans>
-            The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay
-            out only it.
+            The farm does not know which of these parts is “{unknown}”. Untick the others to lay out
+            only it.
           </Trans>
         </Alert>
       )}
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-        <SegmentedControl
-          layout="stacked"
-          label={t`How to fill`}
-          options={[
-            { id: 'sets', label: t`Together, in sets` },
-            { id: 'each', label: t`Each on its own` },
-          ]}
-          value={how}
-          onChange={onHow}
-        />
-        {how === 'sets' &&
-          parts.map(({ name }, part) => {
-            const label = partName(name);
-            return (
-              <NumberField
-                // biome-ignore lint/suspicious/noArrayIndexKey: two parts may have one name
-                key={part}
-                label={label}
-                value={perSet[part] ?? 0}
-                onChange={(count) =>
-                  onPerSet(perSet.map((other, index) => (index === part ? count : other)))
-                }
-                minValue={0}
-                maxValue={MOST}
-                incrementLabel={t`One more ${label}`}
-                decrementLabel={t`One less ${label}`}
-              />
-            );
-          })}
-      </div>
+      <SegmentedControl
+        layout="stacked"
+        label={t`How to fill`}
+        options={[
+          { id: 'sets', label: t`Together, in sets` },
+          { id: 'each', label: t`Each on its own` },
+        ]}
+        value={how}
+        onChange={onHow}
+      />
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {laidOut.map((own, part) => {
+          const label = names[part] as string;
+          const before = defaults[part] as string;
+          const change = (next: Partial<LaidOut>) =>
+            onLaidOut(laidOut.map((other, at) => (at === part ? { ...other, ...next } : other)));
+          return (
+            <li
+              // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a version stay in their order
+              key={part}
+              className="flex flex-wrap items-start gap-x-4 gap-y-1"
+            >
+              <div className="flex min-w-0 max-w-96 flex-1 basis-60 items-start">
+                <Checkbox
+                  aria-label={label}
+                  isSelected={own.isTicked}
+                  onChange={(isTicked) => change({ isTicked })}
+                />
+                <div className="min-w-0 flex-1">
+                  <NameField
+                    label={t`Name of “${before}” in the project`}
+                    labelHidden
+                    name={label}
+                    own={before}
+                    inCatalog={inCatalog[part] === true}
+                    isDisabled={!own.isTicked}
+                    onName={(name) => onName(part, name)}
+                  />
+                </div>
+              </div>
+              {how === 'sets' && (
+                <div className={`pl-11 desk:pl-0 ${own.isTicked ? '' : 'opacity-60'}`}>
+                  <NumberField
+                    label={label}
+                    labelHidden
+                    value={own.perSet}
+                    onChange={(perSet) => change({ perSet })}
+                    isDisabled={!own.isTicked}
+                    minValue={1}
+                    maxValue={MOST}
+                    incrementLabel={t`One more ${label}`}
+                    decrementLabel={t`One less ${label}`}
+                  />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {renamed.length > 1 && (
+        <Button
+          className="self-start"
+          onPress={() => {
+            for (const part of renamed) onName(part, defaults[part] as string);
+          }}
+        >
+          <Trans>Take all names from the catalog</Trans>
+        </Button>
+      )}
       <p className="m-0 max-w-prose text-meta text-muted">
-        {how === 'each' ? (
-          <Trans>Every part gets projects of its own.</Trans>
-        ) : empty ? (
-          <Trans>Every part has 0, so there is nothing to lay out.</Trans>
+        {isEmpty ? (
+          <Trans>No part is ticked, so there is nothing to lay out.</Trans>
+        ) : how === 'each' ? (
+          <Trans>Every ticked part gets projects of its own.</Trans>
         ) : (
-          <Trans>This many of each part make one set. With 0 a part stays off the bed.</Trans>
-        )}
+          <Trans>This many of each ticked part make one set.</Trans>
+        )}{' '}
+        <Trans>The names are for the project; the parts on the farm keep theirs.</Trans>
       </p>
     </Section>
   );
@@ -813,8 +1028,12 @@ interface FilledProject {
   /** The name of the printer profile. */
   printer: string;
   printerProfileId: string;
+  /** It has no settings. */
+  isBare: boolean;
   /** The objects of one set, by their names in the source project. */
-  objects: Array<{ name: string; count: number }>;
+  objects: Array<{ name: string; count: number; renamedTo?: string }>;
+  /** A person gave a part another name, which the farm only learns when it makes the plates. */
+  isRenamed: boolean;
   counts: number[];
   request: ProjectRequest;
 }
@@ -890,6 +1109,7 @@ function DownloadSection({
   versionId,
   projects,
   searching,
+  isEmpty,
   write,
   keepsBeds,
   placedAs,
@@ -898,6 +1118,8 @@ function DownloadSection({
   versionId: string;
   projects: FilledProject[];
   searching: boolean;
+  /** No part is chosen. */
+  isEmpty: boolean;
   write: (projects: readonly FilledProject[]) => Promise<Written>;
   /** The beds stay on the server when the page closes. */
   keepsBeds: boolean;
@@ -928,7 +1150,9 @@ function DownloadSection({
   );
   const requests = projects.map(({ request }) => request);
   const beds = requests
-    .map((request) => [request.file, ...request.beds.map((bed) => bed.name)].join('/'))
+    .map((request) =>
+      [request.file, ...(request.names ?? []), ...request.beds.map((bed) => bed.name)].join('/'),
+    )
     .join('|');
   const unsaved = !keepsBeds && (beds === '' ? searching : beds !== taken);
   const blocker = useBlocker({
@@ -1050,6 +1274,15 @@ function DownloadSection({
               all.
             </Trans>
           )}
+          {placedAs === 'instances' && projects.some(({ isBare }) => isBare) && (
+            <>
+              {' '}
+              <Trans>
+                A project without settings gets separate copies: instances would leave their places
+                when you choose the printer.
+              </Trans>
+            </>
+          )}
         </p>
       </div>
       <div className="flex flex-col items-start gap-2">
@@ -1079,7 +1312,9 @@ function DownloadSection({
                 })}
         </Button>
         <p className="m-0 max-w-prose text-meta text-muted">
-          {requests.length === 0 ? (
+          {isEmpty ? (
+            <Trans>Tick at least one part.</Trans>
+          ) : requests.length === 0 ? (
             <Trans>There is no bed to put into a project yet.</Trans>
           ) : searching ? (
             <Trans>A search is still running. The project gets the beds found so far.</Trans>
@@ -1090,9 +1325,20 @@ function DownloadSection({
               page has the project until its first file comes.
             </Trans>
           ) : (
-            <Trans>
-              Open a project in OrcaSlicer, slice its beds and send them to the farm as usual.
-            </Trans>
+            <>
+              <Trans>
+                Open a project in OrcaSlicer, slice its beds and send them to the farm as usual.
+              </Trans>
+              {projects.some(({ isRenamed }) => isRenamed) && (
+                <>
+                  {' '}
+                  <Trans>
+                    The farm may not recognise a renamed part in such a file. If it has the part
+                    already, choose it yourself when you link the file.
+                  </Trans>
+                </>
+              )}
+            </>
           )}
         </p>
       </div>

@@ -402,6 +402,54 @@ describe('an object the farm confirmed before', () => {
   });
 });
 
+describe('an object that was renamed in a project the farm laid out', () => {
+  const parts = [
+    { id: 'part-bell', name: 'Bell' },
+    { id: 'part-clip', name: 'Clip' },
+    { id: 'part-ball', name: 'Ball (small) 2' },
+  ];
+  const nothing = knownObjects([], parts);
+  const propose = (object: string, ...rest: [Parameters<typeof proposeObjectMap>[4]?]) =>
+    proposeObjectMap([object], parts, null, nothing, ...rest)[0];
+
+  it('is the part the bed says, unless the plate says otherwise of the very object', () => {
+    const object = 'Paw_id_0_copy_0';
+    const given = new Map([[object, { partId: 'part-clip' }]]);
+    expect(propose(object, given)?.partId).toBe('part-clip');
+    const previous = [{ name: object, partId: 'part-bell' }];
+    const [own] = proposeObjectMap([object], parts, previous, nothing, given);
+    expect(own?.partId).toBe('part-bell');
+  });
+
+  it('is a new part of the given name, or the part that has it by now', () => {
+    const object = 'Bell_2_id_0_copy_0';
+    const given = new Map([[object, { newPartName: 'Bell 2' }]]);
+    expect(propose(object, given)).toEqual({ object, partId: null, newPartName: 'Bell 2' });
+    const now = [...parts, { id: 'part-bell-2', name: 'bell 2' }];
+    expect(proposeObjectMap([object], now, null, nothing, given)[0]?.partId).toBe('part-bell-2');
+  });
+
+  it('is the part with its whole name, as G-code spells it', () => {
+    expect(propose('Ball_small_2_id_0_copy_0')?.partId).toBe('part-ball');
+    expect(propose('Bell_7_id_0_copy_0')?.partId).toBe('part-bell');
+  });
+
+  it('is known by the names it had on a bed, after those the plates have now', () => {
+    const aliases = [
+      { name: 'Paw (left)', partId: 'part-clip' },
+      { name: 'clip_v3.stl', partId: 'part-clip' },
+      { name: 'Tail', partId: 'part-clip' },
+    ];
+    const versions = [[{ name: 'Tail_id_0_copy_0', partId: 'part-bell' }]];
+    const known = knownObjects(versions, parts, aliases);
+    const partOf = (object: string) =>
+      proposeObjectMap([object], parts, null, known)[0]?.partId ?? null;
+    expect(partOf('Paw_left_id_3_copy_0')).toBe('part-clip');
+    expect(partOf('clip_v3.stl_id_0_copy_0')).toBe('part-clip');
+    expect(partOf('Tail_id_0_copy_0')).toBe('part-bell');
+  });
+});
+
 describe('the plate a file belongs to', () => {
   const parts = [
     { id: 'handle', name: 'Ручка' },

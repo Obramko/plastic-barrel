@@ -29,6 +29,7 @@ import {
   UploadNotFoundError,
   UploadStateError,
 } from '@plastic-barrel/db';
+import { isBare } from '@plastic-barrel/fill';
 import { ProjectZipError, readProjectEntries, storedSource } from './project-zip.ts';
 
 const MIB = 1024 * 1024;
@@ -323,7 +324,7 @@ export class ProjectService {
 
   /**
    * The project of the bed the upload was sliced from, for a plate that waits for it: null when the
-   * upload has other objects or settings than the bed has there.
+   * upload has other objects or settings than the bed has there, or the project has no settings.
    */
   async forUploadOf(
     upload: PlateUpload,
@@ -337,6 +338,8 @@ export class ProjectService {
     const reading = await readStoredProject(this.#deps.files, file);
     const { check, info } = checkProject(reading, target, picked);
     if (check.plate !== project.plate || check.mismatch) return null;
+    // It would say that the file was sliced with the settings it has none of.
+    if (reading.kind === 'project' && isBare(reading.settings ?? {})) return null;
     return { sha256: project.sha256, info };
   }
 

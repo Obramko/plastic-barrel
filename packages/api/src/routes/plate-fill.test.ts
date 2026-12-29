@@ -386,10 +386,83 @@ describe('a file sent from a filled bed', () => {
   });
 });
 
+describe('a file from a bed whose parts were renamed', () => {
+  const RENAMED = [
+    { name: 'Wand handle', count: 1, renamedTo: 'Grip 1' },
+    { name: 'Clip.stl', count: 2, renamedTo: 'Grip 2' },
+  ];
+  const partNames = async () =>
+    (await t.parts.list({ archived: false })).map(({ name }) => name).sort();
+  const proposalOf = async (uploadId: string) =>
+    (await call('GET', `/api/uploads/${uploadId}`)).json().proposal.objectMap as Array<{
+      object: string;
+      partId: string | null;
+      newPartName: string | null;
+    }>;
+
+  it('gives the same parts, which keep their names on the farm', async () => {
+    const before = await partNames();
+    const source = await wand('Renamed wand');
+    const answer = await fill(source.versionId, 'Renamed wand', [5], { objects: RENAMED });
+    const { plateId } = answer.json().projects[0].beds[0];
+    const from = slicerPlate('Renamed wand Cat Tower 0.4', 'Renamed wand ×5 – Cat Tower 0.4');
+    expect(await send(gcode({ Grip_1: 5, Grip_2: 10 }), from)).toMatchObject({ versionNumber: 1 });
+    expect((await plateOf(plateId)).versions[0].yields).toEqual({ [handle]: 5, [clip]: 10 });
+    expect(await partNames()).toEqual(before);
+  });
+
+  it('has the parts proposed when it waits, and also when it comes from elsewhere', async () => {
+    const source = await wand('Slow wand');
+    await fill(source.versionId, 'Slow wand', [5], {
+      objects: RENAMED.map((object) => ({ ...object, renamedTo: `Slow ${object.renamedTo}` })),
+    });
+    const elsewhere = slicerPlate('print', '#1');
+    const file = gcode({ Slow_Grip_1: 3, Slow_Grip_2: 3 });
+    const { kind, uploadId } = await send(file, elsewhere);
+    expect(kind).toBe('waiting');
+    expect((await proposalOf(uploadId)).map(({ partId }) => partId)).toEqual([
+      ...Array(3).fill(handle),
+      ...Array(3).fill(clip),
+    ]);
+  });
+
+  it('proposes a part the farm does not know under its new name', async () => {
+    const source = await wand('Unknown wand');
+    // Nobody said what the clip is.
+    await t.uploads.transaction((trx) =>
+      t.plateFiles.setObjects(trx, source.versionId, [
+        { name: 'Wand_handle_id_0_copy_0', outline: null, partId: handle },
+      ]),
+    );
+    const objects = [RENAMED[0], { name: 'Clip.stl', count: 2, renamedTo: 'Handle 7' }];
+    await fill(source.versionId, 'Unknown wand', [5], { objects });
+    const from = slicerPlate('Unknown wand Cat Tower 0.4', 'Unknown wand ×5 – Cat Tower 0.4');
+    const { kind, uploadId } = await send(gcode({ Grip_1: 5, Handle_7: 10 }), from);
+    expect(kind).toBe('waiting');
+    const proposed = await proposalOf(uploadId);
+    expect(proposed[0]).toMatchObject({ partId: handle, newPartName: null });
+    expect(proposed[5]).toMatchObject({ partId: null, newPartName: 'Handle 7' });
+  });
+
+  it('becomes the next version of the plate the parts came from', async () => {
+    const source = await wand('Own wand');
+    await t.settings.setFarm({ plateAutoVersion: 'on' }, t.clock.now());
+    await fill(source.versionId, 'Own wand', [1], { objects: RENAMED });
+    const from = slicerPlate('Own wand Cat Tower 0.4', 'Own wand ×1 – Cat Tower 0.4');
+    expect(await send(gcode({ Grip_1: 1, Grip_2: 2 }), from)).toMatchObject({ versionNumber: 2 });
+    // The project it came from still knows its parts.
+    const old = slicerPlate('Own wand', 'Plate 1');
+    const file = gcode({ Wand_handle: 1, 'Clip.stl': 2 });
+    const { uploadId } = await send(file, { ...old, name: 'Own wand.gcode' });
+    expect((await proposalOf(uploadId)).map(({ partId }) => partId)).toEqual([handle, clip, clip]);
+  });
+});
+
 describe('the project of a filled bed', () => {
   /** A project with a bed of so many sets for each count, as the page writes it. */
-  const threeMf = (counts: number[], note = '') =>
+  const threeMf = (counts: number[], note = '', settings?: Record<string, string | string[]>) =>
     buildProject({
+      ...(settings === undefined ? {} : { settings }),
       objects: [
         { id: 2, name: `Wand handle${note}` },
         { id: 4, name: 'Clip.stl' },
@@ -546,6 +619,15 @@ describe('the project of a filled bed', () => {
     const versionId = await link(plates[0] as string, { Wand_handle: 4, 'Clip.stl': 10 });
     expect(await t.versionProjects.get(versionId)).toBeNull();
     expect((await call('GET', `/api/plates/${plates[0]}/project`)).statusCode).toBe(404);
+  });
+
+  it('does not go to a version when it has no settings to have sliced it with', async () => {
+    const { ids, plates } = await filled('Bare wand', [5]);
+    const settings = { compatible_machine_expression_group: ['1==0', '1==0', ''] };
+    expect((await keep(ids, threeMf([5], '', settings))).statusCode).toBe(200);
+    expect((await call('GET', `/api/plates/${plates[0]}/project`)).statusCode).toBe(200);
+    const versionId = await link(plates[0] as string, { Wand_handle: 5, 'Clip.stl': 10 });
+    expect(await t.versionProjects.get(versionId)).toBeNull();
   });
 
   it('makes way for the one the plugin sends', async () => {

@@ -3386,6 +3386,10 @@ msgstr "Виріб — це комплект деталей"
 msgid "a program on a computer"
 msgstr "програма на комп’ютері"
 
+#: src/features/fill/FillPage.tsx
+msgid "A project without settings gets separate copies: instances would leave their places when you choose the printer."
+msgstr "Проєкт без налаштувань отримає окремі копії: екземпляри зсунулися б з місць, коли ви виберете принтер."
+
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
 msgid "a queue"
@@ -8855,14 +8859,6 @@ msgid "Every page and the chat bot show a spool the same way: its colour, a firs
 msgstr "Кожна сторінка і чат-бот показують котушку однаково: її колір, перший рядок і другий рядок із подробицями."
 
 #: src/features/fill/FillPage.tsx
-msgid "Every part gets projects of its own."
-msgstr "Кожна деталь отримає власні проєкти."
-
-#: src/features/fill/FillPage.tsx
-msgid "Every part has 0, so there is nothing to lay out."
-msgstr "Для всіх деталей стоїть 0, тож розкладати нічого."
-
-#: src/features/fill/FillPage.tsx
 msgid "Every part is an object of its own, so one can be changed without the rest."
 msgstr "Кожна деталь є власним об’єктом, тож одну можна змінити, не чіпаючи решти."
 
@@ -8897,6 +8893,10 @@ msgstr "Зупиняється кожен рядок, що робить {part}, 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Every start of the scheduler, a start that waits or was dropped, and why a printer stood idle. 30 days."
 msgstr "Кожен старт планувальника, старт, що чекає чи відкинутий, і чому принтер стояв. 30 днів."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every ticked part gets projects of its own."
+msgstr "Кожна позначена деталь отримає власні проєкти."
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/notification-settings/QuietSettings.tsx
@@ -13785,6 +13785,10 @@ msgstr "Назвати"
 msgid "Name it: {name}"
 msgstr "Назвати: {name}"
 
+#: src/features/fill/FillPage.tsx
+msgid "Name of “{before}” in the project"
+msgstr "Назва «{before}» у проєкті"
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Name of the new colour"
 msgstr "Назва нового кольору"
@@ -13800,6 +13804,10 @@ msgstr "Назва нової деталі"
 #: src/features/files/PlateNameChoice.tsx
 msgid "Name of the new plate"
 msgstr "Назва нової плити"
+
+#: src/features/fill/FillPage.tsx
+msgid "Name of the part in the project"
+msgstr "Назва деталі в проєкті"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name of the plate"
@@ -14578,6 +14586,10 @@ msgstr "жодна деталь не піде далі"
 msgid "No part is archived."
 msgstr "Архівних деталей нема."
 
+#: src/features/fill/FillPage.tsx
+msgid "No part is ticked, so there is nothing to lay out."
+msgstr "Жодної деталі не позначено, тож розкладати нічого."
+
 #: src/features/production/MergePartsDialog.tsx
 #: src/features/production/PartsView.tsx
 msgid "No part matches the search."
@@ -14825,10 +14837,6 @@ msgstr "Виробів ще нема. Виріб — це те, що проси�
 msgid "No profile"
 msgstr "Без профілю"
 
-#: src/features/fill/PrinterRow.tsx
-msgid "No project for this profile yet. Send any plate for it from OrcaSlicer."
-msgstr "Для цього профілю ще немає проєкту. Надішліть будь-яку плиту для нього з OrcaSlicer."
-
 #: src/features/account/TelegramPanel.tsx
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "QR-коду поки немає: бот ферми ще не підключився до сервера. Він не запущений або не налаштований."
@@ -14865,6 +14873,10 @@ msgstr "жоден рядок не бере заряджену котушку"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "No screen is connected."
 msgstr "Жоден екран не підключено."
+
+#: src/features/fill/PrinterRow.tsx
+msgid "No settings in this project: choose the printer, filament and process in OrcaSlicer."
+msgstr "У цьому проєкті немає налаштувань: виберіть принтер, філамент і процес в OrcaSlicer."
 
 #: src/features/settings/LightsTab.tsx
 msgid "No shared lights yet."
@@ -20338,6 +20350,10 @@ msgstr "Керування"
 msgid "several colours"
 msgstr "кілька кольорів"
 
+#: src/features/fill/BedResults.tsx
+msgid "Several filaments may need a prime tower, and without settings its place is not known."
+msgstr "Для кількох філаментів може знадобитися вежа очищення, а без налаштувань її місце невідоме."
+
 #: src/ui/ColourChooser.tsx
 msgid "Shade"
 msgstr "Насиченість і яскравість"
@@ -21604,6 +21620,10 @@ msgstr "Прибрати видалену команду з рядка «{name}�
 msgid "Take a removed account out of {name}"
 msgstr "Прибрати видалений обліковий запис із рядка «{name}»"
 
+#: src/features/fill/FillPage.tsx
+msgid "Take all names from the catalog"
+msgstr "Узяти всі назви з каталогу"
+
 #. placeholder {0}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
 msgid "Take it off {0} and use it"
@@ -21612,6 +21632,14 @@ msgstr "Зняти з {0} і взяти"
 #: src/features/queues/ConditionTree.tsx
 msgid "Take NOT off"
 msgstr "Прибрати НЕ"
+
+#: src/features/fill/FillPage.tsx
+msgid "Take the name from the catalog"
+msgstr "Узяти назву з каталогу"
+
+#: src/features/fill/FillPage.tsx
+msgid "Take the name from the catalog: “{own}”"
+msgstr "Узяти назву з каталогу: «{own}»"
 
 #: src/features/fill/FillPage.tsx
 msgid "Take the part from"
@@ -22344,6 +22372,10 @@ msgstr "На фермі цього проєкту немає. Якщо у вас
 msgid "The farm does not know that these suit this profile. You can still use one."
 msgstr "Ферма не знає, що вони підходять до цього профілю. Але ви можете взяти будь-яку."
 
+#: src/features/fill/PrinterRow.tsx
+msgid "The farm does not know the bed of this printer."
+msgstr "Ферма не знає стола цього принтера."
+
 #: src/app/api.ts
 msgid "The farm does not know this provider. Reload the page."
 msgstr "Ферма не знає цього постачальника. Перезавантажте сторінку."
@@ -22377,8 +22409,8 @@ msgid "The farm does not know which filaments suit this profile. No plate prints
 msgstr "Ферма не знає, які філаменти підходять до цього профілю. Зараз ним не друкує жодна плита."
 
 #: src/features/fill/FillPage.tsx
-msgid "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
-msgstr "Ферма не знає, яка з цих деталей є «{unknown}». Щоб розкласти лише її, поставте іншим 0."
+msgid "The farm does not know which of these parts is “{unknown}”. Untick the others to lay out only it."
+msgstr "Ферма не знає, яка з цих деталей є «{unknown}». Щоб розкласти лише її, зніміть позначки з інших."
 
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."
@@ -22448,6 +22480,10 @@ msgstr "Ферма ще не знає профілів філаменту для
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "The farm knows the new filament"
 msgstr "Новий філамент записано"
+
+#: src/features/fill/FillPage.tsx
+msgid "The farm may not recognise a renamed part in such a file. If it has the part already, choose it yourself when you link the file."
+msgstr "У такому файлі ферма може не впізнати перейменовану деталь. Якщо така деталь на фермі вже є, виберіть її самі, коли прив’язуватимете файл."
 
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
@@ -23122,6 +23158,10 @@ msgstr "найбільше"
 #: src/features/settings/AiConnections.tsx
 msgid "The name of the file"
 msgstr "Назва файлу"
+
+#: src/features/fill/FillPage.tsx
+msgid "The names are for the project; the parts on the farm keep theirs."
+msgstr "Назви діють лише в проєкті: деталі на фермі не перейменовуються."
 
 #: src/features/settings/AiConnections.tsx
 msgid "the names of printers, parts, products, plates, queues, orders, locations, colours, materials and filaments, and which of them are paused;"
@@ -25538,8 +25578,8 @@ msgid "This macro is not allowed on this printer."
 msgstr "Цей макрос не дозволений на цьому принтері."
 
 #: src/features/fill/FillPage.tsx
-msgid "This many of each part make one set. With 0 a part stays off the bed."
-msgstr "Стільки деталей в одному наборі. З 0 деталь не потрапить на стіл."
+msgid "This many of each ticked part make one set."
+msgstr "Стільки кожної позначеної деталі в одному наборі."
 
 #: src/app/api.ts
 msgid "This named colour holds filaments of another colour combination. A named colour holds either single colours or one combination."
@@ -25844,6 +25884,10 @@ msgstr "Розміри й формати мініатюр"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Thumbnails"
 msgstr "Мініатюри"
+
+#: src/features/fill/FillPage.tsx
+msgid "Tick at least one part."
+msgstr "Позначте хоча б одну деталь."
 
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "Tick at least one plate."
@@ -27052,6 +27096,10 @@ msgstr "Попереджати диспетчерів"
 msgid "Warnings"
 msgstr "Попередження"
 
+#: src/features/fill/FillPage.tsx
+msgid "Was “{own}”"
+msgstr "Було «{own}»"
+
 #: src/features/archive/useArchiveText.ts
 msgid "Was in {place}, {location}"
 msgstr "Стояв: {place}, {location}"
@@ -27645,6 +27693,10 @@ msgstr "без людей"
 #: src/features/queues/ConditionTree.tsx
 msgid "Without people"
 msgstr "Без людей"
+
+#: src/features/fill/PrinterRow.tsx
+msgid "Without settings"
+msgstr "Без налаштувань"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Without the encryption key of its farm"

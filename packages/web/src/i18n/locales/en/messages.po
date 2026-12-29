@@ -3386,6 +3386,10 @@ msgstr "A product is a kit of parts"
 msgid "a program on a computer"
 msgstr "a program on a computer"
 
+#: src/features/fill/FillPage.tsx
+msgid "A project without settings gets separate copies: instances would leave their places when you choose the printer."
+msgstr "A project without settings gets separate copies: instances would leave their places when you choose the printer."
+
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
 msgid "a queue"
@@ -8855,14 +8859,6 @@ msgid "Every page and the chat bot show a spool the same way: its colour, a firs
 msgstr "Every page and the chat bot show a spool the same way: its colour, a first line and a second line with the details."
 
 #: src/features/fill/FillPage.tsx
-msgid "Every part gets projects of its own."
-msgstr "Every part gets projects of its own."
-
-#: src/features/fill/FillPage.tsx
-msgid "Every part has 0, so there is nothing to lay out."
-msgstr "Every part has 0, so there is nothing to lay out."
-
-#: src/features/fill/FillPage.tsx
 msgid "Every part is an object of its own, so one can be changed without the rest."
 msgstr "Every part is an object of its own, so one can be changed without the rest."
 
@@ -8897,6 +8893,10 @@ msgstr "Every row that makes {part} stops, in every queue of the farm."
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Every start of the scheduler, a start that waits or was dropped, and why a printer stood idle. 30 days."
 msgstr "Every start of the scheduler, a start that waits or was dropped, and why a printer stood idle. 30 days."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every ticked part gets projects of its own."
+msgstr "Every ticked part gets projects of its own."
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/notification-settings/QuietSettings.tsx
@@ -13785,6 +13785,10 @@ msgstr "Name it"
 msgid "Name it: {name}"
 msgstr "Name it: {name}"
 
+#: src/features/fill/FillPage.tsx
+msgid "Name of “{before}” in the project"
+msgstr "Name of “{before}” in the project"
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Name of the new colour"
 msgstr "Name of the new colour"
@@ -13800,6 +13804,10 @@ msgstr "Name of the new part"
 #: src/features/files/PlateNameChoice.tsx
 msgid "Name of the new plate"
 msgstr "Name of the new plate"
+
+#: src/features/fill/FillPage.tsx
+msgid "Name of the part in the project"
+msgstr "Name of the part in the project"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name of the plate"
@@ -14578,6 +14586,10 @@ msgstr "no part goes on"
 msgid "No part is archived."
 msgstr "No part is archived."
 
+#: src/features/fill/FillPage.tsx
+msgid "No part is ticked, so there is nothing to lay out."
+msgstr "No part is ticked, so there is nothing to lay out."
+
 #: src/features/production/MergePartsDialog.tsx
 #: src/features/production/PartsView.tsx
 msgid "No part matches the search."
@@ -14825,10 +14837,6 @@ msgstr "No products yet. A product is what an order asks for, such as a cat wand
 msgid "No profile"
 msgstr "No profile"
 
-#: src/features/fill/PrinterRow.tsx
-msgid "No project for this profile yet. Send any plate for it from OrcaSlicer."
-msgstr "No project for this profile yet. Send any plate for it from OrcaSlicer."
-
 #: src/features/account/TelegramPanel.tsx
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
@@ -14865,6 +14873,10 @@ msgstr "no row takes the loaded spool"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "No screen is connected."
 msgstr "No screen is connected."
+
+#: src/features/fill/PrinterRow.tsx
+msgid "No settings in this project: choose the printer, filament and process in OrcaSlicer."
+msgstr "No settings in this project: choose the printer, filament and process in OrcaSlicer."
 
 #: src/features/settings/LightsTab.tsx
 msgid "No shared lights yet."
@@ -20338,6 +20350,10 @@ msgstr "Setup"
 msgid "several colours"
 msgstr "several colours"
 
+#: src/features/fill/BedResults.tsx
+msgid "Several filaments may need a prime tower, and without settings its place is not known."
+msgstr "Several filaments may need a prime tower, and without settings its place is not known."
+
 #: src/ui/ColourChooser.tsx
 msgid "Shade"
 msgstr "Shade"
@@ -21604,6 +21620,10 @@ msgstr "Take a deleted team out of {name}"
 msgid "Take a removed account out of {name}"
 msgstr "Take a removed account out of {name}"
 
+#: src/features/fill/FillPage.tsx
+msgid "Take all names from the catalog"
+msgstr "Take all names from the catalog"
+
 #. placeholder {0}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
 msgid "Take it off {0} and use it"
@@ -21612,6 +21632,14 @@ msgstr "Take it off {0} and use it"
 #: src/features/queues/ConditionTree.tsx
 msgid "Take NOT off"
 msgstr "Take NOT off"
+
+#: src/features/fill/FillPage.tsx
+msgid "Take the name from the catalog"
+msgstr "Take the name from the catalog"
+
+#: src/features/fill/FillPage.tsx
+msgid "Take the name from the catalog: “{own}”"
+msgstr "Take the name from the catalog: “{own}”"
 
 #: src/features/fill/FillPage.tsx
 msgid "Take the part from"
@@ -22344,6 +22372,10 @@ msgstr "The farm does not have the project. If you still have the file that was 
 msgid "The farm does not know that these suit this profile. You can still use one."
 msgstr "The farm does not know that these suit this profile. You can still use one."
 
+#: src/features/fill/PrinterRow.tsx
+msgid "The farm does not know the bed of this printer."
+msgstr "The farm does not know the bed of this printer."
+
 #: src/app/api.ts
 msgid "The farm does not know this provider. Reload the page."
 msgstr "The farm does not know this provider. Reload the page."
@@ -22377,8 +22409,8 @@ msgid "The farm does not know which filaments suit this profile. No plate prints
 msgstr "The farm does not know which filaments suit this profile. No plate prints with it now."
 
 #: src/features/fill/FillPage.tsx
-msgid "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
-msgstr "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
+msgid "The farm does not know which of these parts is “{unknown}”. Untick the others to lay out only it."
+msgstr "The farm does not know which of these parts is “{unknown}”. Untick the others to lay out only it."
 
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."
@@ -22448,6 +22480,10 @@ msgstr "The farm knows no filament profiles for this printer yet. Upload a slice
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "The farm knows the new filament"
 msgstr "The farm knows the new filament"
+
+#: src/features/fill/FillPage.tsx
+msgid "The farm may not recognise a renamed part in such a file. If it has the part already, choose it yourself when you link the file."
+msgstr "The farm may not recognise a renamed part in such a file. If it has the part already, choose it yourself when you link the file."
 
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
@@ -23122,6 +23158,10 @@ msgstr "the most"
 #: src/features/settings/AiConnections.tsx
 msgid "The name of the file"
 msgstr "The name of the file"
+
+#: src/features/fill/FillPage.tsx
+msgid "The names are for the project; the parts on the farm keep theirs."
+msgstr "The names are for the project; the parts on the farm keep theirs."
 
 #: src/features/settings/AiConnections.tsx
 msgid "the names of printers, parts, products, plates, queues, orders, locations, colours, materials and filaments, and which of them are paused;"
@@ -25538,8 +25578,8 @@ msgid "This macro is not allowed on this printer."
 msgstr "This macro is not allowed on this printer."
 
 #: src/features/fill/FillPage.tsx
-msgid "This many of each part make one set. With 0 a part stays off the bed."
-msgstr "This many of each part make one set. With 0 a part stays off the bed."
+msgid "This many of each ticked part make one set."
+msgstr "This many of each ticked part make one set."
 
 #: src/app/api.ts
 msgid "This named colour holds filaments of another colour combination. A named colour holds either single colours or one combination."
@@ -25844,6 +25884,10 @@ msgstr "Thumbnail sizes and formats"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Thumbnails"
 msgstr "Thumbnails"
+
+#: src/features/fill/FillPage.tsx
+msgid "Tick at least one part."
+msgstr "Tick at least one part."
 
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "Tick at least one plate."
@@ -27052,6 +27096,10 @@ msgstr "Warn the dispatchers"
 msgid "Warnings"
 msgstr "Warnings"
 
+#: src/features/fill/FillPage.tsx
+msgid "Was “{own}”"
+msgstr "Was “{own}”"
+
 #: src/features/archive/useArchiveText.ts
 msgid "Was in {place}, {location}"
 msgstr "Was in {place}, {location}"
@@ -27645,6 +27693,10 @@ msgstr "without people"
 #: src/features/queues/ConditionTree.tsx
 msgid "Without people"
 msgstr "Without people"
+
+#: src/features/fill/PrinterRow.tsx
+msgid "Without settings"
+msgstr "Without settings"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Without the encryption key of its farm"

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bedNames,
   type FillBed,
   fillBedName,
   fillBedObjects,
   fillFileName,
   fillParts,
   matchFillBed,
+  projectObjectName,
   sameSet,
 } from './fill-beds.ts';
 
@@ -143,7 +145,78 @@ describe('fillParts', () => {
   });
 });
 
+describe('parts whose names end in a number', () => {
+  const objects = [
+    { name: 'Clip_1_id_0_copy_0', partId: CLIP },
+    { name: 'Clip_2_id_1_copy_0', partId: HANDLE },
+  ];
+
+  it('are told apart on the version they come from', () => {
+    const set = [
+      { name: 'Clip 1', count: 1 },
+      { name: 'Clip 2', count: 1 },
+    ];
+    const source = { copies: [], objects, yields: {} };
+    expect(fillParts(set, source).map(({ partId }) => partId)).toEqual([CLIP, HANDLE]);
+  });
+
+  it('are told apart on a bed that is sent', () => {
+    const wanted = bed({
+      objects: [
+        { name: 'Clip 1', count: 1, partId: CLIP },
+        { name: 'Clip 2', count: 1, partId: HANDLE },
+      ],
+    });
+    expect(
+      fillBedObjects(
+        objects.map(({ name }) => name),
+        wanted,
+      ),
+    ).toEqual(objects);
+    // Without the slicer's own number the 2 may be a copy's.
+    expect(fillBedObjects(['Clip_1', 'Clip_2'], wanted)).toBeNull();
+  });
+});
+
+describe('bedNames', () => {
+  it('gives a renamed object its part, and a part the farm does not know the new name', () => {
+    const renamed = bed({
+      objects: [
+        { name: 'Paw clip', source: 'Clip.stl', count: 1, partId: CLIP },
+        { name: 'Bell 2', source: 'body7.stl', count: 1 },
+        { name: 'ball', source: 'ball.stl', count: 1 },
+      ],
+    });
+    const objects = ['Paw_clip_id_0_copy_0', 'Bell_2_id_1_copy_0', 'ball_id_2_copy_0'];
+    expect([...bedNames([...objects, 'Wipe_tower'], renamed)]).toEqual([
+      ['Paw_clip_id_0_copy_0', { partId: CLIP }],
+      ['Bell_2_id_1_copy_0', { newPartName: 'Bell 2' }],
+    ]);
+  });
+});
+
+describe('projectObjectName', () => {
+  it('leaves out what a line of G-code cannot hold', () => {
+    expect(projectObjectName('  Paw\u00a0clip\n<left>  ')).toBe('Paw clip <left>');
+  });
+
+  it('is empty for a name without a letter or a digit, which G-code loses', () => {
+    expect(projectObjectName(' !? ')).toBe('');
+  });
+
+  it('is no longer than the name of a part', () => {
+    expect(projectObjectName('a'.repeat(120))).toHaveLength(100);
+  });
+});
+
 describe('sameSet', () => {
+  it('goes by the names the objects had before they were renamed', () => {
+    const before = [{ name: 'Clip.stl', count: 1 }];
+    const after = [{ name: 'Paw clip', source: 'Clip.stl', count: 1 }];
+    expect(sameSet(before, after)).toBe(true);
+    expect(sameSet([{ name: 'Paw clip', count: 1 }], after)).toBe(false);
+  });
+
   it('compares names and counts in any order', () => {
     const set = [
       { name: 'Handle', count: 1 },

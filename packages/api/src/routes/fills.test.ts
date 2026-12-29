@@ -40,7 +40,13 @@ beforeAll(async () => {
   // The farm knows a smaller bed than the project's 200 × 200 mm.
   const bed = { polygon: rectangleBed(100, 100), exclude: [], maxHeight: 250 };
   const model = await t.models.createModel({ vendor: 'Whisker Works', name: 'Cat Tower', bed });
-  tower = (await t.models.createProfile({ modelId: model.id, name: 'Cat Tower 0.4' })).id;
+  tower = (
+    await t.models.createProfile({
+      modelId: model.id,
+      name: 'Cat Tower 0.4',
+      nozzleDiameters: [0.6],
+    })
+  ).id;
   const part = (await t.parts.create('Bracket')).id;
   const pla = await t.colours.createProfile({
     name: 'Cat PLA',
@@ -147,9 +153,37 @@ describe('fills API', { timeout: 60_000 }, () => {
     );
     expect(objects(instances.rawPayload)).toBe(1);
 
+    const names = ['Paw "left" & <right>'];
+    const renamed = await call('POST', '/api/fills', body({ names }));
+    expect(renamed.json()).toMatchObject({ id, state: 'ended', request: { names } });
+    const named = await call('GET', `/api/fills/${id}/projects/0?name=Paw&counts=5`);
+    expect(openProject(named.rawPayload).plates[0]?.parts[0]?.name).toBe(names[0]);
+
     const missing = await call('GET', `/api/fills/${id}/projects/0?name=Bracket&counts=6`);
     expect([missing.statusCode, missing.json().code]).toEqual([404, 'fill_bed_not_found']);
     expect((await call('GET', `/api/fills/${id}/projects/1?name=B&counts=1`)).statusCode).toBe(404);
+  });
+
+  it('fills the bed of a printer without settings', async () => {
+    const printers = [{ printerProfileId: tower, versionId: null }];
+    const { id } = (await call('POST', '/api/fills', body({ printers }))).json();
+    const job = await ended(id);
+    expect(job).toMatchObject({
+      state: 'ended',
+      request: { printers },
+      projects: [{ versionId: null, problem: null, most: 5, bed: { width: 100, offset: [0, 0] } }],
+    });
+    expect(job.request.printers).toEqual(printers);
+    const file = await call('GET', `/api/fills/${id}/projects/0?name=Bracket&counts=5`);
+    const { settings } = openProject(file.rawPayload);
+    expect(settings).toMatchObject({
+      printable_area: ['0x0', '100x0', '100x100', '0x100'],
+      nozzle_diameter: ['0.6'],
+    });
+    expect(settings).not.toHaveProperty('layer_height');
+    const { problem: _, ...found } = job.projects[0];
+    const taken = await call('POST', '/api/fills', body({ printers, found: [found] }), purrs);
+    expect(taken.json()).toMatchObject({ state: 'ended', projects: [{ beds: found.beds }] });
   });
 
   it('goes on from what was found elsewhere, and rests when it is paused', async () => {

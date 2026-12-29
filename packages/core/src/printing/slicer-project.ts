@@ -330,18 +330,24 @@ export function readSlicerProject(entries: ProjectEntries): ProjectReading {
 }
 
 /**
- * An object's name as both a project and a gcode give it: without OrcaSlicer's `_id_N_copy_M` and a
- * trailing copy number (`handle_1`), in lower case, with every run of characters other than letters
- * and digits one `_`, so it does not matter how the slicer rewrote spaces for the printer. Both
- * sides lose the same number, so "Bolt 1" and "Bolt 2" count as two copies of one name everywhere.
+ * An object's name as both a project and a gcode give it: without OrcaSlicer's `_id_N_copy_M`, in
+ * lower case, with every run of characters other than letters and digits one `_`, so it does not
+ * matter how the slicer rewrote spaces for the printer.
  */
-export function projectObjectKey(name: string): string {
+export function objectNameKey(name: string): string {
   return name
     .replace(/_id_\d+_copy_\d+$/i, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '_')
-    .replace(/^_+|_+$/g, '')
-    .replace(/_\d+$/, '');
+    .replace(/^_+|_+$/g, '');
+}
+
+/**
+ * The same without a trailing copy number (`handle_1`). Both sides lose the same number, so "Bolt 1"
+ * and "Bolt 2" count as two copies of one name everywhere.
+ */
+export function projectObjectKey(name: string): string {
+  return objectNameKey(name).replace(/_\d+$/, '');
 }
 
 /** Objects of a gcode that are no model: a wipe or prime tower. */

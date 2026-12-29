@@ -7,6 +7,7 @@ import {
   type UploadProposal,
 } from '@plastic-barrel/core';
 import type {
+  FillBedRepository,
   PartRepository,
   PlateFileRepository,
   PlateRepository,
@@ -20,6 +21,7 @@ export interface PlateMatchingDeps {
   parts: Pick<PartRepository, 'list'>;
   plateFiles: Pick<PlateFileRepository, 'objectsOf'>;
   uploads: Pick<PlateUploadRepository, 'lastFileNames'>;
+  fillBeds: Pick<FillBedRepository, 'aliases'>;
 }
 
 /** What the farm goes by when it proposes a file's plate and parts (M2b spec 2.3, 2.4). */
@@ -64,10 +66,11 @@ const compared = (plate: PlateWithVersions) =>
   currentVersion(plate, plate.versions) ?? plate.versions.at(-1) ?? null;
 
 export async function readPlateMatching(deps: PlateMatchingDeps): Promise<PlateMatching> {
-  const [plates, parts, lastFiles] = await Promise.all([
+  const [plates, parts, lastFiles, aliases] = await Promise.all([
     deps.plates.list(),
     deps.parts.list({ archived: false }),
     deps.uploads.lastFileNames(),
+    deps.fillBeds.aliases(),
   ]);
   const objects = await deps.plateFiles.objectsOf(
     plates.flatMap((plate) => compared(plate)?.id ?? []),
@@ -86,7 +89,7 @@ export async function readPlateMatching(deps: PlateMatchingDeps): Promise<PlateM
     plates,
     parts,
     names: namedParts(parts),
-    known: knownObjects(objects.values(), parts),
+    known: knownObjects(objects.values(), parts, aliases),
     compared,
     candidate,
     candidates: (profileId) =>
@@ -109,6 +112,12 @@ export function knownSince(
     names,
     null,
     known,
+    // The name a bed gave the part may end in a number that the object's name alone does not keep.
+    new Map(
+      objectMap.flatMap(({ object, newPartName }) =>
+        newPartName === null ? [] : [[object, { newPartName }]],
+      ),
+    ),
   );
   return objectMap.map((entry, i) => (entry.newPartName === null ? entry : (now[i] ?? entry)));
 }
