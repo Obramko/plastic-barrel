@@ -2,8 +2,10 @@ import {
   areaOf,
   type Bed,
   bedOf,
+  boundsOf,
   type Clock,
   DEFAULTS,
+  faults,
   type Item,
   type Obstacle,
   type Outline,
@@ -11,6 +13,7 @@ import {
   type Placement,
   type Point,
   type ProjectPart,
+  place,
   type Refusal,
   refusal,
   type Settings,
@@ -76,7 +79,14 @@ export type SearchEvent =
   /** `dense` is false when the denser search could not run. */
   | { kind: 'end'; dense: boolean };
 
-/** The bed of the settings, cut to the one the farm knows. */
+/** From this share of the project's bed on, the farm's is the same bed measured otherwise. */
+const SAME_BED = 0.9;
+
+/**
+ * The bed of the settings, cut to the one the farm knows. A half of it, such as a copy mode has, is
+ * where the farm says; a whole one that is only a little smaller lies in the middle, where the
+ * slicer puts what it centres.
+ */
 export function bedFor(
   settings: Settings,
   farmBed: FarmBed | null,
@@ -88,16 +98,24 @@ export function bedFor(
   const originY = Math.min(...corners.map(([, y]) => y as number));
   const left = farmBed.originX - originX;
   const front = farmBed.originY - originY;
-  const x = Math.max(0, left);
-  const y = Math.max(0, front);
+  const whole =
+    farmBed.shape === 'rectangle' &&
+    farmBed.width >= SAME_BED * bed.width &&
+    farmBed.depth >= SAME_BED * bed.depth;
+  const x = Math.max(0, whole ? (bed.width - farmBed.width) / 2 : left);
+  const y = Math.max(0, whole ? (bed.depth - farmBed.depth) / 2 : front);
   const move = (points: ReadonlyArray<readonly number[]>, dx: number, dy: number) =>
     points.map(([a, b]): Point => [(a as number) - dx, (b as number) - dy]);
   const own = (points: ReadonlyArray<readonly number[]>) => move(points, originX + x, originY + y);
   const height = Math.min(bed.height ?? Number.POSITIVE_INFINITY, farmBed.maxHeight);
   return {
     bed: {
-      width: Math.min(bed.width, left + farmBed.width) - x,
-      depth: Math.min(bed.depth, front + farmBed.depth) - y,
+      width: whole
+        ? Math.min(bed.width, farmBed.width)
+        : Math.min(bed.width, left + farmBed.width) - x,
+      depth: whole
+        ? Math.min(bed.depth, farmBed.depth)
+        : Math.min(bed.depth, front + farmBed.depth) - y,
       height,
       allowed:
         farmBed.shape === 'rectangle'
@@ -112,6 +130,37 @@ export function bedFor(
   };
 }
 
+/** Into how many steps the way to the middle is cut where something may be in it. */
+const STEPS = 64;
+
+/** The layout moved as a whole to the middle of the bed, or as near as its excluded areas allow. */
+function centred(items: readonly Item[], bed: Bed, placements: Placement[], spacing: number) {
+  const boxes = placements.map((placement) =>
+    boundsOf(place((items[placement.item] as Item).outline, placement)),
+  );
+  const middle = (low: 0 | 1, high: 2 | 3) =>
+    (Math.min(...boxes.map((box) => box[low])) + Math.max(...boxes.map((box) => box[high]))) / 2;
+  const free = (moved: Placement[]) =>
+    moved.every((placement) => faults(items, bed, spacing, [placement]).length === 0);
+  const towards = (from: Placement[], dx: number, dy: number): Placement[] => {
+    if (Math.hypot(dx, dy) < 0.001) return from;
+    for (let step = STEPS; step > 0; step--) {
+      const part = step / STEPS;
+      const moved = from.map((p) => ({ ...p, x: p.x + dx * part, y: p.y + dy * part }));
+      if (free(moved)) return moved;
+    }
+    return from;
+  };
+  const dx = bed.width / 2 - middle(0, 2);
+  const dy = bed.depth / 2 - middle(1, 3);
+  const near = towards(placements, dx, dy);
+  // What stands in the way of one direction may leave the other open.
+  const [before, after] = [placements[0], near[0]];
+  if (before === undefined || after === undefined) return near;
+  const [leftX, leftY] = [dx - (after.x - before.x), dy - (after.y - before.y)];
+  return towards(towards(near, leftX, 0), 0, leftY);
+}
+
 /** The first `sets` sets of a larger layout. */
 function take(items: readonly SearchItem[], placements: readonly Placement[], sets: number) {
   const left = items.map(({ count }) => count * sets);
@@ -124,10 +173,26 @@ function take(items: readonly SearchItem[], placements: readonly Placement[], se
  * Finds the beds of one group on one printer. The wanted counts come first, in rows or from the
  * bitmap, which takes about a second; then the largest layout grows by one set at a time. A count
  * neither finds alone is taken out of a larger layout, so every count up to the largest has a bed.
+ * Each stands in the middle of the bed.
  *
  * It blocks between two events and belongs in a worker.
  */
 export function* layouts(
+  task: SearchTask,
+  module: WasmModule | null,
+  clock: Clock,
+): Generator<SearchEvent, void> {
+  const { bed } = bedFor(task.settings, task.farmBed);
+  for (const event of found(task, module, clock)) {
+    if (event.kind !== 'layout') yield event;
+    else {
+      const placements = centred(task.items, bed, event.placements, task.spacing);
+      yield { ...event, placements };
+    }
+  }
+}
+
+function* found(
   task: SearchTask,
   module: WasmModule | null,
   clock: Clock,
