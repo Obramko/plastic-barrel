@@ -13680,6 +13680,8 @@ export interface paths {
                             objects: {
                                 name: string;
                                 count: number;
+                                /** @description What the object is called in the project that is made. The farm knows its part by it when the bed is sent, and a part it does not know yet is proposed under this name. The parts of the farm keep their names. */
+                                renamedTo?: string;
                             }[];
                             /** @description How many sets each bed of the project holds; one bed per count. */
                             counts: number[];
@@ -13841,6 +13843,8 @@ export interface paths {
                                     most: boolean;
                                     /** @description Millimetres between two parts. */
                                     spacing: number;
+                                    /** @description What the projects call the parts, in the order the version’s project has them; its own names without it. An empty one leaves that part its name. A request with nothing else changed starts no search. */
+                                    names?: string[];
                                     printers: {
                                         /** Format: uuid */
                                         printerProfileId: string;
@@ -13932,6 +13936,8 @@ export interface paths {
                         most: boolean;
                         /** @description Millimetres between two parts. */
                         spacing: number;
+                        /** @description What the projects call the parts, in the order the version’s project has them; its own names without it. An empty one leaves that part its name. A request with nothing else changed starts no search. */
+                        names?: string[];
                         printers: {
                             /** Format: uuid */
                             printerProfileId: string;
@@ -14024,6 +14030,8 @@ export interface paths {
                                 most: boolean;
                                 /** @description Millimetres between two parts. */
                                 spacing: number;
+                                /** @description What the projects call the parts, in the order the version’s project has them; its own names without it. An empty one leaves that part its name. A request with nothing else changed starts no search. */
+                                names?: string[];
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;
@@ -14195,6 +14203,8 @@ export interface paths {
                                 most: boolean;
                                 /** @description Millimetres between two parts. */
                                 spacing: number;
+                                /** @description What the projects call the parts, in the order the version’s project has them; its own names without it. An empty one leaves that part its name. A request with nothing else changed starts no search. */
+                                names?: string[];
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;
@@ -14343,6 +14353,8 @@ export interface paths {
                                 most: boolean;
                                 /** @description Millimetres between two parts. */
                                 spacing: number;
+                                /** @description What the projects call the parts, in the order the version’s project has them; its own names without it. An empty one leaves that part its name. A request with nothing else changed starts no search. */
+                                names?: string[];
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;
@@ -14482,6 +14494,8 @@ export interface paths {
                                 most: boolean;
                                 /** @description Millimetres between two parts. */
                                 spacing: number;
+                                /** @description What the projects call the parts, in the order the version’s project has them; its own names without it. An empty one leaves that part its name. A request with nothing else changed starts no search. */
+                                names?: string[];
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;
@@ -14628,6 +14642,8 @@ export interface paths {
                                 most: boolean;
                                 /** @description Millimetres between two parts. */
                                 spacing: number;
+                                /** @description What the projects call the parts, in the order the version’s project has them; its own names without it. An empty one leaves that part its name. A request with nothing else changed starts no search. */
+                                names?: string[];
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;

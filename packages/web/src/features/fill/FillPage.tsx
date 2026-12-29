@@ -2,7 +2,7 @@ import { ArrowLeft, Download } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { FillComputeAt } from '@plastic-barrel/core';
-import { fillBedName, fillFileName } from '@plastic-barrel/core';
+import { fillBedName, fillFileName, PART_NAME_MAX, projectObjectName } from '@plastic-barrel/core';
 import {
   type BarePrinter,
   bareId,
@@ -39,6 +39,7 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { TextField } from '../../ui/TextField.tsx';
 import { BackLink, LoadState } from '../production/bits.tsx';
 import { shownVersion } from '../production/currentVersion.ts';
 import {
@@ -52,7 +53,16 @@ import { CountChoice } from './CountChoice.tsx';
 import { type Compute, storeCompute, storedCompute } from './computeMemory.ts';
 import type { Engine, Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
-import { askOf, choicesOf, type FillJob, foundOf, isRunning, keyOf, savedOf } from './job.ts';
+import {
+  askOf,
+  choicesOf,
+  type FillJob,
+  foundOf,
+  isRunning,
+  keyOf,
+  savedOf,
+  searchesOf,
+} from './job.ts';
 import { keepProject } from './keepProject.ts';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
 import { storedPlacedAs, storePlacedAs } from './placedAsMemory.ts';
@@ -67,6 +77,7 @@ import {
   partSet,
   platesToFill,
   profilesByModel,
+  projectNames,
   settingsVersions,
 } from './plan.ts';
 import { ServerState } from './ServerState.tsx';
@@ -144,7 +155,8 @@ function FillPlate({
   const navigate = useNavigate();
   // The way back stays when the person goes on to choose the parts themselves.
   const [cameFor] = useState(partId);
-  const farmParts = useQuery(partsQuery(api)).data ?? [];
+  const partsOfFarm = useQuery(partsQuery(api));
+  const farmParts = partsOfFarm.data ?? [];
   const wantedPart = farmParts.find((part) => part.id === cameFor);
   const tools = useFillTools();
   // The version the page began with: a newer one that arrives meanwhile must not throw work away.
@@ -252,14 +264,16 @@ function FillPlate({
         tools !== null &&
         version !== undefined &&
         known &&
-        !objects.isPending ? (
+        !objects.isPending &&
+        !partsOfFarm.isPending ? (
         <Fill
           plate={plate}
           versionId={version.id}
           plates={plates}
           profiles={profiles}
           parts={parts}
-          names={namedParts(parts, farmParts, confirmed)}
+          named={namedParts(parts, farmParts, confirmed)}
+          farmParts={farmParts}
           source={source.data.value}
           tools={tools}
           computeAt={server.data?.computeAt ?? 'browser'}
@@ -310,7 +324,8 @@ function Fill({
   plates,
   profiles,
   parts,
-  names,
+  named,
+  farmParts,
   source,
   tools,
   computeAt,
@@ -324,8 +339,10 @@ function Fill({
   plates: readonly Plate[];
   profiles: readonly PrinterProfile[];
   parts: readonly SourcePart[];
-  /** The same parts as the farm knows them, which the beds are named after. */
-  names: readonly NamedPart[];
+  /** The same parts as the farm knows them. */
+  named: readonly NamedPart[];
+  /** All parts of the farm. */
+  farmParts: ReadonlyArray<{ name: string }>;
   /** The settings of the source's own project. */
   source: VersionSettings;
   tools: FillTools;
@@ -374,6 +391,21 @@ function Fill({
       perSet: first?.[part] || copies,
     }));
   });
+  const defaults = projectNames(named, [], farmParts);
+  /** The names the person gave the parts; null for a part that keeps its own. */
+  const [typed, setTyped] = useState<Array<string | null>>(() =>
+    defaults.map((name, part) => {
+      const own = before?.names?.[part] ?? '';
+      return own === '' || own === name ? null : own;
+    }),
+  );
+  /** What the projects call the parts, and what their beds are named after. */
+  const names = projectNames(named, typed, farmParts);
+  const rename = (part: number, text: string) => {
+    const name = projectObjectName(text);
+    const own = name === '' || name === defaults[part] ? null : name;
+    setTyped((all) => all.map((other, at) => (at === part ? own : other)));
+  };
   const [offered, setOffered] = useState(() =>
     sorted([...FIRST_COUNTS, ...(before?.wanted.counts ?? [])]),
   );
@@ -461,10 +493,15 @@ function Fill({
 
   const products = useQuery(productsQuery(api)).data ?? [];
   const counts = laidOut.map(({ isTicked, perSet }) => (isTicked ? perSet : 0));
-  const groups = groupsOf(names, how, counts, products);
+  const groups = groupsOf(
+    named.map(({ partId }, part) => ({ name: names[part] as string, partId })),
+    how,
+    counts,
+    products,
+  );
   const server = useServerFill(
     plate.id,
-    askOf(versionId, groups, { wanted, spacing, printers: chosen }),
+    askOf(versionId, groups, { wanted, spacing, printers: chosen, names }),
     onServer,
     begun?.job ?? null,
     {
@@ -534,12 +571,18 @@ function Fill({
         printer,
         printerProfileId: row.profileId,
         isBare: row.versionId === null,
-        objects: group.items.map(({ part, count }) => ({ name: parts[part]?.name ?? '', count })),
+        objects: group.items.map(({ part, count }) => {
+          const name = parts[part]?.name ?? '';
+          const own = names[part] as string;
+          return { name, count, ...(own === name ? {} : { renamedTo: own }) };
+        }),
+        isRenamed: group.items.some(({ part }) => names[part] !== defaults[part]),
         counts,
         request: {
           file: `${fillFileName([group.name, printer])}.3mf`,
           versionId: settingsId(row) ?? '',
           parts: group.items.map(({ part }) => part),
+          names: group.items.map(({ part }) => names[part] as string),
           as: placedAs,
           offset: view.bed.offset,
           beds: counts.map((count) => ({
@@ -577,9 +620,20 @@ function Fill({
     // The sections name the settings, so the fields' own labels step down.
     <InGroupContext value={true}>
       <div className="flex max-w-[80rem] flex-col gap-6">
-        {parts.length > 1 && (
+        {parts.length === 1 ? (
+          <div className="max-w-96">
+            <NameField
+              label={t`Name of the part in the project`}
+              name={names[0] as string}
+              own={defaults[0] as string}
+              onName={(name) => rename(0, name)}
+            />
+          </div>
+        ) : (
           <PartsSection
-            parts={parts}
+            names={names}
+            defaults={defaults}
+            onName={rename}
             how={how}
             onHow={(next) => {
               setHow(next);
@@ -759,12 +813,15 @@ async function writeOnServer(
   projects: readonly FilledProject[],
 ): Promise<Written> {
   const files: ProjectFile[] = [];
+  // It writes the names of the parts that its job has.
+  const job = await server.settled();
+  const searches = job === null ? new Map<string, never>() : searchesOf(job);
   for (const { key, name, counts, request } of projects) {
-    const project = server.searches.get(key)?.project;
-    if (server.job === null || project === undefined) throw new Error('the job is gone');
+    const project = searches.get(key)?.project;
+    if (job === null || project === undefined) throw new Error('the job is gone');
     const { data, error, response } = await api.GET('/api/fills/{id}/projects/{project}', {
       params: {
-        path: { id: server.job.id, project },
+        path: { id: job.id, project },
         query: { name, counts: counts.join(','), as: request.as },
       },
       parseAs: 'arrayBuffer',
@@ -775,15 +832,60 @@ async function writeOnServer(
   return { files, archive: files.length > 1 ? await engine.archive(files) : null };
 }
 
+/** The name of a part in the projects. It counts once the person leaves the field; empty, the part gets its own back. */
+function NameField({
+  label,
+  labelHidden = false,
+  name,
+  own,
+  isDisabled = false,
+  onName,
+}: {
+  label: string;
+  labelHidden?: boolean;
+  name: string;
+  /** The name it has without another. */
+  own: string;
+  isDisabled?: boolean;
+  onName: (name: string) => void;
+}) {
+  const { t } = useLingui();
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <TextField
+      label={label}
+      labelHidden={labelHidden}
+      value={draft ?? name}
+      placeholder={own}
+      maxLength={PART_NAME_MAX}
+      isDisabled={isDisabled}
+      onChange={setDraft}
+      onBlur={() => {
+        if (draft !== null) onName(draft);
+        setDraft(null);
+      }}
+      onKeyDown={({ key, target }) => {
+        if (key === 'Enter') (target as HTMLElement).blur();
+      }}
+      {...(name === own ? {} : { description: t`Was “${own}”` })}
+    />
+  );
+}
+
 function PartsSection({
-  parts,
+  names,
+  defaults,
+  onName,
   how,
   onHow,
   laidOut,
   onLaidOut,
   unknown,
 }: {
-  parts: readonly SourcePart[];
+  names: readonly string[];
+  /** The names without those a person gave. */
+  defaults: readonly string[];
+  onName: (part: number, name: string) => void;
   how: How;
   onHow: (how: How) => void;
   laidOut: readonly LaidOut[];
@@ -803,33 +905,47 @@ function PartsSection({
           </Trans>
         </Alert>
       )}
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
-        <SegmentedControl
-          layout="stacked"
-          label={t`How to fill`}
-          options={[
-            { id: 'sets', label: t`Together, in sets` },
-            { id: 'each', label: t`Each on its own` },
-          ]}
-          value={how}
-          onChange={onHow}
-        />
+      <SegmentedControl
+        layout="stacked"
+        label={t`How to fill`}
+        options={[
+          { id: 'sets', label: t`Together, in sets` },
+          { id: 'each', label: t`Each on its own` },
+        ]}
+        value={how}
+        onChange={onHow}
+      />
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {laidOut.map((own, part) => {
-          const label = partName(parts[part]?.name ?? '');
+          const label = names[part] as string;
+          const before = defaults[part] as string;
           const change = (next: Partial<LaidOut>) =>
             onLaidOut(laidOut.map((other, at) => (at === part ? { ...other, ...next } : other)));
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: two parts may have one name
-            <div key={part} className="flex min-w-0 flex-col">
-              <Checkbox
-                isSelected={own.isTicked}
-                onChange={(isTicked) => change({ isTicked })}
-                className="font-medium"
-              >
-                <span className="min-w-0 break-words">{label}</span>
-              </Checkbox>
+            <li
+              // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a version stay in their order
+              key={part}
+              className="flex flex-wrap items-start gap-x-4 gap-y-1"
+            >
+              <div className="flex min-w-0 max-w-96 flex-1 basis-60 items-start">
+                <Checkbox
+                  aria-label={label}
+                  isSelected={own.isTicked}
+                  onChange={(isTicked) => change({ isTicked })}
+                />
+                <div className="min-w-0 flex-1">
+                  <NameField
+                    label={t`Name of “${before}” in the project`}
+                    labelHidden
+                    name={label}
+                    own={before}
+                    isDisabled={!own.isTicked}
+                    onName={(name) => onName(part, name)}
+                  />
+                </div>
+              </div>
               {how === 'sets' && (
-                <div className={own.isTicked ? '' : 'opacity-60'}>
+                <div className={`pl-11 desk:pl-0 ${own.isTicked ? '' : 'opacity-60'}`}>
                   <NumberField
                     label={label}
                     labelHidden
@@ -843,10 +959,10 @@ function PartsSection({
                   />
                 </div>
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
       <p className="m-0 max-w-prose text-meta text-muted">
         {isEmpty ? (
           <Trans>No part is ticked, so there is nothing to lay out.</Trans>
@@ -854,7 +970,8 @@ function PartsSection({
           <Trans>Every ticked part gets projects of its own.</Trans>
         ) : (
           <Trans>This many of each ticked part make one set.</Trans>
-        )}
+        )}{' '}
+        <Trans>The names are for the project; the parts on the farm keep theirs.</Trans>
       </p>
     </Section>
   );
@@ -871,7 +988,9 @@ interface FilledProject {
   /** It has no settings. */
   isBare: boolean;
   /** The objects of one set, by their names in the source project. */
-  objects: Array<{ name: string; count: number }>;
+  objects: Array<{ name: string; count: number; renamedTo?: string }>;
+  /** A person gave a part another name, which the farm only learns when it makes the plates. */
+  isRenamed: boolean;
   counts: number[];
   request: ProjectRequest;
 }
@@ -988,7 +1107,9 @@ function DownloadSection({
   );
   const requests = projects.map(({ request }) => request);
   const beds = requests
-    .map((request) => [request.file, ...request.beds.map((bed) => bed.name)].join('/'))
+    .map((request) =>
+      [request.file, ...(request.names ?? []), ...request.beds.map((bed) => bed.name)].join('/'),
+    )
     .join('|');
   const unsaved = !keepsBeds && (beds === '' ? searching : beds !== taken);
   const blocker = useBlocker({
@@ -1161,9 +1282,20 @@ function DownloadSection({
               page has the project until its first file comes.
             </Trans>
           ) : (
-            <Trans>
-              Open a project in OrcaSlicer, slice its beds and send them to the farm as usual.
-            </Trans>
+            <>
+              <Trans>
+                Open a project in OrcaSlicer, slice its beds and send them to the farm as usual.
+              </Trans>
+              {projects.some(({ isRenamed }) => isRenamed) && (
+                <>
+                  {' '}
+                  <Trans>
+                    The farm may not recognise a renamed part in such a file. If it has the part
+                    already, choose it yourself when you link the file.
+                  </Trans>
+                </>
+              )}
+            </>
           )}
         </p>
       </div>

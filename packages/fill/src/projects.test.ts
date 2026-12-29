@@ -408,3 +408,109 @@ describe('separate copies', () => {
     expect(text(heights).match(/object_id=\d+/g)).toEqual([4, 5, 6].map((n) => `object_id=${n}`));
   });
 });
+
+describe('the names of the objects', () => {
+  const wand = {
+    meshes: { handle: box(40, 20), clip: box(10, 10) },
+    objects: [
+      { id: 7, file: 'handle' },
+      { id: 9, file: 'clip' },
+    ],
+  };
+  const NAMES = ['Grip "long" <&>', 'Paw\n clip'];
+  function write(from: Parameters<typeof save>[0], over: Partial<ProjectRequest>) {
+    const projects = new Projects();
+    projects.openSource('v1', save(from), 1);
+    projects.openSettings('v2', save({ ...wand, settings: { layer_height: '0.3' } }), 1);
+    const printer = { bed: null, nozzles: [0.4] };
+    if (over.versionId === 'bare') {
+      const bed = {
+        polygon: [
+          [0, 0],
+          [200, 0],
+          [200, 200],
+          [0, 200],
+        ],
+        exclude: [],
+      };
+      const known = { ...bed, shape: 'rectangle', width: 200, depth: 200, originX: 0, originY: 0 };
+      const bare = { ...printer, bed: { ...known, maxHeight: 250 } as unknown as FarmBed };
+      projects.openBare(bare);
+      over.versionId = bareId(bare);
+    }
+    const placements = [0, 1].map((item) => ({ item, x: 40 + 60 * item, y: 50, angle: 0 }));
+    const [file] = projects.write([
+      {
+        file: 'Wand.3mf',
+        versionId: 'v1',
+        parts: [0, 1],
+        as: 'copies',
+        offset: [0, 0],
+        beds: [{ name: 'Wand ×1', placements }],
+        ...over,
+      },
+    ]);
+    const project = openProject(file?.bytes as Uint8Array);
+    const config = new TextDecoder().decode(project.files['Metadata/model_settings.config']);
+    return { names: project.plates[0]?.parts.map(({ name }) => name), config, project };
+  }
+
+  it.each([
+    ['v1', 'copies'],
+    ['v1', 'instances'],
+    ['v2', 'copies'],
+    ['v2', 'instances'],
+    ['bare', 'copies'],
+  ] as const)('are those asked for, with the settings of %s and as %s', (versionId, as) => {
+    const { names, config } = write(wand, { versionId, as, names: NAMES });
+    expect(names).toEqual(['Grip "long" <&>', 'Paw clip']);
+    // The slicer calls the only volume of an object like the object.
+    expect(config.match(/key="name" value="[^"]*"/g)).toEqual([
+      ...Array(2).fill('key="name" value="Grip &quot;long&quot; &lt;&amp;&gt;"'),
+      ...Array(2).fill('key="name" value="Paw clip"'),
+    ]);
+  });
+
+  it('stay those of the source where none is given', () => {
+    const { names } = write(wand, { names: [null, 'Paw clip'], as: 'instances' });
+    expect(names).toEqual(['handle & 7', 'Paw clip']);
+    expect(write(wand, {}).names).toEqual(['handle & 7', 'clip & 9']);
+  });
+
+  it('do not decide which part of the chosen version is the same', () => {
+    const { names, project } = write(
+      { ...wand, meshes: { handle: box(40, 20), clip: box(12, 12) } },
+      { versionId: 'v2', names: ['clip & 9', 'handle & 7'] },
+    );
+    expect(names).toEqual(['clip & 9', 'handle & 7']);
+    expect(project.settings.layer_height).toBe('0.3');
+  });
+
+  it('are two for one object that lies in two ways, which makes it copies', () => {
+    const { config } = write(tilted(), { as: 'instances', names: ['Flat', 'Upright'] });
+    expect([...config.matchAll(/<object /g)]).toHaveLength(2);
+    expect(config).toContain('value="Flat"');
+    expect(config).toContain('value="Upright"');
+  });
+});
+
+/** A clip that lies on its plate and stands on it, as two instances of one object. */
+function tilted(): Parameters<typeof save>[0] {
+  const saved = { meshes: { clip: box(10, 10) }, objects: [{ id: 7 }] };
+  const model = new TextDecoder().decode(unzipSync(save(saved))['3D/3dmodel.model']);
+  const [item = ''] = model.match(/<item [^>]*>/) ?? [];
+  const upright = item.replace(/transform="[^"]*"/, 'transform="1 0 0 0 0 1 0 -1 0 90 60 0"');
+  return {
+    ...saved,
+    plates: [
+      {
+        name: 'Toys',
+        holds: [
+          [7, 0],
+          [7, 1],
+        ],
+      },
+    ],
+    files: { '3D/3dmodel.model': model.replace(item, `${item}\n${upright}`) },
+  };
+}

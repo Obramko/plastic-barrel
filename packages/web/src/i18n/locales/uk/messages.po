@@ -13785,6 +13785,10 @@ msgstr "Назвати"
 msgid "Name it: {name}"
 msgstr "Назвати: {name}"
 
+#: src/features/fill/FillPage.tsx
+msgid "Name of “{before}” in the project"
+msgstr "Назва «{before}» у проєкті"
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Name of the new colour"
 msgstr "Назва нового кольору"
@@ -13800,6 +13804,10 @@ msgstr "Назва нової деталі"
 #: src/features/files/PlateNameChoice.tsx
 msgid "Name of the new plate"
 msgstr "Назва нової плити"
+
+#: src/features/fill/FillPage.tsx
+msgid "Name of the part in the project"
+msgstr "Назва деталі в проєкті"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name of the plate"
@@ -22461,6 +22469,10 @@ msgstr "Ферма ще не знає профілів філаменту для
 msgid "The farm knows the new filament"
 msgstr "Новий філамент записано"
 
+#: src/features/fill/FillPage.tsx
+msgid "The farm may not recognise a renamed part in such a file. If it has the part already, choose it yourself when you link the file."
+msgstr "У такому файлі ферма може не впізнати перейменовану деталь. Якщо така деталь на фермі вже є, виберіть її самі, коли прив’язуватимете файл."
+
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
 msgstr "Зараз на ферму йти не потрібно."
@@ -23134,6 +23146,10 @@ msgstr "найбільше"
 #: src/features/settings/AiConnections.tsx
 msgid "The name of the file"
 msgstr "Назва файлу"
+
+#: src/features/fill/FillPage.tsx
+msgid "The names are for the project; the parts on the farm keep theirs."
+msgstr "Назви діють лише в проєкті: деталі на фермі не перейменовуються."
 
 #: src/features/settings/AiConnections.tsx
 msgid "the names of printers, parts, products, plates, queues, orders, locations, colours, materials and filaments, and which of them are paused;"
@@ -27067,6 +27083,10 @@ msgstr "Попереджати диспетчерів"
 #: src/features/condition/columns.tsx
 msgid "Warnings"
 msgstr "Попередження"
+
+#: src/features/fill/FillPage.tsx
+msgid "Was “{own}”"
+msgstr "Було «{own}»"
 
 #: src/features/archive/useArchiveText.ts
 msgid "Was in {place}, {location}"

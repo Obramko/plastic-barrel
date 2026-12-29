@@ -13785,6 +13785,10 @@ msgstr "Name it"
 msgid "Name it: {name}"
 msgstr "Name it: {name}"
 
+#: src/features/fill/FillPage.tsx
+msgid "Name of “{before}” in the project"
+msgstr "Name of “{before}” in the project"
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Name of the new colour"
 msgstr "Name of the new colour"
@@ -13800,6 +13804,10 @@ msgstr "Name of the new part"
 #: src/features/files/PlateNameChoice.tsx
 msgid "Name of the new plate"
 msgstr "Name of the new plate"
+
+#: src/features/fill/FillPage.tsx
+msgid "Name of the part in the project"
+msgstr "Name of the part in the project"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name of the plate"
@@ -22461,6 +22469,10 @@ msgstr "The farm knows no filament profiles for this printer yet. Upload a slice
 msgid "The farm knows the new filament"
 msgstr "The farm knows the new filament"
 
+#: src/features/fill/FillPage.tsx
+msgid "The farm may not recognise a renamed part in such a file. If it has the part already, choose it yourself when you link the file."
+msgstr "The farm may not recognise a renamed part in such a file. If it has the part already, choose it yourself when you link the file."
+
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
 msgstr "The farm needs no visit right now."
@@ -23134,6 +23146,10 @@ msgstr "the most"
 #: src/features/settings/AiConnections.tsx
 msgid "The name of the file"
 msgstr "The name of the file"
+
+#: src/features/fill/FillPage.tsx
+msgid "The names are for the project; the parts on the farm keep theirs."
+msgstr "The names are for the project; the parts on the farm keep theirs."
 
 #: src/features/settings/AiConnections.tsx
 msgid "the names of printers, parts, products, plates, queues, orders, locations, colours, materials and filaments, and which of them are paused;"
@@ -27067,6 +27083,10 @@ msgstr "Warn the dispatchers"
 #: src/features/condition/columns.tsx
 msgid "Warnings"
 msgstr "Warnings"
+
+#: src/features/fill/FillPage.tsx
+msgid "Was “{own}”"
+msgstr "Was “{own}”"
 
 #: src/features/archive/useArchiveText.ts
 msgid "Was in {place}, {location}"

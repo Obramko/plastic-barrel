@@ -55,6 +55,18 @@ none ticked the page says so and the download is off. Ticking a part again bring
 Two copies are the same kind when they are instances of one object, or objects with equal meshes, transforms and
 settings.
 
+**The names of the parts** (owner, after the first release) can be changed right there, also when the source has only
+one part. A part starts with its name on the farm, or its object's name when the farm does not know it. What the page
+shows is what the project carries: the objects, the beds, the file, the plates and the archive.
+
+- The names are for the project. A part of the farm keeps its own name. A part the farm does not know yet gets the new
+  one when the first sent bed creates it.
+- An empty name, or one without a letter or digit, gives the default back. A name has at most 100 characters, like that
+  of a part, and line breaks and repeated spaces become one space.
+- OrcaSlicer puts only a simplified name in the G-code. Two names that would look the same there get a number: "Clip"
+  and "Clip 2". The number skips names that another part of the source or of the farm has.
+- A name is not part of a search. Changing one starts nothing and loses nothing.
+
 ### 2.2 Counts
 
 The counts are shared by all printers (owner). The page offers 1, 5, 10, 20 and **As many as fit**, all ticked, and
@@ -64,9 +76,9 @@ Tower 0.4".
 
 **Names** (owner, after the first release: beds made from a plate named by hand carried its printer and count). A name
 is put together from what is on the bed: the parts, the count and the printer profile. The name of the source plate is
-not used and not parsed. A part goes by its name on the farm, or by its object's when the farm does not know it. A set
-that is exactly one product takes the product's name, any other the names of its parts: "Handle + 3 Clip". Two groups
-with one name are told apart by a number. The archive of several projects has the names and the printers.
+not used and not parsed. A part goes by the name it has on the page (2.1). A set that is exactly one product takes the
+product's name, any other the names of its parts: "Handle + 3 Clip", cut at 100 characters. The archive of several
+projects has the names and the printers.
 
 ### 2.3 Printers
 
@@ -146,6 +158,9 @@ with **Enough** stays ended.
 - The job holds the ticked parts only. The layouts of up to 30 projects that were taken out of it stay with it, for
   when they are asked for again. One part on its own is stored like a set of one, so the page opens with it in
   "Together, in sets".
+- The job keeps the names of the parts. A request that changes nothing else is only stored: a running search goes on, a
+  finished or interrupted one stays so, and a job for another plate is not ended. Before the page downloads a project it
+  sends a name that the server does not have yet.
 - The job keeps layouts, not files. A project is assembled from its layout when it is downloaded.
 - A job that was running when the server stopped is shown as interrupted, with a button to start it again.
 
@@ -227,6 +242,9 @@ Sparrow, jagua-rs and the other crates in the module with theirs. Both files are
   in stays behind: the first release put ten such settings on a part, one of them about fuzzy skin. Speeds,
   temperatures, line widths and layer height come from the chosen version.
 - The room a brim takes follows the settings the part gets.
+- The objects get the names of 2.1, and so does the only volume of an object, as when a person renames it in
+  OrcaSlicer. "The same part" above still compares the names of the source. When one object lies on the source's bed in
+  two ways and the two get different names, the parts are written as separate copies: one object cannot have two names.
 - The beds are named as in 2.2, and the file "Bracket Cat Tower 0.4.3mf", after the parts and the profile.
 
 A bed that would print a prime tower, so several filaments with `enable_prime_tower` on, is refused with that reason:
@@ -299,6 +317,15 @@ OrcaSlicer drops), and the objects and their counts are the same. A second downl
 still fits. An existing link is looked up first, and what a person picks in the plugin's window wins over both.
 Separate copies and instances count alike. Beds named before the printer was part of the name still fit.
 
+**A bed whose parts were renamed.** `fill_beds` keeps both names of an object: `name`, which the project has, and
+`source`, which the source plate has. A sent file is compared by the first, two beds or a bed and its source by the
+second, so a rename makes no second plate and a bed equal to the source still goes to the source's plate. The parts are
+those the bed says. When the farm does not know one, the new name is offered for the part to create. A file that waits
+for a person gets the right part proposed by the new name too, as long as no version says anything else about it.
+
+Filling a bed again under other names forgets the names before, as with any other change to its project: a file sent
+from the older download waits for a person.
+
 **The first version.** The person who made the plates has already said what goes there, so a bed that fits becomes
 version 1 by itself, whatever the automatic versions setting says. The parts of its objects are those confirmed on the
 source version. The filaments must match filament profiles of the printer profile by name, as for a new plate today;
@@ -326,14 +353,14 @@ same source goes to such an empty plate even when its name differs, so those pla
 
 | Route | Does | Needs |
 |---|---|---|
-| `POST /api/fills` | starts a server job: source version, parts, counts, spacing, printers, and layouts found elsewhere | `files.upload` |
+| `POST /api/fills` | starts a server job: source version, parts and their names, counts, spacing, printers, and layouts found elsewhere | `files.upload` |
 | `POST /api/fills/{id}/pause` | ends the search but not as enough, for another place to go on | its maker |
 | `GET /api/fills?plateId=` | the person's latest job for a plate | `files.upload` |
 | `GET /api/fills/{id}` | state, place in the queue, layouts so far | its maker |
 | `POST /api/fills/{id}/stop`, `/more` | stops the search or runs it again, for one printer or all | its maker |
 | `GET /api/fills/{id}/projects/{n}` | the assembled 3MF, `as` separate `copies` or `instances` | its maker |
 | `GET /api/plate-versions/{id}/objects` | which part each object of the version's file is | `catalog.view` |
-| `POST /api/plates/fill` | makes the plates and remembers their beds | `catalog.manage`, `files.confirm` |
+| `POST /api/plates/fill` | makes the plates and remembers their beds; `renamedTo` is an object's name in the project | `catalog.manage`, `files.confirm` |
 | `PUT /api/plates/fill/project?beds=` | keeps the project of these beds, in the order of its plates | `catalog.manage`, `files.confirm` |
 | `POST /api/plates/fill/project/sessions` | the same for a file over 8 MiB, in parts | `catalog.manage`, `files.confirm` |
 | `GET /api/plates/{id}/filled-bed` | what a plate without a version waits for | `catalog.view` |
@@ -435,6 +462,9 @@ plugin's code. User documentation in both languages and its screenshots go with 
   stay. A job for another plate ends the unfinished one and leaves its beds.
 - The page sends a change to the server by itself, about a second after the last one. Opening the page with a job only
   shows it.
+- Renaming a part never renames it in the catalog. Names given with **Only download the projects** are not remembered on
+  the farm, so a person picks the part when linking such a file; the page says so.
+- A name counts when the person leaves the field, so the names of the others do not jump while typing.
 - From a part's page nothing is asked first: the page takes a plate by itself and shows which, with the others to
   choose from (2.4).
 - A search needs no memory limit of its own beside the child's: 1 GiB, enough for a part of more than a million

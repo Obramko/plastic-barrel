@@ -47,6 +47,8 @@ export interface FillRequest {
     /** The nozzles of a printer without settings, as the farm knew them. */
     nozzles?: number[];
   }>;
+  /** What a project calls the parts of the source plate, in their order; its own names without it. */
+  names?: string[];
 }
 
 /** Why a project's search cannot run: its version has no project any more, or one of no use. */
@@ -182,6 +184,19 @@ function entriesOf(sourceVersionId: string, { groups, printers, spacing }: FillR
   );
 }
 
+/** Whether two requests differ in nothing but what the parts are called. */
+function isRenamed(sourceVersionId: string, before: FillRequest, now: FillRequest): boolean {
+  const rest = (request: FillRequest) => [
+    ...entriesOf(sourceVersionId, request).map(({ key }) => key),
+    [...request.counts].sort((a, b) => a - b).join(),
+    request.most,
+  ];
+  return (
+    JSON.stringify(before.names) !== JSON.stringify(now.names) &&
+    JSON.stringify(rest(before)) === JSON.stringify(rest(now))
+  );
+}
+
 const wantedOf = ({ counts, most }: FillRequest): Wanted => ({ counts, most });
 
 /**
@@ -236,6 +251,21 @@ export class FillJobs {
     found: readonly FoundElsewhere[] = [],
   ): Promise<FillJobView> {
     const view = await this.#inTurn(async () => {
+      const known = await this.#deps.jobs.latest(userId, plateId);
+      if (
+        known?.sourceVersionId === sourceVersionId &&
+        found.length === 0 &&
+        isRenamed(sourceVersionId, known.request as FillRequest, request)
+      ) {
+        // Nothing to look for: a job that rests is not to go on for it.
+        const active = this.#activeOf(known);
+        if (active !== null) {
+          active.request = request;
+          active.job = { ...active.job, request };
+        }
+        await this.#deps.jobs.save(known.id, { request });
+        return this.#view({ ...known, request });
+      }
       for (const other of await this.#deps.jobs.unfinished(userId)) {
         if (other.plateId !== plateId)
           await this.#change(other, (searches, key, result) => {
@@ -388,6 +418,7 @@ export class FillJobs {
     });
     const offset = found.search.bed?.offset ?? [0, 0];
     const parts = group.items.map(({ part }) => part);
+    const names = parts.map((part) => job.request.names?.[part] ?? null);
     const written = this.#writing.then(async () => {
       const dir = await this.#folder();
       const done = () => rm(dir, { recursive: true, force: true });
@@ -397,7 +428,7 @@ export class FillJobs {
         if (own.versionId !== job.versionId) await this.#settings(child, dir, own);
         const path = join(dir, 'filled.3mf');
         const versionId = settingsId(own);
-        await child.write({ file: '', versionId, parts, as, beds, offset }, path);
+        await child.write({ file: '', versionId, parts, names, as, beds, offset }, path);
         return { path, done };
       } catch (error) {
         await done();

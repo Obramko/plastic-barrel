@@ -8,6 +8,7 @@ import {
   type FileKind,
   FileStorageError,
   type FileStore,
+  type FillBedRepository,
   GCODE_KIND,
   type GcodeRefusal,
   gcodeRefusal,
@@ -649,6 +650,7 @@ interface UploadRouteDeps {
   uploadService: UploadService;
   uploadSessions: UploadSessions;
   uploads: PlateUploadRepository;
+  fillBeds: Pick<FillBedRepository, 'aliases'>;
   plateFiles: PlateFileRepository;
   plates: PlateRepository;
   parts: PartRepository;

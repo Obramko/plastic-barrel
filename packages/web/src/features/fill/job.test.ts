@@ -35,6 +35,22 @@ describe('the choices of a job', () => {
     });
   });
 
+  it('have the names of the parts, which are part of what was asked', () => {
+    const names = ['Grip', 'Clip', 'Bell'];
+    const ask = (own?: string[]) =>
+      askOf('v1', groupsOf(PARTS, 'sets', [1, 1, 1]), {
+        wanted,
+        spacing: 2,
+        printers,
+        ...(own && { names: own }),
+      });
+    const { versionId, ...request } = ask(names);
+    const job = { versionId, request } as unknown as FillJob;
+    expect(choicesOf(job, PARTS)?.names).toEqual(names);
+    expect(askKey(askedOf(job))).toBe(askKey(ask(names)));
+    expect(askKey(ask())).not.toBe(askKey(ask(names)));
+  });
+
   it('are none for a job that this page cannot have asked for', () => {
     const job = jobOf('sets', [2, 5]);
     job.request.groups.push({ items: [{ part: 0, count: 4 }] });

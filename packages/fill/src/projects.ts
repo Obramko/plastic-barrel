@@ -60,6 +60,8 @@ export interface ProjectRequest {
   versionId: string;
   /** Indexes of the parts of the source plate; a placement's item is an index into them. */
   parts: number[];
+  /** What the objects of these parts are called; null, or left out, for the source's own name. */
+  names?: ReadonlyArray<string | null>;
   /** A project without settings has `copies` whatever this says. */
   as: PlacedAs;
   beds: Array<{ name: string; placements: readonly Placement[] }>;
@@ -152,27 +154,33 @@ export class Projects {
 
   write(requests: readonly ProjectRequest[]): ProjectFile[] {
     const source = this.#open();
-    return requests.map(({ file, versionId, parts, as, beds, offset: [dx, dy] }) => {
+    return requests.map(({ file, versionId, parts, names = [], as, beds, offset: [dx, dy] }) => {
       const other = versionId === source.versionId ? undefined : this.#settings.get(versionId);
       if (other === undefined && versionId !== source.versionId) {
         throw new Error(`the settings of version ${versionId} are not open`);
       }
+      const own = parts.map((index) => source.plate.parts[index] as ProjectPart);
+      // One object cannot have two names, as one that lies on the plate in two ways would.
+      const isTwice = own.some(({ object }, index) =>
+        own.some((each, at) => each.object === object && names[at] !== names[index]),
+      );
       const asked = {
-        parts: parts.map((index) => source.plate.parts[index] as ProjectPart),
+        parts: own,
+        names,
         // The slicer moves whole objects when a person chooses a printer with another bed.
-        as: other?.isBare ? 'copies' : as,
+        as: other?.isBare || isTwice ? 'copies' : as,
         beds: beds.map(({ name, placements }) => ({
           name,
           placements: placements.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })),
         })),
       };
       if (other === undefined) {
-        const { source: project, ...own } = prepare(source.project, asked, null);
-        const bytes = writeProject(project, source.plate, own.parts, own.beds);
+        const { source: project, ...laid } = prepare(source.project, asked, null);
+        const bytes = writeProject(project, source.plate, laid.parts, laid.beds);
         return { name: file, bytes: bytes as Uint8Array<ArrayBuffer> };
       }
       const same = new Map(asked.parts.map((part) => [part, samePart(part, other.plates)]));
-      const { source: project, ...own } = prepare(source.project, asked, {
+      const { source: project, ...laid } = prepare(source.project, asked, {
         project: other.project,
         isBare: other.isBare,
         sameAs: (part) => same.get(part) ?? null,
@@ -183,8 +191,8 @@ export class Projects {
           ? project
           : withPausesOf(project, source.plate, { project: other.project, plate }),
         source.plate,
-        own.parts,
-        own.beds,
+        laid.parts,
+        laid.beds,
         other.project,
       );
       return { name: file, bytes: bytes as Uint8Array<ArrayBuffer> };

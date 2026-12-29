@@ -8,6 +8,7 @@ import {
   partSet,
   platesToFill,
   profilesByModel,
+  projectNames,
   settingsVersions,
 } from './plan.ts';
 
@@ -37,11 +38,36 @@ describe('names', () => {
   });
 });
 
+describe('projectNames', () => {
+  const parts = ['Handle', 'Clip', 'Clip'].map((name) => ({ name }));
+
+  it('are the parts’ own until a person types others', () => {
+    expect(projectNames(parts, [null, 'Paw clip', null])).toEqual(['Handle', 'Paw clip', 'Clip']);
+  });
+
+  it('are told apart by a number no other part has', () => {
+    expect(projectNames(parts, [])).toEqual(['Handle', 'Clip', 'Clip 2']);
+    expect(projectNames(parts, ['Clip 2', null, null])).toEqual(['Clip 2', 'Clip', 'Clip 3']);
+    expect(projectNames(parts, [], [{ name: 'clip 2' }])).toEqual(['Handle', 'Clip', 'Clip 3']);
+    // G-code spells both the same.
+    expect(projectNames(parts, ['Paw (left)', 'paw left', null])[1]).toBe('paw left 2');
+  });
+
+  it('stay as short as the name of a part', () => {
+    const long = 'a'.repeat(100);
+    const [, , last] = projectNames(parts, [null, long, long]);
+    expect(last).toMatch(/^a+ 2$/);
+    expect(last?.length).toBeLessThanOrEqual(100);
+    const [group] = groupsOf([{ name: long }, { name: 'Clip' }], 'sets', [12, 0]);
+    expect(group?.name).toHaveLength(100);
+  });
+});
+
 describe('groupsOf', () => {
   const parts = [
     { name: 'Handle', partId: 'handle' },
     { name: 'Clip', partId: 'clip' },
-    { name: 'Clip', partId: 'clip' },
+    { name: 'Clip 2', partId: 'clip' },
   ];
   const line = (partId: string, quantity: number) => ({ partId, quantity });
   const wand = { name: 'Cat wand', lines: [line('handle', 1), line('clip', 3)] };

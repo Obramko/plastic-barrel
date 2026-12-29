@@ -7,6 +7,7 @@ import {
   FILL_COMPUTE_AT,
   type FillComputeAt,
   fillFileName,
+  PART_NAME_MAX,
 } from '@plastic-barrel/core';
 import {
   CatalogRuleError,
@@ -73,6 +74,13 @@ const Request = {
   }),
   most: Type.Boolean({ description: 'Also a bed with as many sets as fit.' }),
   spacing: Type.Number({ minimum: 0, maximum: 50, description: 'Millimetres between two parts.' }),
+  names: Type.Optional(
+    Type.Array(Type.String({ maxLength: PART_NAME_MAX }), {
+      maxItems: 1000,
+      description:
+        'What the projects call the parts, in the order the version’s project has them; its own names without it. An empty one leaves that part its name. A request with nothing else changed starts no search.',
+    }),
+  ),
 };
 const Printer = {
   printerProfileId: Uuid,

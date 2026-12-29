@@ -44,6 +44,8 @@ export interface ServerFill {
   elsewhere: boolean;
   /** Sends a refused request again. */
   retry: () => void;
+  /** Sends a change that still waits to be sent; null when the server does not take it. */
+  settled: () => Promise<FillJob | null>;
   enough: (project: number) => void;
   /** Looks for more in one project, or goes on with the whole job. */
   more: (project?: number) => void;
@@ -103,16 +105,20 @@ export function useServerFill(
     }
   }
 
+  /** Asks for what the page wants now, and says whether the server took it. */
+  async function post(): Promise<boolean> {
+    const body = latest.current;
+    if (!(await send(() => api.POST('/api/fills', { body })))) return false;
+    setAsked(text);
+    if (body.found !== undefined) onTaken();
+    return true;
+  }
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: `text` stands for `ask`, `tries` for "try again"
   useEffect(() => {
     if (!on || text === asked || (asked === null && empty)) return;
     const timer = setTimeout(
-      async () => {
-        const body = latest.current;
-        if (!(await send(() => api.POST('/api/fills', { body })))) return;
-        setAsked(text);
-        if (body.found !== undefined) onTaken();
-      },
+      () => void post(),
       // Nobody is still choosing when they move a search that has begun.
       latest.current.found === undefined ? SETTLE_MS : 0,
     );
@@ -154,6 +160,10 @@ export function useServerFill(
     retry: () => {
       setRefused(null);
       setTries((count) => count + 1);
+    },
+    settled: async () => {
+      if (text !== asked && !(await post())) return null;
+      return queryClient.getQueryData<FillAnswer>(keyFor(plateId))?.job ?? null;
     },
     enough: (project) => act('stop', project),
     more: (project) => act('more', project),

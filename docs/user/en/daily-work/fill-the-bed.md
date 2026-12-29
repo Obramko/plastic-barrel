@@ -104,13 +104,28 @@ no beds, no project and no plate. Tick it again and the beds found for it are ba
 **How to fill** offers two ways:
 
 - **Together, in sets**: a set is what one toy needs, such as a wand handle and three clips. ×5 is then five
-  handles and fifteen clips. Change how many of each part a set has under its name.
+  handles and fifteen clips. Change how many of each part a set has next to its name.
 - **Each on its own**: every ticked part gets projects of its own.
 
 A set that is exactly one of your products is named after it, such as "Cat wand ×5 – Cat Tower 0.4". Any
 other set is named after its parts: "Wand handle + 2 Feather clip ×5 – Cat Tower 0.4".
 
 ![Fill the bed for a wand handle and three feather clips, laid out in sets](../../screenshots/en/fill-the-bed-sets.png)
+
+## Names of the parts
+
+Each part has a field with its name. Type another one, and the project comes with it: the objects in OrcaSlicer, the
+beds, the file and the new plates. When the plate has only one part, the field is **Name of the part in the project**
+at the top of the page.
+
+- The part on your farm keeps its name. A part the farm does not have yet is created under the new name when you send
+  the first bed.
+- To get the old name back, clear the field and leave it.
+- Two parts with the same name get a number, such as "Clip" and "Clip 2".
+- The beds found so far stay. You can rename parts at any time before the download.
+
+Rename the parts here and not in OrcaSlicer: the farm also knows a sent bed by the names of its objects. With **Only
+download the projects** the farm does not learn the new names. When you link such a file, choose the part yourself.
 
 ## What happens to the plates
 
@@ -140,8 +155,8 @@ A bed that has a plate already gets no second one:
 When the name is taken by a plate that holds something else, for example sets with two clips where there were
 three, the whole project gets the next number: "Cat wand 2 ×5 – Cat Tower 0.4".
 
-The name says what is really on the bed: the parts as they are called on the farm, how many, and the printer
-profile. The name of the plate you started from does not matter. Plates made before this rule keep the name
+The name says what is really on the bed: the parts under the names you see on **Fill the bed**, how many, and the
+printer profile. The name of the plate you started from does not matter. Plates made before this rule keep the name
 they have; rename them on their pages if it is wrong.
 
 ## In OrcaSlicer

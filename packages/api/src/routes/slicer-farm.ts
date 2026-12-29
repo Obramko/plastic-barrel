@@ -325,7 +325,7 @@ export function slicerFarmRoutes(
     uploads: Pick<PlateUploadRepository, 'lastFileNames' | 'get'>;
     projects: ProjectService;
     slicerLinks: Pick<SlicerPlateLinkRepository, 'find' | 'findOneOff' | 'putOneOff'>;
-    fillBeds: Pick<FillBedRepository, 'waiting'>;
+    fillBeds: Pick<FillBedRepository, 'waiting' | 'aliases'>;
     farm: Pick<FarmRuntime, 'views' | 'view'>;
     spoolman: Pick<SpoolmanDirectory, 'filaments'>;
     oneOffStarts: Pick<OneOffStarts, 'start' | 'printerRefusals'>;

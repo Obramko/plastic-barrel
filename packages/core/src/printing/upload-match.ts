@@ -1,5 +1,6 @@
 import type { ProfileMode } from '../catalog.ts';
 import type { GcodeAnalysis, SlotFeed } from './gcode-read.ts';
+import { objectNameKey } from './slicer-project.ts';
 
 /** Why an upload waits for a person (M2b spec 2.4). */
 export type UploadReason =
@@ -200,6 +201,12 @@ export interface ConfirmedObject {
 /** The instance a slicer adds to an object's name, which is no part of the name itself. */
 const INSTANCE = /_id_\d+_copy_\d+$/i;
 
+/**
+ * Whether the slicer numbered the instances of an object apart, so that a number at the end of the
+ * name before that is the name's own.
+ */
+export const isNumberedApart = (object: string): boolean => INSTANCE.test(object);
+
 /** An object's name as its model file had it: without the instance the slicer added. */
 export function objectOwnName(object: string): string {
   return object.replace(INSTANCE, '').trim();
@@ -242,20 +249,33 @@ const NOTHING_KNOWN: KnownObjects = { names: new Map(), copies: new Map() };
  * What the farm knows of object names from the versions its plates have now, one list of objects per
  * version, so a version that corrected an earlier one is what counts. `parts` are the active parts:
  * an object of an archived one is unknown. An object that is a part on one plate and "not a part" on
- * another, such as a trial print's, is the part.
+ * another, such as a trial print's, is the part. `aliases` are other names objects had in slicer
+ * projects; they count where no version says anything of the name.
  */
 export function knownObjects(
   versions: Iterable<readonly ConfirmedObject[]>,
   parts: ReadonlyArray<{ id: string }>,
+  aliases: readonly ConfirmedObject[] = [],
 ): KnownObjects {
   const active = new Set(parts.map((part) => part.id));
-  return learnObjects(versions, (partId) => active.has(partId));
+  const usable = (partId: string) => active.has(partId);
+  const { seen, ...known } = learnObjects(versions, usable);
+  // As a slicer that numbers instances apart writes them, so a number in them is their own.
+  const spelled = aliases.map(({ name, partId }) => ({
+    name: `${name.replace(UNSPOKEN, '_')}_id_0_copy_0`,
+    partId,
+  }));
+  const others = [...learnObjects([spelled], usable).names].filter(([key]) => !seen.has(key));
+  return { ...known, names: new Map([...others, ...known.names]) };
 }
+
+/** What OrcaSlicer writes as `_` in an object's name. */
+const UNSPOKEN = /[ !@#$%^&*()=+[\]{};:",']+/g;
 
 function learnObjects(
   versions: Iterable<readonly ConfirmedObject[]>,
   usable: (partId: string) => boolean,
-): KnownObjects {
+): KnownObjects & { seen: ReadonlySet<string> } {
   type Seen = Map<string, Set<string | null>>;
   const names: Seen = new Map();
   const copies: Seen = new Map();
@@ -281,7 +301,7 @@ function learnObjects(
           seen.size > 1 ? [] : [[key, [...seen][0] ?? null]],
       ),
     );
-  return { names: agreed(names), copies: agreed(copies) };
+  return { names: agreed(names), copies: agreed(copies), seen: new Set(names.keys()) };
 }
 
 /** The part an object is known as, null for "not a part"; undefined when nothing is known. */
@@ -301,9 +321,12 @@ function isSlicersOwn(object: string): boolean {
   return NOT_A_PART.test(base) || base === '';
 }
 
+/** What a file's own project says of an object: its part, or the name for a new one. */
+export type GivenObject = { partId: string | null } | { newPartName: string };
+
 /**
  * The part each object prints (M2b spec 2.4): the previous version's part for the same object
- * name first, then the part the object was confirmed as on any plate (`known`), then the part named
+ * name first, then what is `given` for it, then the part the object was confirmed as on any plate (`known`), then the part named
  * like the object without its number, else nothing with the name a new part would get. A purge or
  * wipe tower is no part. An object named only by a number is a copy of the object above it, as a
  * slicer numbers them after the first.
@@ -313,15 +336,20 @@ export function proposeObjectMap(
   parts: Array<{ id: string; name: string }>,
   previous: readonly ConfirmedObject[] | null,
   known: KnownObjects = NOTHING_KNOWN,
+  given: ReadonlyMap<string, GivenObject> = new Map(),
 ): UploadProposal['objectMap'] {
   // The plate's own names, whatever the farm knows of them, in the slicer's other spellings too.
   const own = previous === null ? NOTHING_KNOWN : learnObjects([previous], () => true);
   const proposed: UploadProposal['objectMap'] = [];
   for (const object of objects) {
-    const before = previous?.find((entry) => entry.name === object);
+    const named = given.get(object);
+    const before =
+      previous?.find((entry) => entry.name === object) ??
+      (named !== undefined && 'partId' in named ? named : undefined);
+    const newName = named !== undefined && 'newPartName' in named ? named.newPartName : null;
     proposed.push(
       before === undefined
-        ? proposeObject(object, parts, [own, known], proposed.at(-1))
+        ? proposeObject(object, parts, [own, known], proposed.at(-1), newName)
         : { object, partId: before.partId, newPartName: null },
     );
   }
@@ -333,6 +361,7 @@ function proposeObject(
   parts: Array<{ id: string; name: string }>,
   sources: KnownObjects[],
   above: UploadProposal['objectMap'][number] | undefined,
+  newName: string | null,
 ): UploadProposal['objectMap'][number] {
   const base = objectBaseName(object);
   if (/^\d+$/.test(base) && above !== undefined && !isSlicersOwn(above.object)) {
@@ -342,8 +371,14 @@ function proposeObject(
     const partId = lookUp(object, known);
     if (partId !== undefined) return { object, partId, newPartName: null };
   }
-  const part = parts.find((candidate) => same(candidate.name, base));
+  const whole = isNumberedApart(object)
+    ? parts.filter(({ name }) => objectNameKey(name) === objectNameKey(object))
+    : [];
+  const part =
+    (whole.length === 1 ? whole[0] : undefined) ??
+    parts.find((candidate) => same(candidate.name, newName ?? base));
   if (part !== undefined) return { object, partId: part.id, newPartName: null };
+  if (newName !== null) return { object, partId: null, newPartName: newName };
   if (isSlicersOwn(object)) return { object, partId: null, newPartName: null };
   return { object, partId: null, newPartName: base.charAt(0).toUpperCase() + base.slice(1) };
 }

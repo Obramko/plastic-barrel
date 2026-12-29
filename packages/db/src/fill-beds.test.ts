@@ -131,6 +131,28 @@ describe('FillBedRepository', () => {
     ]);
   });
 
+  it('knows the same beds when their objects are called something else', async () => {
+    const [first] = await beds.fill(input({ counts: [1, 5] }));
+    const objects = set().map((object) => ({
+      ...object,
+      name: `Fluffy ${object.name}`,
+      source: object.name,
+    }));
+    const [again] = await beds.fill(input({ counts: [1, 5], objects }));
+    expect(again?.name).toBe(first?.name);
+    expect(again?.beds.map(({ plateId, made }) => [plateId, made])).toEqual(
+      first?.beds.map(({ plateId }) => [plateId, false]),
+    );
+    expect(again?.beds[0]?.plateId).toBe(source.id);
+    expect((await beds.waiting(tower.id))[0]?.objects).toEqual(objects);
+    expect(await beds.aliases()).toEqual([
+      { name: 'Fluffy Handle', partId: handle },
+      { name: 'Handle', partId: handle },
+      { name: 'Fluffy Clip.stl', partId: clip },
+      { name: 'Clip.stl', partId: clip },
+    ]);
+  });
+
   it('makes a new plate in place of an archived one', async () => {
     const [first] = await beds.fill(input({ counts: [5] }));
     await plates.update(first?.beds[0]?.plateId as string, { archived: true });

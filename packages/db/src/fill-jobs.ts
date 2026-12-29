@@ -85,11 +85,14 @@ export class FillJobRepository {
   /** Changes a job; nothing happens to one that is gone. */
   async save(
     id: string,
-    change: Partial<Pick<FillJob, 'results' | 'state' | 'problem' | 'queuedAt' | 'endedAt'>>,
+    change: Partial<
+      Pick<FillJob, 'request' | 'results' | 'state' | 'problem' | 'queuedAt' | 'endedAt'>
+    >,
   ): Promise<void> {
     await this.#db
       .updateTable('fill_jobs')
       .set({
+        ...(change.request === undefined ? {} : { request: JSON.stringify(change.request) }),
         ...(change.results === undefined ? {} : { results: JSON.stringify(change.results) }),
         ...(change.state === undefined ? {} : { state: change.state }),
         ...(change.problem === undefined ? {} : { problem: change.problem }),

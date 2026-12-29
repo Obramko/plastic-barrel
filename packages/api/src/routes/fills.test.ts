@@ -153,6 +153,12 @@ describe('fills API', { timeout: 60_000 }, () => {
     );
     expect(objects(instances.rawPayload)).toBe(1);
 
+    const names = ['Paw "left" & <right>'];
+    const renamed = await call('POST', '/api/fills', body({ names }));
+    expect(renamed.json()).toMatchObject({ id, state: 'ended', request: { names } });
+    const named = await call('GET', `/api/fills/${id}/projects/0?name=Paw&counts=5`);
+    expect(openProject(named.rawPayload).plates[0]?.parts[0]?.name).toBe(names[0]);
+
     const missing = await call('GET', `/api/fills/${id}/projects/0?name=Bracket&counts=6`);
     expect([missing.statusCode, missing.json().code]).toEqual([404, 'fill_bed_not_found']);
     expect((await call('GET', `/api/fills/${id}/projects/1?name=B&counts=1`)).statusCode).toBe(404);

@@ -368,6 +368,38 @@ describe('FillJobs', () => {
     expect(child().last.task).toMatchObject({ counts: [], known: { sets: 5 } });
   });
 
+  it('other names of the parts change nothing else', async () => {
+    const { id } = await ask(whiskers);
+    await searching(whiskers, id);
+    child().finds(1, 5);
+    const names = ['Paw clip', 'Grip'];
+    const running = await ask(whiskers, wand, asks({ names }));
+    expect(running).toMatchObject({ id, state: 'running', request: { names } });
+    expect(child().searches).toHaveLength(1);
+    expect(child().last.stopped).toBe(false);
+
+    // A job that rests goes on resting, and its person's job for another plate goes on.
+    await jobs.pause(whiskers, id);
+    const other = await ask(whiskers, mouse);
+    await searching(whiskers, other.id);
+    const resting = await ask(whiskers, wand, asks({ names: ['Claw clip', 'Grip'] }));
+    expect(resting).toMatchObject({
+      state: 'interrupted',
+      request: { names: ['Claw clip', 'Grip'] },
+    });
+    expect(beds(resting)).toEqual([1, 5]);
+    expect((await jobs.get(whiskers, other.id)).state).toBe('running');
+    expect(await jobs.latest(whiskers, wand.id)).toEqual(resting);
+    const { done } = await jobs.write(whiskers, id, 0, {
+      name: 'Claw clip',
+      printer: 'Cat Tower 0.4',
+      counts: [5],
+      as: 'copies',
+    });
+    expect(child().written).toMatchObject({ parts: [0], names: ['Claw clip'] });
+    await done();
+  });
+
   it('a paused job that waited leaves the queue', async () => {
     await searching(whiskers, (await ask(whiskers)).id);
     const { id } = await ask(mittens);
