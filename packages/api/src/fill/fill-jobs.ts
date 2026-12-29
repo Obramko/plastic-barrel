@@ -8,6 +8,7 @@ import type { FileStore, FillJob, FillJobRepository } from '@plastic-barrel/db';
 import {
   type FarmBed,
   type ProjectProblem,
+  resumed,
   type SavedSearch,
   Searches,
   type StartSearch,
@@ -62,6 +63,14 @@ export interface FillProjectView {
   /** Index into the groups of the request. */
   group: number;
   problem: SettingsProblem | null;
+  search: SavedSearch;
+}
+
+/** What a search elsewhere, such as in the browser, has found for one project of a request. */
+export interface FoundElsewhere {
+  printerProfileId: string;
+  versionId: string;
+  group: number;
   search: SavedSearch;
 }
 
@@ -189,12 +198,16 @@ export class FillJobs {
     });
   }
 
-  /** Starts the person's job for a plate, or changes the one they have. */
+  /**
+   * Starts the person's job for a plate, or changes the one they have. What was `found` elsewhere
+   * takes the place of what the job knew, and its searches go on from there.
+   */
   async ask(
     userId: string,
     plateId: string,
     sourceVersionId: string,
     request: FillRequest,
+    found: readonly FoundElsewhere[] = [],
   ): Promise<FillJobView> {
     const view = await this.#inTurn(async () => {
       for (const other of await this.#deps.jobs.unfinished(userId)) {
@@ -205,7 +218,7 @@ export class FillJobs {
       }
       const active = this.#active;
       if (active?.job.userId === userId && active.job.plateId === plateId) {
-        if (active.job.sourceVersionId === sourceVersionId) {
+        if (active.job.sourceVersionId === sourceVersionId && found.length === 0) {
           active.results = this.#carried(
             sourceVersionId,
             this.#results(active),
@@ -224,9 +237,21 @@ export class FillJobs {
         await this.#end(active, 'ended', null);
       }
       const before = await this.#deps.jobs.latest(userId, plateId);
+      const brought = entriesOf(sourceVersionId, request).flatMap(
+        ({ key, for: what, ...entry }) => {
+          const own = found.find(
+            (each) =>
+              each.printerProfileId === entry.printerProfileId &&
+              each.versionId === what.versionId &&
+              each.group === entry.group,
+          );
+          if (own === undefined) return [];
+          return [{ key, problem: null, search: resumed(own.search, wantedOf(request)) }];
+        },
+      );
       const results = this.#carried(
         sourceVersionId,
-        (before?.results ?? []) as Result[],
+        [...((before?.results ?? []) as Result[]), ...brought],
         request,
         before?.request as FillRequest | undefined,
       );
@@ -268,6 +293,20 @@ export class FillJobs {
       return this.#change(job, (searches, key, result) => {
         if (only === undefined ? unfinished(result) : key === only) searches.enough(key);
       });
+    });
+  }
+
+  /** Ends the work on a job for now; it goes on where it was once it is asked for again. */
+  async pause(userId: string, id: string): Promise<FillJobView> {
+    return this.#inTurn(async () => {
+      const job = await this.#own(userId, id);
+      const active = this.#activeOf(job);
+      if (active !== null) await this.#end(active, 'interrupted', null);
+      else if (job.state === 'waiting') {
+        const endedAt = this.#deps.clock.now();
+        await this.#deps.jobs.save(id, { state: 'interrupted', endedAt });
+      }
+      return this.#view(await this.#own(userId, id));
     });
   }
 

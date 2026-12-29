@@ -286,6 +286,66 @@ describe('FillJobs', () => {
     await expect(jobs.more(mittens, id)).rejects.toThrow();
   });
 
+  it('a paused job goes on where it was once it is asked for again', async () => {
+    const printers = [
+      ...asks().printers,
+      { printerProfileId: tower, versionId: mouse.version, bed: BED },
+    ];
+    const { id } = await ask(whiskers, wand, asks({ printers }));
+    await searching(whiskers, id);
+    child().finds(1, 5);
+    await jobs.enough(whiskers, id, 1);
+    const paused = await jobs.pause(whiskers, id);
+    expect(paused.state).toBe('interrupted');
+    expect(child().closed).toBe(true);
+    expect(beds(paused)).toEqual([1, 5]);
+    expect(await jobs.pause(whiskers, id)).toEqual(paused);
+    await expect(jobs.pause(mittens, id)).rejects.toThrow();
+
+    // The one its person stopped stays stopped.
+    expect(states(await ask(whiskers, wand, asks({ printers })))).toEqual(['waiting', 'stopped']);
+    await searching(whiskers, id);
+    expect(child().last.task).toMatchObject({ counts: [], known: { sets: 5 } });
+  });
+
+  it('a paused job that waited leaves the queue', async () => {
+    await searching(whiskers, (await ask(whiskers)).id);
+    const { id } = await ask(mittens);
+    expect(await jobs.pause(mittens, id)).toMatchObject({ state: 'interrupted', before: 0 });
+    child().ends();
+    await until(whiskers, (await jobs.latest(whiskers, wand.id))?.id as string, (view) => {
+      return view.state === 'ended';
+    });
+    expect(children).toHaveLength(1);
+  });
+
+  it('goes on from what was found elsewhere', async () => {
+    const search = {
+      state: 'waiting' as const,
+      bed: { bed: { width: 200, depth: 200 }, offset: [10, 0] as const },
+      refusal: null,
+      dense: true,
+      beds: [5, 7].map((count) => ({
+        count,
+        placements: Array.from({ length: count }, (_, x) => ({ item: 0, x, y: 0, angle: 0 })),
+      })),
+      most: 7,
+      aimed: 0,
+      tried: 0,
+      runs: 1,
+    };
+    const found = { printerProfileId: tower, versionId: wand.version, group: 0, search };
+    const { id } = await jobs.ask(whiskers, wand.id, wand.version, asks(), [found]);
+    await searching(whiskers, id);
+    expect(child().last.task).toMatchObject({ counts: [1], known: { sets: 7 } });
+    const ended = { ...search, state: 'ended' as const, aimed: 1000, tried: 1000 };
+    const over = await jobs.ask(mittens, wand.id, wand.version, asks({ counts: [5] }), [
+      { ...found, search: ended },
+    ]);
+    expect(over.state).toBe('ended');
+    expect(beds(over)).toEqual([5, 7]);
+  });
+
   it('stopping a job that waits takes it out of the queue', async () => {
     await searching(whiskers, (await ask(whiskers)).id);
     const { id } = await ask(mittens);

@@ -170,7 +170,7 @@ let farm: FillAnswer & { calls: Array<[string, unknown]>; refuses: boolean };
 
 /** A job as the server answers one just asked for, its searches as `found` says. */
 function jobOf(ask: FillAsk, found: Partial<FillJob['projects'][number]> = {}): FillJob {
-  const { versionId, printers, groups, ...rest } = ask;
+  const { versionId, printers, groups, found: brought = [], ...rest } = ask;
   return {
     id: id('000f1'),
     plateId: BRACKET.id,
@@ -193,6 +193,7 @@ function jobOf(ask: FillAsk, found: Partial<FillJob['projects'][number]> = {}): 
         tried: 0,
         beds: [],
         ...found,
+        ...brought.find((each) => each.versionId === printer.versionId && each.group === group),
       })),
     ),
   };
@@ -224,12 +225,15 @@ function answerFills(method: string, path: string, body: unknown) {
   if (farm.refuses) return { status: 403, body: { code: 'fill_in_browser_only', error: 'No' } };
   if (path === '/api/fills') farm.job = jobOf(body as FillAsk);
   else if (farm.job !== null) {
-    const state = path.endsWith('stop') ? ('stopped' as const) : ('waiting' as const);
-    const { project } = body as { project?: number };
+    const what = path.slice(path.lastIndexOf('/') + 1);
+    const change =
+      what === 'stop' ? { state: 'stopped' as const, aimed: 1000 } : { state: 'waiting' as const };
+    const { project } = (body ?? {}) as { project?: number };
     const projects = farm.job.projects.map((each, at) =>
-      project === undefined || project === at ? { ...each, state } : each,
+      project === undefined || project === at ? { ...each, ...change } : each,
     );
-    farm.job = { ...farm.job, state: state === 'stopped' ? 'ended' : 'running', projects };
+    const state = { stop: 'ended', pause: 'interrupted' }[what] ?? 'running';
+    farm.job = { ...farm.job, state: state as FillJob['state'], projects };
   }
   return { status: 200, body: farm.job };
 }
@@ -639,7 +643,7 @@ describe('filling a bed', () => {
       await user.click(await place('On the server'));
       const row = await rowOf('Cat Tower');
       await waitFor(() => expect(farm.calls).toHaveLength(1), SLOW);
-      expect(farm.calls).toEqual([['/api/fills', { ...ask, printers: [own] }]]);
+      expect(farm.calls).toMatchObject([['/api/fills', { ...ask, printers: [own] }]]);
       expect(await screen.findByText(/^The server is searching/)).toBeInTheDocument();
 
       farm.job = { ...jobOf({ ...ask, printers: [own] }, ENDED), state: 'ended' };
@@ -714,7 +718,9 @@ describe('filling a bed', () => {
       open(serve({ [versionOf(BRACKET)]: bracket }));
       const tower = await rowOf('Cat Tower');
       expect(within(tower).getByText('5 fit')).toBeInTheDocument();
-      expect(screen.getByText(/^The server restarted during the search/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/^The search on the server stopped before its end/),
+      ).toBeInTheDocument();
       expect(farm.calls).toEqual([]);
       await user.click(screen.getByRole('button', { name: 'Go on' }));
       await screen.findByText(/^The server is searching/);
@@ -752,16 +758,74 @@ describe('filling a bed', () => {
       const user = userEvent.setup();
       paused = true;
       const some = { state: 'searching' as const, most: 5, beds: [row(1), row(5)] };
-      farm.job = jobOf({ ...ask, printers: [own] }, some);
+      // The settings of the other printer are only loaded once the browser needs them.
+      const mouse = { printerProfileId: MITTENS.id, versionId: versionOf(MOUSE) };
+      farm.job = jobOf({ ...ask, printers: [own, mouse] }, some);
+      const files = { [versionOf(BRACKET)]: bracket, [versionOf(MOUSE)]: bracket };
+      open(serve(files));
+      const printers = [await rowOf('Cat Tower'), await rowOf('Mittens')];
+      await user.click(await place('In the browser'));
+      await waitFor(() => expect(farm.job?.state).toBe('interrupted'));
+      for (const printer of printers) {
+        expect(await within(printer).findByText(/^5 fit/)).toBeInTheDocument();
+        expect(bedsIn(printer)).toEqual(['×1', '×5']);
+      }
+      paused = false;
+      for (const printer of printers) {
+        await within(printer).findByText('At most 9 fit', {}, SLOW);
+      }
+      expect(localStorage.getItem('pb.fillCompute')).toBe('browser');
+      expect(farm.calls).toEqual([[`/api/fills/${farm.job?.id}/pause`, undefined]]);
+    });
+
+    it('opens in the browser with a search that was taken there', async () => {
+      localStorage.setItem('pb.fillCompute', 'browser');
+      const some = { state: 'waiting' as const, most: 5, beds: [row(1), row(5)] };
+      const asked = { ...ask, spacing: 4, printers: [own] };
+      farm.job = { ...jobOf(asked, some), state: 'interrupted' };
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      await within(await rowOf('Cat Tower')).findByText('At most 9 fit', {}, SLOW);
+      expect(await place('In the browser')).toBeChecked();
+      expect(screen.getByRole('textbox', { name: /^Space between parts/ })).toHaveValue('4');
+      expect(farm.calls).toEqual([]);
+    });
+
+    it('a search its person stopped on the server stays so in the browser', async () => {
+      const user = userEvent.setup();
+      const some = { state: 'stopped' as const, aimed: 1000, most: 5, beds: [row(1), row(5)] };
+      farm.job = { ...jobOf({ ...ask, printers: [own] }, some), state: 'ended' };
       open(serve({ [versionOf(BRACKET)]: bracket }));
       const tower = await rowOf('Cat Tower');
       await user.click(await place('In the browser'));
-      await waitFor(() => expect(farm.calls).toEqual([[`/api/fills/${farm.job?.id}/stop`, {}]]));
-      expect(bedsIn(tower)).toEqual(['×1', '×5']);
-      expect(within(tower).getByText('5 fit, trying 6')).toBeInTheDocument();
-      paused = false;
-      await within(tower).findByText('At most 9 fit', {}, SLOW);
-      expect(localStorage.getItem('pb.fillCompute')).toBe('browser');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(within(tower).getByText('5 fit')).toBeInTheDocument();
+      expect(farm.calls).toEqual([]);
+    });
+
+    it('the server takes over with what the browser found', async () => {
+      const user = userEvent.setup();
+      pauseAt = 5;
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      const tower = await rowOf('Cat Tower');
+      await within(tower).findByText(/^\d fit, trying/);
+      await waitFor(() => expect(paused).toBe(true));
+      const seen = bedsIn(tower);
+      const shown = within(tower).getByText(/^\d fit, trying/).textContent;
+      await user.click(await place('On the server'));
+      expect(within(tower).getByText(shown as string)).toBeInTheDocument();
+      expect(bedsIn(tower)).toEqual(seen);
+      await waitFor(() => expect(farm.calls).toHaveLength(1), SLOW);
+      const [path, body] = farm.calls[0] as [string, { found: FillJob['projects'] }];
+      expect(path).toBe('/api/fills');
+      const { found, ...rest } = body;
+      expect(rest).toEqual({ ...ask, printers: [own] });
+      expect(found).toMatchObject([
+        { ...own, group: 0, bed: { width: 200, depth: 200, offset: [0, 0] }, aimed: 0 },
+      ]);
+      expect(found[0]?.beds.map(({ count }) => `×${count}`)).toEqual(seen);
+      expect(found[0]?.beds.at(-1)?.placements).toHaveLength(found[0]?.most as number);
+      expect(await screen.findByText(/^The server is searching/)).toBeInTheDocument();
+      expect(bedsIn(tower)).toEqual(seen);
     });
 
     it('a printer whose file has no project any more says so', async () => {

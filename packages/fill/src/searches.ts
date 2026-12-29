@@ -32,6 +32,19 @@ export interface SavedSearch extends Omit<SearchView, 'found'> {
   runs: number;
 }
 
+/** A search kept elsewhere, to go on with for these beds; one a person stopped stays stopped. */
+export function resumed(search: SavedSearch, wanted: Wanted): SavedSearch {
+  const { beds, most, aimed, tried } = search;
+  const found = {
+    beds: new Map(beds.map((bed) => [bed.count, bed.placements])),
+    most,
+    aimed,
+    tried,
+  };
+  const goesOn = search.state !== 'refused' && missing(found, wanted) !== null;
+  return { ...search, state: goesOn ? 'waiting' : search.state };
+}
+
 interface Entry<For> {
   for: For;
   wanted: Wanted;

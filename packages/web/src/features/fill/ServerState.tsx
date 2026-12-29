@@ -55,7 +55,9 @@ export function ServerState({
       return (
         <Alert tone="warning">
           <div className="flex flex-wrap items-center gap-x-3">
-            <Trans>The server restarted during the search. The beds found so far are here.</Trans>
+            <Trans>
+              The search on the server stopped before its end. The beds found so far are here.
+            </Trans>
             <Button variant="quiet" onPress={() => more()}>
               <Trans context="continues an interrupted search">Go on</Trans>
             </Button>

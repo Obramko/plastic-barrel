@@ -34,6 +34,7 @@ export const fillQuery = (api: Api, plateId: string) =>
   });
 
 export interface ServerFill {
+  /** Null until the server has taken the page's request. */
   job: FillJob | null;
   /** The job's searches by the page's keys, also when the browser has taken over. */
   searches: ReadonlyMap<string, JobSearch>;
@@ -48,6 +49,13 @@ export interface ServerFill {
   more: (project?: number) => void;
 }
 
+/** What the browser found before the server took over. */
+interface Brought {
+  found: NonNullable<FillAsk['found']>;
+  /** The server has it. */
+  onTaken: () => void;
+}
+
 /**
  * Keeps the person's job on the server the one the page asks for, while `on`. A job the page was
  * opened with, `begun`, is only shown until a person changes something.
@@ -57,18 +65,19 @@ export function useServerFill(
   ask: FillAsk,
   on: boolean,
   begun: FillJob | null,
+  { found, onTaken }: Brought,
 ): ServerFill {
   const api = useApi();
   const queryClient = useQueryClient();
   const query = useQuery({ ...fillQuery(api, plateId), enabled: on });
-  const job = on ? (query.data?.job ?? null) : null;
   const [refused, setRefused] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   /** What the server was asked for last; null when it is not to have a job. */
   const [asked, setAsked] = useState(() => (begun === null ? null : askKey(askedOf(begun))));
+  const job = on && asked !== null ? (query.data?.job ?? null) : null;
   const text = askKey(ask);
   const latest = useRef(ask);
-  latest.current = ask;
+  latest.current = found.length === 0 ? ask : { ...ask, found };
   const empty = ask.printers.length * ask.groups.length === 0;
 
   /** Runs one request; the job it answers takes the place of any that is on its way. */
@@ -97,23 +106,31 @@ export function useServerFill(
   // biome-ignore lint/correctness/useExhaustiveDependencies: `text` stands for `ask`, `tries` for "try again"
   useEffect(() => {
     if (!on || text === asked || (asked === null && empty)) return;
-    const timer = setTimeout(async () => {
-      if (await send(() => api.POST('/api/fills', { body: latest.current }))) setAsked(text);
-    }, SETTLE_MS);
+    const timer = setTimeout(
+      async () => {
+        const body = latest.current;
+        if (!(await send(() => api.POST('/api/fills', { body })))) return;
+        setAsked(text);
+        if (body.found !== undefined) onTaken();
+      },
+      // Nobody is still choosing when they move a search that has begun.
+      latest.current.found === undefined ? SETTLE_MS : 0,
+    );
     return () => clearTimeout(timer);
   }, [on, text, asked, tries]);
 
   // The browser takes over: the server need not go on, and is asked anew when it is wanted again.
-  const id = query.data?.job?.id;
-  const unfinished = query.data?.job != null && query.data.job.state !== 'ended';
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the place changes
+  // A pause and not a stop, which would say that what was found is enough.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the place changes, also for a request that was on its way then
   useEffect(() => {
     if (on || asked === null) return;
     setAsked(null);
-    if (id !== undefined && unfinished) {
-      void send(() => api.POST('/api/fills/{id}/stop', { params: { path: { id } }, body: {} }));
+    const last = queryClient.getQueryData<FillAnswer>(keyFor(plateId))?.job;
+    if (last != null && isWorking(last)) {
+      const params = { path: { id: last.id } };
+      void send(() => api.POST('/api/fills/{id}/pause', { params }));
     }
-  }, [on]);
+  }, [on, asked]);
 
   const act = (what: 'stop' | 'more', project?: number) => {
     if (job === null) return;

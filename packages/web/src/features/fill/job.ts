@@ -1,5 +1,6 @@
 import {
-  missing,
+  bedsOf,
+  resumed,
   type SavedSearch,
   type SearchView,
   type SourcePart,
@@ -142,17 +143,43 @@ export function searchesOf(job: FillJob): Map<string, JobSearch> {
   );
 }
 
-/** A search of the server for the browser to go on from. */
-export function savedOf({ view: { found, ...view } }: JobSearch, wanted: Wanted): SavedSearch {
-  const goesOn = view.state !== 'refused' && missing(found, wanted) !== null;
+/** A search as it was elsewhere, for the browser to go on from. */
+export function savedOf({ found, ...view }: SearchView, wanted: Wanted): SavedSearch {
+  const beds = [...found.beds].map(([count, placements]) => ({ count, placements }));
+  return resumed({ ...view, ...found, beds, runs: 1 }, wanted);
+}
+
+const areasOf = (areas: NonNullable<SearchView['bed']>['bed']['allowed'] = []) =>
+  areas.map((area) => area.map((point) => [...point]));
+
+/** What the browser found, for the server to go on from. */
+export function foundOf(
+  printer: Choices['printers'][number],
+  group: number,
+  { found, bed, refusal, state, dense }: SearchView,
+  wanted: Wanted,
+): NonNullable<FillAsk['found']>[number] {
   return {
-    ...view,
-    state: goesOn ? 'waiting' : view.state,
-    beds: [...found.beds].map(([count, placements]) => ({ count, placements })),
+    printerProfileId: printer.profileId,
+    versionId: printer.versionId,
+    group,
+    state,
+    refusal: refusal && { reason: refusal.reason, part: refusal.part ?? null },
+    dense,
+    bed: bed && {
+      width: bed.bed.width,
+      depth: bed.bed.depth,
+      allowed: areasOf(bed.bed.allowed),
+      excluded: areasOf(bed.bed.excluded),
+      offset: [...bed.offset],
+    },
     most: found.most,
     aimed: found.aimed,
     tried: found.tried,
-    runs: 1,
+    beds: bedsOf(found, { ...wanted, most: true }).map((count) => ({
+      count,
+      placements: [...(found.beds.get(count) ?? [])],
+    })),
   };
 }
 

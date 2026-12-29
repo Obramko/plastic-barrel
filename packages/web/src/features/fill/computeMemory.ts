@@ -2,12 +2,13 @@ export type Compute = 'browser' | 'server';
 
 const KEY = 'pb.fillCompute';
 
-/** Where this browser filled beds last; in itself where storage is off. */
-export function storedCompute(): Compute {
+/** Where a person chose to fill beds last in this browser; null when they never did. */
+export function storedCompute(): Compute | null {
   try {
-    return localStorage.getItem(KEY) === 'server' ? 'server' : 'browser';
+    const stored = localStorage.getItem(KEY);
+    return stored === 'server' || stored === 'browser' ? stored : null;
   } catch {
-    return 'browser';
+    return null;
   }
 }
 

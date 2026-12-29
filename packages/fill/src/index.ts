@@ -20,6 +20,7 @@ export {
   type SourcePart,
 } from './projects.ts';
 export {
+  resumed,
   type SavedSearch,
   Searches,
   type SearchFor,

@@ -39,7 +39,7 @@ import { CountChoice } from './CountChoice.tsx';
 import { type Compute, storeCompute, storedCompute } from './computeMemory.ts';
 import type { Engine, Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
-import { askOf, choicesOf, type FillJob, isRunning, keyOf, savedOf } from './job.ts';
+import { askOf, choicesOf, type FillJob, foundOf, isRunning, keyOf, savedOf } from './job.ts';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
 import {
   baseName,
@@ -336,9 +336,14 @@ function Fill({
     return choices === null ? null : { job, choices };
   });
   const before = begun?.choices;
-  const [chosenPlace, setChosenPlace] = useState<Compute>(() =>
-    begun === null ? storedCompute() : 'server',
-  );
+  // A search that its person took to the browser goes on there.
+  const [chosenPlace, setChosenPlace] = useState<Compute>(() => {
+    const stored = storedCompute();
+    if (begun === null) return stored ?? 'browser';
+    return begun.job.state === 'interrupted' && stored === 'browser' ? 'browser' : 'server';
+  });
+  /** What the browser had found when the person moved the search to the server. */
+  const [brought, setBrought] = useState<ReadonlyMap<string, SearchView>>(new Map());
   const onServer = (computeAt === 'choose' ? chosenPlace : computeAt) === 'server';
   const [how, setHow] = useState<How>(before?.how ?? 'sets');
   const [perSet, setPerSet] = useState(
@@ -410,7 +415,18 @@ function Fill({
     askOf(versionId, groups, { wanted, spacing, printers: chosen }),
     onServer,
     begun?.job ?? null,
+    {
+      found: chosen.flatMap((row) =>
+        groups.flatMap(({ items }, group) => {
+          const view = brought.get(keyOf(row, items, spacing));
+          return view === undefined ? [] : [foundOf(row, group, view, wanted)];
+        }),
+      ),
+      onTaken: () => setBrought(new Map()),
+    },
   );
+  /** What is known of a search from the other place. */
+  const knownOf = (key: string) => brought.get(key) ?? server.searches.get(key)?.view;
   const wants = new Map<string, { for: SearchFor; wanted: Wanted; saved?: SavedSearch }>();
   for (const row of onServer ? [] : chosen) {
     const own = settingsOf(row.versionId).settings;
@@ -422,7 +438,7 @@ function Fill({
       });
       const farmBed = bedOf(profileOf(row.profileId)) ?? null;
       const key = keyOf(row, group.items, spacing);
-      const found = server.searches.get(key);
+      const found = knownOf(key);
       wants.set(key, {
         for: { settings: own, farmBed, items, spacing },
         wanted,
@@ -437,8 +453,10 @@ function Fill({
   const resultsOf = (row: Row) =>
     groups.flatMap((group) => {
       const key = keyOf(row, group.items, spacing);
-      const found = server.searches.get(key);
-      if (onServer) return found?.problem ? [] : [{ key, group, view: found?.view ?? WAITING }];
+      if (onServer) {
+        const problem = server.searches.get(key)?.problem;
+        return problem ? [] : [{ key, group, view: knownOf(key) ?? WAITING }];
+      }
       const view = views.get(key);
       return view === undefined ? [] : [{ key, group, view }];
     });
@@ -561,6 +579,7 @@ function Fill({
                 value={chosenPlace}
                 onChange={(place) => {
                   setChosenPlace(place);
+                  if (place === 'server') setBrought(views);
                   storeCompute(place);
                 }}
               />
