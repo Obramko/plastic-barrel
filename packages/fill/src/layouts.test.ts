@@ -140,6 +140,20 @@ describe('layouts', () => {
       expect(most(turned(bar, 40))).toBe(9);
     });
 
+    it('fits the same number of times however its project turned it', () => {
+      // Quarter turns alone fit 9, 10, 8, 9, 9 and 9 of these.
+      const chevron = polygon([
+        [0, 0],
+        [20, 18],
+        [50, 10],
+        [50, 18],
+        [20, 26],
+        [0, 8],
+      ]);
+      const turns = [0, 15, 30, 45, 60, 75];
+      expect(turns.map((turn) => most(turned(chevron, turn)))).toEqual(turns.map(() => 10));
+    });
+
     it('stays as it lies where that fits more', () => {
       const triangle = polygon([
         [0, 0],
