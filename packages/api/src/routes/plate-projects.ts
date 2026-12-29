@@ -107,6 +107,63 @@ const ProjectBody = {
 const VersionNotFound = fail('version_not_found', 'No such plate version');
 const UploadNotFound = fail('upload_not_found', 'No such upload');
 const ProjectNotFound = fail('project_not_found', 'There is no slicer project');
+const BedNotFound = fail('fill_bed_not_found', 'No such filled bed');
+const BedsMismatch = fail(
+  'project_mismatch',
+  'The plates of the project do not hold what these beds hold',
+);
+
+const BED_IDS =
+  'The beds of the project in the order of its plates, by the ids `POST /api/plates/fill` gave them.';
+const BedIds = Type.Array(Type.String({ format: 'uuid' }), {
+  minItems: 1,
+  maxItems: 50,
+  uniqueItems: true,
+  description: BED_IDS,
+});
+const BedsKept = Type.Object({
+  plateIds: Type.Array(Type.String({ format: 'uuid' }), {
+    description:
+      'The plates that have the project now: those that wait for a file. A plate with a version has its own.',
+  }),
+});
+
+const FilledBedSchema = Type.Object({
+  fileName: Type.String({ description: 'The project’s file name without `.3mf`.' }),
+  count: Type.Integer({ description: 'How many sets are on the bed.' }),
+  objects: Type.Array(
+    Type.Object({
+      name: Type.String({ description: 'The object as the project names it.' }),
+      count: Type.Integer({ description: 'How many of it are in one set.' }),
+      partId: Nullable(
+        Type.String({
+          format: 'uuid',
+          description: 'The part it prints; null for “not a part” or when the farm cannot tell.',
+        }),
+      ),
+    }),
+    { description: 'The objects of one set.' },
+  ),
+  source: Nullable(
+    Type.Object(
+      { plateId: Type.String({ format: 'uuid' }), plateName: Type.String() },
+      { description: 'The plate its parts were taken from; null once that version is gone.' },
+    ),
+  ),
+  project: Nullable(
+    Type.Object(
+      {
+        plate: Type.Integer({ description: 'Which plate of the project the bed is, from 1.' }),
+        plates: Type.Integer({ description: 'How many plates the project has.' }),
+        sizeBytes: Type.Integer(),
+      },
+      {
+        description:
+          'The project at `GET /api/plates/{id}/project`; null when the farm has none, as for a bed laid out before it kept them.',
+      },
+    ),
+  ),
+});
 
 interface PlateProjectDeps {
   plates: PlateRepository;
@@ -134,8 +191,9 @@ function mismatchBody(check: ProjectCheck) {
 }
 
 /** The answer to a session's finish, as `PUT` answers the same file. */
-function sessionResult(result: AttachResult) {
-  return { state: result.kind, check: result.check };
+async function sessionResult(attached: Promise<AttachResult>) {
+  const { kind, check } = await attached;
+  return { state: kind, check };
 }
 
 /** A refused project as a session error. */
@@ -300,8 +358,9 @@ export function plateProjectRoutes(app: FastifyInstance, deps: PlateProjectDeps)
       if (version === null) return reply.code(404).send(VersionNotFound);
       const has = (await deps.projects.project(version.id)) !== null;
       if (!mayReplace(request, has)) return reply.code(403).send(ReplaceRefused);
-      return openSession(request, reply, (file, options) =>
-        deps.projects.attachToVersion(version.id, file, options),
+      const options = attachOptions(request, request.body);
+      return openSession(request, reply, 'files.upload', (file) =>
+        sessionResult(deps.projects.attachToVersion(version.id, file, options)),
       );
     },
   );
@@ -348,6 +407,140 @@ export function plateProjectRoutes(app: FastifyInstance, deps: PlateProjectDeps)
       if (version === null) return reply.code(404).send(VersionNotFound);
       if (!(await deps.projects.remove(version.id))) return reply.code(404).send(ProjectNotFound);
       return reply.code(204).send(null);
+    },
+  );
+
+  /** Refuses whoever may not make plates for beds; false once answered. */
+  function mayFill(request: FastifyRequest, reply: FastifyReply): boolean {
+    if (request.principal?.permissions.has('files.confirm') === true) return true;
+    reply.code(403).send(fail('missing_permission', 'Missing permission files.confirm'));
+    return false;
+  }
+
+  api.put(
+    '/api/plates/fill/project',
+    {
+      config: { permission: 'catalog.manage' },
+      schema: {
+        tags,
+        description:
+          'Gives the farm the slicer project (3MF) of beds that `POST /api/plates/fill` made plates for, so that it can be downloaded from each plate until the plate’s first file comes. It replaces the one a bed had. Also needs `files.confirm` (403 `missing_permission`). 404 `fill_bed_not_found`; 409 `project_mismatch` when the plates of the project do not hold what the beds hold; the refusals of `POST /api/plate-versions/{id}/project/check` apply. A file too large for one request goes through `POST /api/plates/fill/project/sessions`.',
+        querystring: Type.Object({
+          beds: Type.String({
+            pattern: '^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,49}$',
+            description: `${BED_IDS} Separated by commas.`,
+          }),
+        }),
+        body: ProjectBody,
+        response: {
+          200: BedsKept,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+          413: ErrorBody,
+          415: ErrorBody,
+          507: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!mayFill(request, reply)) return reply;
+      const file = await receive(request, reply);
+      if (file === null) return reply;
+      try {
+        const result = await deps.projects.keepForBeds(request.query.beds.split(','), file);
+        if (result.kind === 'gone') return reply.code(404).send(BedNotFound);
+        if (result.kind === 'mismatch') return reply.code(409).send(BedsMismatch);
+        return { plateIds: result.plateIds };
+      } catch (error) {
+        return refusal(reply, error);
+      }
+    },
+  );
+
+  api.post(
+    '/api/plates/fill/project/sessions',
+    {
+      config: { permission: 'catalog.manage' },
+      schema: {
+        tags,
+        description:
+          'Opens an upload session for a project of filled beds too large for one request (upload sessions design). After the finish the session’s `result` is what `PUT /api/plates/fill/project` answers, and its refusals are the session’s error.',
+        body: Type.Object({
+          name: SessionBody.properties.name,
+          sizeBytes: SessionBody.properties.sizeBytes,
+          beds: BedIds,
+        }),
+        response: { 201: UploadSessionSchema, 403: ErrorBody, 413: ErrorBody, 507: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      if (!mayFill(request, reply)) return reply;
+      const { beds } = request.body;
+      return openSession(request, reply, 'catalog.manage', async (file) => {
+        const result = await deps.projects.keepForBeds(beds, file);
+        if (result.kind === 'gone') {
+          throw new UploadSessionError(404, 'fill_bed_not_found', BedNotFound.error);
+        }
+        if (result.kind === 'mismatch') {
+          throw new UploadSessionError(409, 'project_mismatch', BedsMismatch.error);
+        }
+        return { plateIds: result.plateIds };
+      });
+    },
+  );
+
+  api.get(
+    '/api/plates/:id/filled-bed',
+    {
+      config: { permission: 'catalog.view' },
+      schema: {
+        tags,
+        description:
+          'The bed a plate made by `POST /api/plates/fill` waits for: what is on it, where its parts come from and whether the farm has its slicer project. 404 `fill_bed_not_found` for a plate that waits for none, such as one with a version.',
+        params: IdParams,
+        response: { 200: FilledBedSchema, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const bed = await deps.projects.bedOfPlate(request.params.id);
+      if (bed === null) return reply.code(404).send(BedNotFound);
+      const { fileName, count, objects, source, project } = bed;
+      const file = project === null ? null : await deps.projects.files.stat(project.sha256);
+      return {
+        fileName,
+        count,
+        objects: objects.map((object) => ({ ...object, partId: object.partId ?? null })),
+        source,
+        project:
+          project === null || file === null
+            ? null
+            : { plate: project.plate, plates: project.plates, sizeBytes: file.sizeBytes },
+      };
+    },
+  );
+
+  api.get(
+    '/api/plates/:id/project',
+    {
+      config: { permission: 'authenticated' },
+      schema: {
+        tags,
+        description:
+          'Downloads the slicer project of the bed a plate waits for, under the file name the farm knows a sent bed by. 404 `project_not_found` when the farm has none; a version’s project is at `GET /api/plate-versions/{id}/project`.',
+        params: IdParams,
+        response: { 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const bed = await deps.projects.bedOfPlate(request.params.id);
+      const sha256 = bed?.project?.sha256;
+      const file = sha256 === undefined ? null : await deps.projects.files.stat(sha256);
+      if (bed === null || file === null) return reply.code(404).send(ProjectNotFound);
+      return sendStored(request, reply, deps.projects.files, file, {
+        downloadName: `${bed.fileName}.3mf`,
+        replaceable: true,
+      });
     },
   );
 
@@ -431,8 +624,9 @@ export function plateProjectRoutes(app: FastifyInstance, deps: PlateProjectDeps)
       if (!mayReplace(request, upload.projectSha256 !== null)) {
         return reply.code(403).send(ReplaceRefused);
       }
-      return openSession(request, reply, (file, options) =>
-        deps.projects.attachToUpload(upload.id, file, options),
+      const options = attachOptions(request, request.body);
+      return openSession(request, reply, 'files.upload', (file) =>
+        sessionResult(deps.projects.attachToUpload(upload.id, file, options)),
       );
     },
   );
@@ -463,9 +657,10 @@ export function plateProjectRoutes(app: FastifyInstance, deps: PlateProjectDeps)
   );
 
   async function openSession(
-    request: FastifyRequest<{ Body: Static<typeof SessionBody> }>,
+    request: FastifyRequest<{ Body: Pick<Static<typeof SessionBody>, 'name' | 'sizeBytes'> }>,
     reply: FastifyReply,
-    attach: (file: StoredFile, options: ReturnType<typeof attachOptions>) => Promise<AttachResult>,
+    permission: string,
+    finish: (file: StoredFile) => Promise<unknown>,
   ) {
     const { name, sizeBytes } = request.body;
     const by = request.principal?.userId;
@@ -476,11 +671,10 @@ export function plateProjectRoutes(app: FastifyInstance, deps: PlateProjectDeps)
         .code(413)
         .send(fail('file_too_large', `The file is larger than ${maxBytes} bytes`));
     }
-    const options = attachOptions(request, request.body);
     try {
       const opened = await deps.uploadSessions.open({
         owner: by,
-        permission: 'files.upload',
+        permission,
         name,
         sizeBytes,
         head: {
@@ -492,7 +686,7 @@ export function plateProjectRoutes(app: FastifyInstance, deps: PlateProjectDeps)
         },
         finish: async (bytes: Readable) => {
           try {
-            return sessionResult(await attach(await deps.projects.store(bytes), options));
+            return await finish(await deps.projects.store(bytes));
           } catch (error) {
             throw sessionError(error);
           }

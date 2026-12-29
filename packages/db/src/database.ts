@@ -362,6 +362,9 @@ export interface FillBedsTable {
   made_by: string | null;
   made_at: Date;
   sent_at: Generated<Date | null>;
+  project_sha256: Generated<string | null>;
+  project_plate: Generated<number | null>;
+  project_plates: Generated<number | null>;
 }
 
 export interface FillJobsTable {

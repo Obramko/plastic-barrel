@@ -1,8 +1,10 @@
+import { Readable } from 'node:stream';
 import { rectangleBed } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
 import { ColourRepository } from './colours.ts';
+import { PROJECT_KIND } from './files/project-kind.ts';
 import { FillBedRepository, type FillInput } from './fill-beds.ts';
 import { PartRepository } from './parts.ts';
 import { PlateRepository, type PlateWithVersions } from './plates.ts';
@@ -32,7 +34,7 @@ beforeAll(async () => {
   test = await createTestDatabase();
   storage = await createTestFiles(test.db);
   plates = new PlateRepository(test.db);
-  beds = new FillBedRepository(test.db, plates);
+  beds = new FillBedRepository(test.db, plates, storage.files);
   const models = new PrinterModelRepository(test.db, storage.files);
   const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
   const model = await models.createModel({ vendor: 'Whisker Works', name: 'Cat Tower', bed });
@@ -183,5 +185,89 @@ describe('FillBedRepository', () => {
     expect(await beds.waiting(tower.id)).toEqual([]);
     await beds.fill(input({ counts: [5] }));
     expect(await beds.waiting(tower.id)).toHaveLength(1);
+  });
+
+  it('gives a bed laid out again the empty plate it has under another name', async () => {
+    const [old] = await beds.fill(input({ counts: [5] }));
+    const five = old?.beds[0]?.plateId;
+    const [renamed] = await beds.fill(input({ name: 'Handle + Clip', counts: [5] }));
+    expect(renamed).toMatchObject({
+      name: 'Handle + Clip',
+      fileName: 'Handle + Clip Cat Tower 0.4',
+    });
+    expect(renamed?.beds).toMatchObject([{ plateId: five, made: false }]);
+    // Another plate may have other parts under the same object names.
+    const other = await plate('Laser mouse', { [handle]: 1, [clip]: 3 });
+    const request = input({ name: 'Mouse', counts: [5] });
+    request.source = {
+      ...request.source,
+      plateId: other.id,
+      versionId: other.versions[0]?.id as string,
+    };
+    expect((await beds.fill(request))[0]?.beds).toMatchObject([{ made: true }]);
+  });
+
+  describe('the project of a bed', () => {
+    const project = (text: string) =>
+      storage.files.put(Readable.from([Buffer.from(`PK\x03\x04${text}`)]), PROJECT_KIND);
+    const uses = async (sha256: string) =>
+      (
+        await test.db
+          .selectFrom('file_usage')
+          .select(['consumer', 'role'])
+          .where('sha256', '=', sha256)
+          .execute()
+      ).length;
+
+    it('stays with the plates that wait, and says what goes on their beds', async () => {
+      const [filled] = await beds.fill(input({ counts: [1, 5, 10] }));
+      const [own, five, ten] = filled?.beds ?? [];
+      const waits = {
+        fileName: 'Cat wand Cat Tower 0.4',
+        count: 5,
+        objects: set(),
+        source: { plateId: source.id, plateName: 'Cat wand' },
+        project: null,
+      };
+      expect(await beds.ofPlate(five?.plateId as string)).toMatchObject(waits);
+      const file = await project('three beds');
+      const kept = await beds.keep(
+        [own, five, ten].map((bed) => bed?.id as string),
+        file.sha256,
+      );
+      // The source plate has a version, whose project it is.
+      expect(kept).toEqual([five?.plateId, ten?.plateId]);
+      expect(await beds.ofPlate(source.id)).toBeNull();
+      expect(await beds.ofPlate(five?.plateId as string)).toMatchObject({
+        ...waits,
+        project: { sha256: file.sha256, plate: 2, plates: 3 },
+      });
+      expect(await uses(file.sha256)).toBe(2);
+    });
+
+    it('gives way to a newer one', async () => {
+      const [filled] = await beds.fill(input({ counts: [5] }));
+      const bed = filled?.beds[0];
+      const [first, second] = [await project('first'), await project('second')];
+      await beds.keep([bed?.id as string], first.sha256);
+      await beds.keep([bed?.id as string], second.sha256);
+      expect((await beds.ofPlate(bed?.plateId as string))?.project?.sha256).toBe(second.sha256);
+      expect([await uses(first.sha256), await uses(second.sha256)]).toEqual([0, 1]);
+    });
+
+    it('goes with the plate, or once the plate has a version', async () => {
+      const [filled] = await beds.fill(input({ counts: [5, 10] }));
+      const [five, ten] = filled?.beds ?? [];
+      const file = await project('gone');
+      await beds.keep([five?.id as string, ten?.id as string], file.sha256);
+      await plates.delete(five?.plateId as string);
+      expect(await uses(file.sha256)).toBe(1);
+      const released = await test.db
+        .transaction()
+        .execute((trx) => beds.release(trx, ten?.plateId as string));
+      expect(released).toEqual([file.sha256]);
+      expect(await uses(file.sha256)).toBe(0);
+      expect((await beds.ofPlate(ten?.plateId as string))?.project).toBeNull();
+    });
   });
 });

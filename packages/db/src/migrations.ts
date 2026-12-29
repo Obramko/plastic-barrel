@@ -186,6 +186,7 @@ import * as m0180 from './migrations/0180-reported-tool-spool.ts';
 import * as m0181 from './migrations/0181-fill-beds.ts';
 import * as m0182 from './migrations/0182-fill-jobs.ts';
 import * as m0183 from './migrations/0183-part-merges.ts';
+import * as m0184 from './migrations/0184-fill-bed-projects.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -420,6 +421,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0181-fill-beds': m0181,
   '0182-fill-jobs': m0182,
   '0183-part-merges': m0183,
+  '0184-fill-bed-projects': m0184,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {
