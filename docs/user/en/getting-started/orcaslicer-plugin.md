@@ -226,13 +226,22 @@ When the manager has a newer plugin than the one installed, OrcaSlicer says so o
 older than the plugin, without the routes it uses, still gets files: the plugin then sends them
 uncompressed and in one request, as OrcaSlicer would without it, and says so once per run.
 
+After you install the new file, restart OrcaSlicer. The address and the key stay in your printer profiles,
+so there is nothing to paste again. Versions 1.4.1 and 1.4.2 were an exception: they did not find settings
+saved with an earlier version, and sending stopped. Version 1.4.3 finds them again, along with those saved
+in 1.4.1 and 1.4.2.
+
+If **Configure…** says that a profile set up with 1.4.1 or 1.4.2 uses no plugins, choose another **Printer
+agent** in that profile, then "Plastic Barrel" again, and save the profile.
+
 ## When it does not connect
 
 When the plugin cannot reach the farm, its device says why instead of the profile's name, and picking it
 in the send window shows the full reason:
 
 - "Plastic Barrel: farm address not set": the plugin's settings have no address, and the profile has no
-  physical printer host either. Paste **Settings for the plugin** as in step 5.
+  physical printer host or the host is not a slicer address, such as the printer's own. Paste **Settings
+  for the plugin** as in step 5.
 - "Plastic Barrel: farm key not set": the address is there, the key is not. Type it into **Key**.
 - "Plastic Barrel: not a farm slicer address": the address must be the whole one, with `/slicer/…` at the
   end, as the address dialog shows it.

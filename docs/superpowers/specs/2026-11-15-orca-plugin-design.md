@@ -130,7 +130,8 @@ Bambu Studio and OrcaSlicer before 2.5 keep working as they do.
 ### The agent
 
 The plugin registers one capability, a printer agent with the ID `plastic-barrel` and the display name
-"plastic-barrel" **[default]**.
+"Plastic Barrel". The capability itself is named `plastic-barrel`, like the ID, and is never renamed (see
+"The capability's name").
 
 - **Settings.** The capability's config holds `address`, `apiKey` and `send_project_with_each_plate`
   (`get_default_config` returns all three, the first two empty). OrcaSlicer keeps a capability's config per
@@ -141,8 +142,9 @@ The plugin registers one capability, a printer agent with the ID `plastic-barrel
 - **Where the address comes from.** The agent's `address` and `apiKey` first; else the profile's
   `print_host`, `printhost_port` and `printhost_apikey`, read through `orca.host.preset_bundle()`; the key
   last from the access code OrcaSlicer passes, unless it is OrcaSlicer's placeholder `88888888`.
-  OrcaSlicer's own host in `PrinterConnectionParams` is useless: it reduces the address to `host:port`
-  (`MachineObject::connect` in OrcaSlicer 2.5.1).
+  When that host has no `/slicer/<code>`, the message says that the plugin has no farm address of its own in
+  this profile and where to paste one. OrcaSlicer's own host in `PrinterConnectionParams` is useless: it
+  reduces the address to `host:port` (`MachineObject::connect` in OrcaSlicer 2.5.1).
 - **Discovery.** On switching to the agent OrcaSlicer calls `start_discovery` and expects the agent to
   announce its devices through the SSDP callback; with no physical printer host nothing else creates one.
   The agent announces one device per slicer address, its id made of the farm's host and the address's
@@ -200,6 +202,37 @@ The plugin registers one capability, a printer agent with the ID `plastic-barrel
   `-5010` (upload failed); a cancel returns `-18`.
 - **The file name** is the one OrcaSlicer gives the job (`project_name` without `.3mf`), ending in
   `.gcode`, as a plain Send would name it.
+
+### The capability's name
+
+OrcaSlicer files a capability's settings under the plugin's key, the capability's name and its type, and
+finds them only by an exact match of all three (`CapabilityConfigDocument::find` in `PluginConfig.cpp`). The
+name is what `get_name()` returned when the plugin loaded. Two more things depend on it, since a printer
+profile's `printer_agent` holds the agent's ID and OrcaSlicer compares that with capability names:
+
+- the profile's **Configure…** dialog lists a capability only when its name is that ID
+  (`PluginResolver.cpp`);
+- when a person changes the profile's **Printer agent**, settings whose name is not the new ID are deleted
+  (`prune_stale_plugin_overrides`, called from `Tab.cpp`).
+
+So the name is the ID, `plastic-barrel`, and a test holds it there. OrcaSlicer shows it in its **Plugins**
+window; the **Printer agent** list shows the display name.
+
+Plugins 1.4.1 and 1.4.2 named the capability "Plastic Barrel". They lost the settings of every profile, and
+the profile's dialog did not list them, so an address could only be saved in the **Plugins** window, for
+every profile at once. When the settings under `plastic-barrel` have no address, the agent looks for an
+entry named "Plastic Barrel" with an address under its own plugin key:
+
+1. in the profile's `printer_plugin_config_overrides`, through the preset API, which answers the text escaped;
+2. in OrcaSlicer's `orca_plugins/config.json`, which holds the settings for every profile. Plugins may read
+   OrcaSlicer's data folder without a grant, and the file's name is not on the list of refused ones.
+
+The form starts from the same settings, and saving it stores them under `plastic-barrel`. An empty address
+is no choice of a person's: when OrcaSlicer loads a plugin and finds no settings under the capability's name,
+it stores `get_default_config` for every profile itself (`PluginManager.cpp`). So a person who empties the
+address while an old entry still has one gets the old one back.
+
+Read in the source of OrcaSlicer 2.5.5; the matching and the folder's access are the same in 2.5.1.
 
 ### Compressing and sending
 
@@ -456,6 +489,9 @@ Decided in this design without the owner:
   that either, the send finds and makes no link (see "A send without a name"), and the farm takes `target`, `autoVersion` and `servicePlate` without `slicerPlate`. A
   service plate's box is not filled in when such a file waits, since that wish is kept with the slicer
   plate. The plugin is version 1.4.2.
+
+- **The capability's name, 2026-12-29.** It is `plastic-barrel` again, and settings saved under the name of
+  1.4.1 and 1.4.2 are read too (see "The capability's name"). The plugin is version 1.4.3.
 
 ## Out of scope
 
