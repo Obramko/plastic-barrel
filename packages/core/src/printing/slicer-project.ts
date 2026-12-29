@@ -436,7 +436,8 @@ export function projectSettingsDifferences(
 
 /**
  * The objects of one plate, or of the whole project when no plate is known, that have something
- * changed on them: their own keys, their parts' keys and their layer ranges.
+ * changed on them: their own keys, their parts' keys and their layer ranges. Separate copies with
+ * the same changes are one object here.
  */
 export function objectSettingsOf(
   project: Extract<ProjectReading, { kind: 'project' }>,
@@ -451,7 +452,7 @@ export function objectSettingsOf(
     plateIndex === null
       ? project.objects
       : project.objects.filter((object) => copies.has(object.id));
-  return objects
+  const changed = objects
     .map((object) => ({
       name: object.name,
       copies: copies.get(object.id) ?? 0,
@@ -463,4 +464,10 @@ export function objectSettingsOf(
       (object) =>
         object.settings.length > 0 || object.parts.length > 0 || object.layerRanges.length > 0,
     );
+  const alike = new Map<string, ObjectSettings>();
+  for (const { copies: more, ...object } of changed) {
+    const key = JSON.stringify(object);
+    alike.set(key, { ...object, copies: (alike.get(key)?.copies ?? 0) + more });
+  }
+  return [...alike.values()];
 }

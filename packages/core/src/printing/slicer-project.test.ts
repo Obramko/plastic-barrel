@@ -339,4 +339,25 @@ describe('objectSettingsOf', () => {
       'Feather clip',
     ]);
   });
+
+  it('counts separate copies with the same settings as one object', () => {
+    const settings = { brim_type: 'no_brim' };
+    const copies = readSlicerProject(
+      project({
+        objects: [
+          { id: 2, name: 'Handle', settings },
+          { id: 3, name: 'Handle', settings },
+          { id: 4, name: 'Handle', settings: { brim_type: 'outer_only' } },
+        ],
+        plates: [[2, 3, 4].map((object) => ({ object, instance: 0 }))],
+      }),
+    );
+    if (copies.kind !== 'project') throw new Error(copies.kind);
+    expect(
+      objectSettingsOf(copies, 1).map((object) => [object.copies, object.settings[0]?.value]),
+    ).toEqual([
+      [2, 'no_brim'],
+      [1, 'outer_only'],
+    ]);
+  });
 });
