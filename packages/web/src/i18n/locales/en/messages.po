@@ -25318,6 +25318,10 @@ msgstr "This farm’s colours"
 msgid "This feature is switched off on the farm. Reload the page."
 msgstr "This feature is switched off on the farm. Reload the page."
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "This file becomes its first version."
+msgstr "This file becomes its first version."
+
 #: src/features/fill/BedResults.tsx
 msgid "This file has fewer filaments than the parts use. Choose another file or printer."
 msgstr "This file has fewer filaments than the parts use. Choose another file or printer."

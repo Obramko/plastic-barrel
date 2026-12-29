@@ -3318,6 +3318,24 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // The page of a plate made for a bed: what goes on it, its project and the ways its file gets here.
+    name: 'fill-the-bed-plate',
+    route: '/plates/{plate:clips}/fill',
+    viewport: 'desktop',
+    height: 900,
+    setUp: projectsToFill,
+    prepare: async (_farm, page) => {
+      await searchesEnded(page, 1);
+      await page
+        .getByRole('button', { name: /^(Create plates and download|Створити плити й завантажити)/ })
+        .click();
+      await page.getByRole('link', { name: /^Feather clip ×5/ }).click();
+      await page
+        .getByRole('link', { name: /^(Download the project|Завантажити проєкт)/ })
+        .waitFor();
+    },
+  },
+  {
     name: 'fill-the-bed-setting',
     route: '/settings?tab=files',
     viewport: 'desktop',

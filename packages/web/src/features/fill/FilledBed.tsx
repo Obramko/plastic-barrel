@@ -21,12 +21,12 @@ type FilledBed =
 
 /** How many of each part the bed holds, in the order of the objects; an unknown part by its object. */
 function contentsOf({ objects, count }: FilledBed, parts: readonly Part[] | undefined) {
-  const totals = new Map<string, { name: string; count: number }>();
+  const totals = new Map<string, { key: string; name: string; count: number }>();
   for (const object of objects) {
     const key = object.partId ?? `object:${object.name}`;
     const name = parts?.find((part) => part.id === object.partId)?.name ?? object.name;
     const before = totals.get(key)?.count ?? 0;
-    totals.set(key, { name, count: before + object.count * count });
+    totals.set(key, { key, name, count: before + object.count * count });
   }
   return [...totals.values()];
 }
@@ -69,8 +69,8 @@ export function FilledBedSection({
         <>
           <dl className="m-0 flex flex-wrap gap-x-8 gap-y-3">
             <Fact name={t`Parts`}>
-              {contentsOf(bed.data, parts).map(({ name, count }) => (
-                <Chip key={name}>{`${name} ×${count}`}</Chip>
+              {contentsOf(bed.data, parts).map(({ key, name, count }) => (
+                <Chip key={key}>{`${name} ×${count}`}</Chip>
               ))}
             </Fact>
             <Fact name={t`Printer`}>{printer}</Fact>

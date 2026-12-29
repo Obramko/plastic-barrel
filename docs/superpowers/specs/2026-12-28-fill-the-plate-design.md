@@ -255,6 +255,20 @@ the name the plugin sent, and later sends of the bed work as they do now.
 Without the OrcaSlicer plugin the farm does not learn the bed's name. A plain send waits for a person, as it does
 today.
 
+**The project of a waiting plate.** A plate without a version was an empty page that nobody could act on (owner), so
+the farm keeps the project until the first version comes. The page that made the plates sends the finished 3MF right
+after the download, also when the server wrote it. It is stored once for all beds of the project: `fill_beds` has its
+hash, the number of the plate's bed and how many beds there are. The plate's page names the parts, the counts and the
+printer, gives the project under the name the farm knows a sent bed by, and says which bed to slice.
+
+The project is let go when the plate gets a version, is deleted or is filled again. A file linked by hand gets the
+project as its version's own if its objects and settings match. A file from the plugin does not: the plugin brings its
+own project.
+
+Plates made before this have no project, and it cannot be put together again: their positions and settings were never
+stored. The page says so and leads to filling the source plate again. A bed with the same parts and count from the
+same source goes to such an empty plate even when its name differs, so those plates get their project that way.
+
 ## 7. API
 
 | Route | Does | Needs |
@@ -267,6 +281,10 @@ today.
 | `GET /api/fills/{id}/projects/{n}` | the assembled 3MF, `as` separate `copies` or `instances` | its maker |
 | `GET /api/plate-versions/{id}/objects` | which part each object of the version's file is | `catalog.view` |
 | `POST /api/plates/fill` | makes the plates and remembers their beds | `catalog.manage`, `files.confirm` |
+| `PUT /api/plates/fill/project?beds=` | keeps the project of these beds, in the order of its plates | `catalog.manage`, `files.confirm` |
+| `POST /api/plates/fill/project/sessions` | the same for a file over 8 MiB, in parts | `catalog.manage`, `files.confirm` |
+| `GET /api/plates/{id}/filled-bed` | what a plate without a version waits for | `catalog.view` |
+| `GET /api/plates/{id}/project` | the project of such a plate | signed in |
 
 `POST /api/fills` answers 403 `fill_in_browser_only` when the setting says always in the browser. Jobs are a table,
 `fill_jobs`. A person has one unfinished job at a time; a new one replaces it.
@@ -280,6 +298,7 @@ today.
 | The project is damaged or too large | the reason in place of the parts, nothing else is offered |
 | The chosen version loses its project meanwhile | that printer says so and asks for another file |
 | Making plates fails | nothing is made, the projects can still be downloaded |
+| The farm does not keep a project | the plates and the download stay, the page says why and can send it again |
 
 ## 9. Approaches
 
@@ -348,6 +367,9 @@ plugin's code. User documentation in both languages and its screenshots go with 
 - An existing plate is reused when the same bed with the same contents is made again.
 - A bed made from two source plates of the same part is one plate: its name no longer tells them apart.
 - Plates made with a wrong name before keep it.
+- The farm keeps the finished project of a waiting plate instead of putting it together again: the same bytes, whatever
+  happens to the source plate meanwhile. The cost is one file about the size of the source's project.
+- A project with several beds is given whole, and the page says which bed is the plate's.
 - A bed that fits a waiting plate becomes its first version without a question.
 - Beds with a prime tower or a spiral vase are refused.
 - Parts turn by quarter turns only.

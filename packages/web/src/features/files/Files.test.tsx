@@ -342,6 +342,7 @@ describe('files that need attention and linking a file', () => {
     expect(await within(dialog).findByRole('combobox', { name: 'Plate' })).toHaveValue(
       `${empty.name}: version 1`,
     );
+    expect(within(dialog).getByText('This file becomes its first version.')).toBeInTheDocument();
     await user.click(await within(dialog).findByRole('button', { name: 'Create version 1' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const confirm = fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`);

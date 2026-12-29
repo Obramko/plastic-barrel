@@ -717,11 +717,13 @@ function LinkForm({
       return profileName === '' ? undefined : t`${profileName} has no plate with this name.`;
     }
     const version =
-      plate.id !== proposal.plateId
-        ? t`New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
-        : detail.slicerPlate !== null
-          ? t`Chosen in the slicer or linked to its plate. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
-          : t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`;
+      plate.current === null
+        ? t`This file becomes its first version.`
+        : plate.id !== proposal.plateId
+          ? t`New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+          : detail.slicerPlate !== null
+            ? t`Chosen in the slicer or linked to its plate. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+            : t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`;
     // A service plate maps no part, so a slip of the choice would drop the part map unseen.
     return plate.service
       ? `${t`A service plate, so the file gives no parts.`} ${version}`

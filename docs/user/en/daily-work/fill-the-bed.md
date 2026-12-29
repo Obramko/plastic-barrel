@@ -111,7 +111,21 @@ other set is named after its parts: "Wand handle + 2 Feather clip ×5 – Cat To
 ## What happens to the plates
 
 A new plate has no version yet. Its page and the plate list say that it waits for its file, and it does not
-print until you send one from OrcaSlicer.
+print until it has one.
+
+The page has everything you need to get there, on any device and after you closed **Fill the bed**. **The bed
+to slice** lists the parts and the printer, and **Download the project** gives the same file you downloaded when
+you made the plate. When the project holds several beds, the page says which one is this plate's.
+
+![The page of a new plate: its parts and printer, the project to download and the button for the sliced file](../../screenshots/en/fill-the-bed-plate.png)
+
+The farm keeps the project until the plate gets its first version or is deleted. Beds of one project share one
+file. Wait for the button on **Fill the bed** to finish before you close the page: the project goes to the farm
+right after the download. If it did not get there, the page says so, and **Send again** repeats it.
+
+Plates made before the farm kept projects have none, and the page says so. If you still have the file, open
+that one. Otherwise press **Fill the bed again** and make a bed with the same parts and count: the project goes
+to the same plate.
 
 A bed that has a plate already gets no second one:
 
@@ -138,6 +152,10 @@ whose plate already has a version, and every later send, work as for any other p
 The farm knows the bed by the names of the project's file and of the plate in OrcaSlicer, so keep both. A
 second download, "Feather clip Cat Tower 0.4 (1).3mf", is fine. The number of parts on the bed must stay the
 same too.
+
+Without the plugin, save the G-code in OrcaSlicer and press **Add the sliced file** on the plate's page. The
+window for linking opens with this plate chosen. The button takes two rights: **Upload files** and **Link files
+to plates**.
 
 The file waits under **Files that need attention** on the Plates page, as any new file does, when:
 
