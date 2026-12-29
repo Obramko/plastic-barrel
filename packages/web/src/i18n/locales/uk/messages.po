@@ -21620,6 +21620,10 @@ msgstr "Прибрати видалену команду з рядка «{name}�
 msgid "Take a removed account out of {name}"
 msgstr "Прибрати видалений обліковий запис із рядка «{name}»"
 
+#: src/features/fill/FillPage.tsx
+msgid "Take all names from the catalog"
+msgstr "Узяти всі назви з каталогу"
+
 #. placeholder {0}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
 msgid "Take it off {0} and use it"
@@ -21628,6 +21632,14 @@ msgstr "Зняти з {0} і взяти"
 #: src/features/queues/ConditionTree.tsx
 msgid "Take NOT off"
 msgstr "Прибрати НЕ"
+
+#: src/features/fill/FillPage.tsx
+msgid "Take the name from the catalog"
+msgstr "Узяти назву з каталогу"
+
+#: src/features/fill/FillPage.tsx
+msgid "Take the name from the catalog: “{own}”"
+msgstr "Узяти назву з каталогу: «{own}»"
 
 #: src/features/fill/FillPage.tsx
 msgid "Take the part from"

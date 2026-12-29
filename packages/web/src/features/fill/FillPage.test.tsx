@@ -760,6 +760,44 @@ describe('filling a bed', () => {
       });
       expect((await objects(0))[0]).toEqual(['Paw holder 2 ×1 – Cat Tower 0.4', 'Paw holder']);
     });
+
+    it('come back from the catalog, one or all, where the farm knows the part', async () => {
+      confirmed = [
+        { name: 'Handle_100_id_0_copy_0', partId: HANDLE.id },
+        { name: 'Clip_101_id_1_copy_0', partId: CLIP.id },
+      ];
+      const user = userEvent.setup();
+      open(serve({ [versionOf(BRACKET)]: wand }));
+      await rowOf('Cat Tower');
+      const button = (name: RegExp) => screen.queryByRole('button', { name });
+      const type = async (part: string, name: string) => {
+        await user.clear(nameOf(part));
+        await user.type(nameOf(part), `${name}{Enter}`);
+      };
+      expect(button(/from the catalog/)).not.toBeInTheDocument();
+      await type('Wand handle', 'Grip');
+      expect(button(/^Take all names/)).not.toBeInTheDocument();
+      button(/^Take the name from the catalog: “Wand handle”$/)?.focus();
+      await user.keyboard('{Enter}');
+      expect(nameOf('Wand handle')).toHaveValue('Wand handle');
+      expect(nameOf('Wand handle')).toHaveFocus();
+      expect(button(/from the catalog/)).not.toBeInTheDocument();
+
+      await type('Wand handle', 'Grip');
+      await type('Feather clip', 'Paw');
+      await user.click(screen.getByRole('button', { name: 'Take all names from the catalog' }));
+      expect(nameOf('Wand handle')).toHaveValue('Wand handle');
+      expect(nameOf('Feather clip')).toHaveValue('Feather clip');
+    });
+
+    it('have no button for a part the farm does not know', async () => {
+      const user = userEvent.setup();
+      open(serve({ [versionOf(BRACKET)]: wand }));
+      await rowOf('Cat Tower');
+      await user.type(nameOf('Handle & 100'), ' long{Enter}');
+      expect(screen.getByText('Was “Handle & 100”')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /from the catalog/ })).not.toBeInTheDocument();
+    });
   });
 
   it('says why a printer cannot take the part and offers nothing to download', async () => {

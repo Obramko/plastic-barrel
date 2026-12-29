@@ -342,7 +342,7 @@ function Fill({
   /** The same parts as the farm knows them. */
   named: readonly NamedPart[];
   /** All parts of the farm. */
-  farmParts: ReadonlyArray<{ name: string }>;
+  farmParts: ReadonlyArray<{ id: string; name: string }>;
   /** The settings of the source's own project. */
   source: VersionSettings;
   tools: FillTools;
@@ -392,6 +392,8 @@ function Fill({
     }));
   });
   const defaults = projectNames(named, [], farmParts);
+  /** Which of the default names are those of parts in the catalog. */
+  const inCatalog = named.map(({ partId }) => farmParts.some(({ id }) => id === partId));
   /** The names the person gave the parts; null for a part that keeps its own. */
   const [typed, setTyped] = useState<Array<string | null>>(() =>
     defaults.map((name, part) => {
@@ -626,6 +628,7 @@ function Fill({
               label={t`Name of the part in the project`}
               name={names[0] as string}
               own={defaults[0] as string}
+              inCatalog={inCatalog[0] === true}
               onName={(name) => rename(0, name)}
             />
           </div>
@@ -633,6 +636,7 @@ function Fill({
           <PartsSection
             names={names}
             defaults={defaults}
+            inCatalog={inCatalog}
             onName={rename}
             how={how}
             onHow={(next) => {
@@ -838,6 +842,7 @@ function NameField({
   labelHidden = false,
   name,
   own,
+  inCatalog,
   isDisabled = false,
   onName,
 }: {
@@ -846,35 +851,57 @@ function NameField({
   name: string;
   /** The name it has without another. */
   own: string;
+  /** The catalog has the part under that name, so a button offers to take it from there. */
+  inCatalog: boolean;
   isDisabled?: boolean;
   onName: (name: string) => void;
 }) {
   const { t } = useLingui();
   const [draft, setDraft] = useState<string | null>(null);
+  const field = useRef<HTMLDivElement>(null);
   return (
-    <TextField
-      label={label}
-      labelHidden={labelHidden}
-      value={draft ?? name}
-      placeholder={own}
-      maxLength={PART_NAME_MAX}
-      isDisabled={isDisabled}
-      onChange={setDraft}
-      onBlur={() => {
-        if (draft !== null) onName(draft);
-        setDraft(null);
-      }}
-      onKeyDown={({ key, target }) => {
-        if (key === 'Enter') (target as HTMLElement).blur();
-      }}
-      {...(name === own ? {} : { description: t`Was “${own}”` })}
-    />
+    <div ref={field}>
+      <TextField
+        label={label}
+        labelHidden={labelHidden}
+        value={draft ?? name}
+        placeholder={own}
+        maxLength={PART_NAME_MAX}
+        isDisabled={isDisabled}
+        onChange={setDraft}
+        onBlur={() => {
+          if (draft !== null) onName(draft);
+          setDraft(null);
+        }}
+        onKeyDown={({ key, target }) => {
+          if (key === 'Enter') (target as HTMLElement).blur();
+        }}
+        {...(name === own ? {} : { description: t`Was “${own}”` })}
+      />
+      {inCatalog && name !== own && !isDisabled && (
+        <Button
+          variant="quiet"
+          className="-ml-4"
+          aria-label={t`Take the name from the catalog: “${own}”`}
+          onPress={({ pointerType }) => {
+            onName(own);
+            // The button goes away; a finger would only open the keyboard of the phone.
+            if (pointerType === 'keyboard' || pointerType === 'virtual') {
+              field.current?.querySelector('input')?.focus();
+            }
+          }}
+        >
+          <Trans>Take the name from the catalog</Trans>
+        </Button>
+      )}
+    </div>
   );
 }
 
 function PartsSection({
   names,
   defaults,
+  inCatalog,
   onName,
   how,
   onHow,
@@ -885,6 +912,8 @@ function PartsSection({
   names: readonly string[];
   /** The names without those a person gave. */
   defaults: readonly string[];
+  /** Which of those are names of parts in the catalog. */
+  inCatalog: readonly boolean[];
   onName: (part: number, name: string) => void;
   how: How;
   onHow: (how: How) => void;
@@ -895,6 +924,9 @@ function PartsSection({
 }) {
   const { t } = useLingui();
   const isEmpty = laidOut.every(({ isTicked }) => !isTicked);
+  const renamed = laidOut.flatMap(({ isTicked }, part) =>
+    isTicked && inCatalog[part] && names[part] !== defaults[part] ? [part] : [],
+  );
   return (
     <Section title={t`Parts on the bed`} divider={false}>
       {unknown !== null && (
@@ -939,6 +971,7 @@ function PartsSection({
                     labelHidden
                     name={label}
                     own={before}
+                    inCatalog={inCatalog[part] === true}
                     isDisabled={!own.isTicked}
                     onName={(name) => onName(part, name)}
                   />
@@ -963,6 +996,16 @@ function PartsSection({
           );
         })}
       </ul>
+      {renamed.length > 1 && (
+        <Button
+          className="self-start"
+          onPress={() => {
+            for (const part of renamed) onName(part, defaults[part] as string);
+          }}
+        >
+          <Trans>Take all names from the catalog</Trans>
+        </Button>
+      )}
       <p className="m-0 max-w-prose text-meta text-muted">
         {isEmpty ? (
           <Trans>No part is ticked, so there is nothing to lay out.</Trans>

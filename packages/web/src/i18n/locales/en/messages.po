@@ -21620,6 +21620,10 @@ msgstr "Take a deleted team out of {name}"
 msgid "Take a removed account out of {name}"
 msgstr "Take a removed account out of {name}"
 
+#: src/features/fill/FillPage.tsx
+msgid "Take all names from the catalog"
+msgstr "Take all names from the catalog"
+
 #. placeholder {0}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
 msgid "Take it off {0} and use it"
@@ -21628,6 +21632,14 @@ msgstr "Take it off {0} and use it"
 #: src/features/queues/ConditionTree.tsx
 msgid "Take NOT off"
 msgstr "Take NOT off"
+
+#: src/features/fill/FillPage.tsx
+msgid "Take the name from the catalog"
+msgstr "Take the name from the catalog"
+
+#: src/features/fill/FillPage.tsx
+msgid "Take the name from the catalog: “{own}”"
+msgstr "Take the name from the catalog: “{own}”"
 
 #: src/features/fill/FillPage.tsx
 msgid "Take the part from"

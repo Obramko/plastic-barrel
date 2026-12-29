@@ -120,7 +120,9 @@ at the top of the page.
 
 - The part on your farm keeps its name. A part the farm does not have yet is created under the new name when you send
   the first bed.
-- To get the old name back, clear the field and leave it.
+- When your farm has the part, **Take the name from the catalog** under the field brings its name back. When you
+  renamed several, **Take all names from the catalog** does it for all of them.
+- For any part, clear the field and leave it to get the old name back.
 - Two parts with the same name get a number, such as "Clip" and "Clip 2".
 - The beds found so far stay. You can rename parts at any time before the download.
 

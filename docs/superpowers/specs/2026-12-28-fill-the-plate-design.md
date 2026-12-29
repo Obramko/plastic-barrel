@@ -59,7 +59,10 @@ settings.
 one part. A part starts with its name on the farm, or its object's name when the farm does not know it. What the page
 shows is what the project carries: the objects, the beds, the file, the plates and the archive.
 
-- The names are for the project. A part of the farm keeps its own name. A part the farm does not know yet gets the new
+- **Take the name from the catalog** (owner) under a field brings the farm's name of the part back. It is there only
+  when the farm knows the part and the field holds something else. With two or more such parts one button does it for
+  all ticked ones.
+- The names are for the project (owner). A part of the farm keeps its own name. A part the farm does not know yet gets the new
   one when the first sent bed creates it.
 - An empty name, or one without a letter or digit, gives the default back. A name has at most 100 characters, like that
   of a part, and line breaks and repeated spaces become one space.
