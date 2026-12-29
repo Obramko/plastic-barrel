@@ -55,6 +55,10 @@ const FilledSchema = Type.Object({
       }),
       beds: Type.Array(
         Type.Object({
+          id: Type.String({
+            format: 'uuid',
+            description: 'The bed, for `PUT /api/plates/fill/project`.',
+          }),
           count: Type.Integer(),
           name: Type.String({ description: 'The name the bed must have in the project.' }),
           plateId: Type.String({ format: 'uuid' }),
@@ -90,7 +94,7 @@ export function plateFillRoutes(
       schema: {
         tags: ['plates'],
         description:
-          'Gives each bed of the projects a plate before its G-code comes, all of them or none. A bed that holds what the source plate holds goes to that plate, one asked for before keeps its plate while that is active, and one named like a plate with the same parts goes to that plate; the others get a new plate named after the bed. A new plate has no version and does not print. The first file sent from the bed through a slicer address of the profile becomes its version 1 by itself, with the parts of the source version; name the project file and its beds as the answer says. Also needs `files.confirm` (403 `missing_permission`). 404 `version_not_found`; 404 `project_not_found` for a version without a project whose plate the farm knows; 400 `invalid_request` for an object that is not on that plate; 400 `unknown_profile`.',
+          'Gives each bed of the projects a plate before its G-code comes, all of them or none. A bed that holds what the source plate holds goes to that plate, one asked for before keeps its plate while that is active, and one named like a plate with the same parts goes to that plate; the others get a new plate named after the bed. A new plate has no version and does not print. The first file sent from the bed through a slicer address of the profile becomes its version 1 by itself, with the parts of the source version; name the project file and its beds as the answer says, and give the farm the file with `PUT /api/plates/fill/project`. Also needs `files.confirm` (403 `missing_permission`). 404 `version_not_found`; 404 `project_not_found` for a version without a project whose plate the farm knows; 400 `invalid_request` for an object that is not on that plate; 400 `unknown_profile`.',
         body: FillBody,
         response: { 200: FilledSchema, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },

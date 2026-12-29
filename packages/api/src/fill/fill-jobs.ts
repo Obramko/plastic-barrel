@@ -7,7 +7,9 @@ import { type Clock, fillBedName } from '@plastic-barrel/core';
 import type { FileStore, FillJob, FillJobRepository } from '@plastic-barrel/db';
 import {
   type FarmBed,
+  type PlacedAs,
   type ProjectProblem,
+  resumed,
   type SavedSearch,
   Searches,
   type StartSearch,
@@ -62,6 +64,14 @@ export interface FillProjectView {
   /** Index into the groups of the request. */
   group: number;
   problem: SettingsProblem | null;
+  search: SavedSearch;
+}
+
+/** What a search elsewhere, such as in the browser, has found for one project of a request. */
+export interface FoundElsewhere {
+  printerProfileId: string;
+  versionId: string;
+  group: number;
   search: SavedSearch;
 }
 
@@ -127,6 +137,9 @@ const unfinished = ({ problem, search }: Result) =>
   problem === null &&
   (search === null || search.state === 'waiting' || search.state === 'searching');
 
+/** Raised when beds are laid out by other rules, so that those found before are not taken again. */
+const RULES = 2;
+
 /** A project's search by everything that decides its beds, so that a change keeps the others. */
 function entriesOf(sourceVersionId: string, { groups, printers, spacing }: FillRequest) {
   return printers.flatMap(({ printerProfileId, versionId, bed }) =>
@@ -134,6 +147,7 @@ function entriesOf(sourceVersionId: string, { groups, printers, spacing }: FillR
       const what: ServerSearch = { versionId, farmBed: bed, items, spacing };
       // Values alone: the database gives the fields of an object back in another order.
       const all = JSON.stringify([
+        RULES,
         sourceVersionId,
         printerProfileId,
         versionId,
@@ -189,12 +203,16 @@ export class FillJobs {
     });
   }
 
-  /** Starts the person's job for a plate, or changes the one they have. */
+  /**
+   * Starts the person's job for a plate, or changes the one they have. What was `found` elsewhere
+   * takes the place of what the job knew, and its searches go on from there.
+   */
   async ask(
     userId: string,
     plateId: string,
     sourceVersionId: string,
     request: FillRequest,
+    found: readonly FoundElsewhere[] = [],
   ): Promise<FillJobView> {
     const view = await this.#inTurn(async () => {
       for (const other of await this.#deps.jobs.unfinished(userId)) {
@@ -205,7 +223,7 @@ export class FillJobs {
       }
       const active = this.#active;
       if (active?.job.userId === userId && active.job.plateId === plateId) {
-        if (active.job.sourceVersionId === sourceVersionId) {
+        if (active.job.sourceVersionId === sourceVersionId && found.length === 0) {
           active.results = this.#carried(
             sourceVersionId,
             this.#results(active),
@@ -224,9 +242,21 @@ export class FillJobs {
         await this.#end(active, 'ended', null);
       }
       const before = await this.#deps.jobs.latest(userId, plateId);
+      const brought = entriesOf(sourceVersionId, request).flatMap(
+        ({ key, for: what, ...entry }) => {
+          const own = found.find(
+            (each) =>
+              each.printerProfileId === entry.printerProfileId &&
+              each.versionId === what.versionId &&
+              each.group === entry.group,
+          );
+          if (own === undefined) return [];
+          return [{ key, problem: null, search: resumed(own.search, wantedOf(request)) }];
+        },
+      );
       const results = this.#carried(
         sourceVersionId,
-        (before?.results ?? []) as Result[],
+        [...((before?.results ?? []) as Result[]), ...brought],
         request,
         before?.request as FillRequest | undefined,
       );
@@ -271,6 +301,20 @@ export class FillJobs {
     });
   }
 
+  /** Ends the work on a job for now; it goes on where it was once it is asked for again. */
+  async pause(userId: string, id: string): Promise<FillJobView> {
+    return this.#inTurn(async () => {
+      const job = await this.#own(userId, id);
+      const active = this.#activeOf(job);
+      if (active !== null) await this.#end(active, 'interrupted', null);
+      else if (job.state === 'waiting') {
+        const endedAt = this.#deps.clock.now();
+        await this.#deps.jobs.save(id, { state: 'interrupted', endedAt });
+      }
+      return this.#view(await this.#own(userId, id));
+    });
+  }
+
   /**
    * Looks for more than was found, for one project or all of them. Without a project a job that was
    * interrupted goes on with what was left.
@@ -294,15 +338,16 @@ export class FillJobs {
   }
 
   /**
-   * Writes a project with the beds of these counts; `name` is what they are named after. The caller
+   * Writes a project with the beds of these counts, named after `name` and `printer`. The caller
    * removes it with `done`.
    */
   async write(
     userId: string,
     id: string,
     project: number,
-    { name, counts }: { name: string; counts: readonly number[] },
-  ): Promise<{ path: string; printerProfileId: string; done: () => Promise<void> }> {
+    asked: { name: string; printer: string; counts: readonly number[]; as: PlacedAs },
+  ): Promise<{ path: string; done: () => Promise<void> }> {
+    const { name, printer, counts, as } = asked;
     const job = await this.#view(await this.#own(userId, id));
     const found = job.projects[project];
     const group = job.request.groups[found?.group ?? -1];
@@ -315,7 +360,7 @@ export class FillJobs {
         live?.found.beds.get(count) ??
         found.search.beds.find((each) => each.count === count)?.placements;
       if (placements === undefined) throw new NoSuchBedError(`There is no bed with ${count}`);
-      return { name: fillBedName(name, count), placements };
+      return { name: fillBedName(name, count, printer), placements };
     });
     const offset = found.search.bed?.offset ?? [0, 0];
     const parts = group.items.map(({ part }) => part);
@@ -327,8 +372,8 @@ export class FillJobs {
         await this.#open(child, dir, job.versionId);
         if (found.versionId !== job.versionId) await this.#settings(child, dir, found.versionId);
         const path = join(dir, 'filled.3mf');
-        await child.write({ file: '', versionId: found.versionId, parts, beds, offset }, path);
-        return { path, printerProfileId: found.printerProfileId, done };
+        await child.write({ file: '', versionId: found.versionId, parts, as, beds, offset }, path);
+        return { path, done };
       } catch (error) {
         await done();
         throw error;
@@ -646,8 +691,8 @@ export class FillJobs {
   }
 
   async #settings(child: FillChild, dir: string, versionId: string): Promise<void> {
-    const { path } = await this.#copy(dir, versionId);
-    const opened = await child.openSettings(versionId, path);
+    const { path, plate } = await this.#copy(dir, versionId);
+    const opened = await child.openSettings(versionId, path, plate);
     if (!opened.ok) throw new ProblemError(opened.problem);
   }
 

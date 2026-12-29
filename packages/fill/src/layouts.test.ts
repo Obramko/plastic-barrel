@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { faults, type Outline, type Placement } from 'platenest';
+import { boundsOf, faults, type Outline, type Placement, place } from 'platenest';
 import { describe, expect, it } from 'vitest';
 import { MOST } from './found.ts';
 import {
@@ -76,7 +76,7 @@ function run(overrides: Partial<SearchTask>, module: WebAssembly.Module | null =
       expect(copies).toHaveLength(count * event.sets);
     });
   }
-  return { events, beds, end: events.at(-1) };
+  return { task, events, beds, end: events.at(-1) };
 }
 
 describe('layouts', () => {
@@ -179,5 +179,54 @@ describe('bedFor', () => {
         [0, 10],
       ],
     ]);
+  });
+
+  it('puts a bed the farm knows a little smaller in the middle of the project’s', () => {
+    const { bed, offset } = bedFor(settings, rectangle(96, 94, 200));
+    expect(bed).toMatchObject({ width: 96, depth: 94 });
+    expect(offset).toEqual([2, 3]);
+    // A larger one cannot be used beyond the project's.
+    expect(bedFor(settings, rectangle(104, 94, 200)).offset).toEqual([0, 3]);
+    const middle = { ...settings, printable_area: ['-50x-50', '50x-50', '50x50', '-50x50'] };
+    const own = { ...rectangle(96, 94, 200), originX: -50, originY: -50 };
+    expect(bedFor(middle, own).offset).toEqual([2, 3]);
+  });
+});
+
+describe('the middle of the bed', () => {
+  /** How far the middle of each layout is from the middle of the project's bed. */
+  function off(overrides: Partial<SearchTask>) {
+    const { task, events } = run(overrides);
+    const { offset } = bedFor(task.settings, task.farmBed);
+    return events.flatMap((event) => {
+      if (event.kind !== 'layout') return [];
+      const boxes = event.placements.map((placement) =>
+        boundsOf(place((task.items[placement.item] as SearchItem).outline, placement)),
+      );
+      const middle = (low: 0 | 1, high: 2 | 3, by: number) =>
+        (Math.min(...boxes.map((box) => box[low])) + Math.max(...boxes.map((box) => box[high]))) /
+          2 +
+        by -
+        50;
+      return [{ sets: event.sets, x: middle(0, 2, offset[0]), y: middle(1, 3, offset[1]) }];
+    });
+  }
+  const far = (all: ReturnType<typeof off>) =>
+    all.filter(({ x, y }) => Math.abs(x) > 0.01 || Math.abs(y) > 0.01);
+
+  it('is where every count stands, also one taken out of a larger layout', () => {
+    const all = off({ items: [item(bracket)], counts: [1, 2, 3, 5, 7], upTo: MOST });
+    expect(all.length).toBeGreaterThan(4);
+    expect(far(all)).toEqual([]);
+    expect(far(off({ farmBed: rectangle(96, 94, 200), counts: [1, 2, 3], upTo: 9 }))).toEqual([]);
+  });
+
+  it('is kept with an excluded strip as long as the parts have room beside it', () => {
+    const strip = { ...settings, bed_exclude_area: ['0x0', '18x0', '18x100', '0x100'] };
+    expect(far(off({ settings: strip, counts: [1, 2], upTo: 0 }))).toEqual([]);
+    // Two across need more than the middle has, so they stand as near to it as the strip lets them.
+    const [four] = off({ settings: strip, items: [item(box(38, 38))], counts: [4], upTo: 0 });
+    expect(four?.x).toBeCloseTo(8, 0);
+    expect(four?.y).toBeCloseTo(0);
   });
 });

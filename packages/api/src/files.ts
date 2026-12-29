@@ -14,6 +14,8 @@ import { UploadRejected } from './upload-refusal.ts';
 
 /** What the bytes of a stored file allow: they never change, so a browser keeps them for a year. */
 const CACHE_CONTROL = 'private, max-age=31536000, immutable';
+/** For an address whose file may be another one next time: a browser asks whether it is. */
+const REVALIDATE = 'private, no-cache';
 
 /** The HTTP status that answers each failure of the file storage. */
 export const FILE_ERROR_STATUS: Record<FileStorageError['code'], number> = {
@@ -251,14 +253,19 @@ export async function sendStored(
   reply: FastifyReply,
   files: FileStore,
   file: StoredFile,
-  options: { downloadName?: string } = {},
+  options: {
+    downloadName?: string;
+    /** The address gives another file once this one is replaced. */
+    replaceable?: boolean;
+  } = {},
 ): Promise<FastifyReply> {
   const etag = `"${file.sha256}"`;
+  const cacheControl = options.replaceable === true ? REVALIDATE : CACHE_CONTROL;
   // Set only on an answer that carries the file, never on an error: a 410 must not be cached.
   const describe = (): FastifyReply => {
     reply
       .header('ETag', etag)
-      .header('Cache-Control', CACHE_CONTROL)
+      .header('Cache-Control', cacheControl)
       .header('Content-Type', file.mediaType)
       .header('Accept-Ranges', 'bytes');
     if (options.downloadName !== undefined) {
@@ -269,7 +276,7 @@ export async function sendStored(
   };
 
   if (hasEtag(request.headers['if-none-match'], etag)) {
-    return reply.code(304).header('ETag', etag).header('Cache-Control', CACHE_CONTROL).send();
+    return reply.code(304).header('ETag', etag).header('Cache-Control', cacheControl).send();
   }
   let delivery: Delivery;
   try {

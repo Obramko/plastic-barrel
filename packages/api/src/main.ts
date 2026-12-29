@@ -308,7 +308,7 @@ const app = await buildApp({
   versionSettings,
   versionProjects: new PlateVersionProjectRepository(db, plateFiles, files),
   slicerLinks: new SlicerPlateLinkRepository(db),
-  fillBeds: new FillBedRepository(db, new PlateRepository(db)),
+  fillBeds: new FillBedRepository(db, new PlateRepository(db), files),
   fillJobs: new FillJobRepository(db),
   fillDir: join(disk.tempDir, 'fill'),
   printerFiles: new PrinterFileRepository(db),

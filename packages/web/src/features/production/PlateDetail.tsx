@@ -19,6 +19,7 @@ import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
 import { SlicerLinks } from '../files/SlicerLinksLazy.tsx';
 import { VersionFilesCell } from '../files/VersionFiles.tsx';
 import { VersionProjectCell } from '../files/VersionProjectLazy.tsx';
+import { FilledBedSection } from '../fill/FilledBedLazy.tsx';
 import { FillRefusal } from '../fill/FillRefusal.tsx';
 import { fillRefusal } from '../fill/plan.ts';
 import { PrinterChooser, versionToPrint } from '../printing/PrinterChooser.tsx';
@@ -207,6 +208,13 @@ export function PlateDetail({ plateId }: { plateId: string }) {
             plate={plate}
             version={shown}
             isCurrent={shown.id === plate.currentVersionId}
+          />
+        )}
+        {plate.waitsForFile && (
+          <FilledBedSection
+            plate={plate}
+            parts={parts.data}
+            printer={profileName(plate.printerProfileId)}
           />
         )}
         <VersionTable plate={plate} parts={parts.data} />
@@ -527,14 +535,7 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
       </p>
       {newestFirst.length === 0 ? (
         <p className="m-0 max-w-prose text-muted">
-          {plate.waitsForFile ? (
-            <Trans>
-              Waiting for its file from OrcaSlicer. Open the project that was filled for it, slice
-              the bed and send it with the farm’s plugin: that makes the first version.
-            </Trans>
-          ) : (
-            <Trans>No versions yet.</Trans>
-          )}
+          <Trans>No versions yet.</Trans>
         </p>
       ) : (
         <table aria-labelledby={captionId} className="block w-full border-collapse desk:table">

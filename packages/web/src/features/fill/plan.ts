@@ -19,41 +19,95 @@ export interface Group {
 
 export type How = 'sets' | 'each';
 
-/** The plate's name without the count at its end: "Bracket ×4" is "Bracket". Both alphabets have an "x". */
-export function baseName(plate: string): string {
-  return plate.replace(/(?:[\s_-]+[xх]|\s*×)\s*\d+\s*$/iu, '').trim() || plate;
-}
-
 /** An object's name without the extension of the file it came from. */
 export function partName(object: string): string {
   return object.replace(/\.(stl|step|stp|obj|amf|3mf)$/i, '').trim() || object;
 }
 
+/** A part of the source plate under the name its beds get. */
+export interface NamedPart {
+  name: string;
+  /** The part of the farm it is; null for "not a part", undefined when the farm does not know. */
+  partId?: string | null | undefined;
+}
+
+/** The parts as the farm calls them, or as their objects are called in the project. */
+export function namedParts(
+  parts: ReadonlyArray<{ name: string; copies: number }>,
+  farm: ReadonlyArray<{ id: string; name: string }>,
+  version: { objects: readonly ConfirmedObject[]; yields: Readonly<Record<string, number>> },
+): NamedPart[] {
+  const known = fillParts(
+    parts.map(({ name }) => ({ name, count: 1 })),
+    { copies: parts, ...version },
+  );
+  return known.map(({ name, partId }) => ({
+    name: farm.find(({ id }) => id === partId)?.name ?? partName(name).slice(0, 80),
+    partId,
+  }));
+}
+
+/** The longest name made of several. */
+const NAME_LENGTH = 60;
+
+/** Several names as one; what makes it too long is left out. */
+export function joined(names: readonly string[]): string {
+  let all = '';
+  for (const name of names) {
+    const next = all === '' ? name : `${all} + ${name}`;
+    if (all !== '' && next.length > NAME_LENGTH) return `${all} + …`;
+    all = next;
+  }
+  return all;
+}
+
+/** A product with the parts it takes. */
+export interface NameProduct {
+  name: string;
+  lines: ReadonlyArray<{ partId: string; quantity: number }>;
+}
+
 /**
- * The projects a printer gets: one of all parts together, or one for every part. One of several
- * parts alone is named after it either way: "Cat wand Feather clip".
+ * The projects a printer gets: one of all parts together, or one for every part. They are named
+ * after what is on their beds, never after the source plate, whose name may hold its own printer
+ * and count: the product of a set that makes one, or the parts.
  */
 export function groupsOf(
-  base: string,
-  parts: ReadonlyArray<{ name: string }>,
+  parts: readonly NamedPart[],
   how: How,
   perSet: readonly number[],
+  products: readonly NameProduct[] = [],
 ): Group[] {
-  if (parts.length === 1) return [{ id: 'all', name: base, items: [{ part: 0, count: 1 }] }];
   const taken = new Map<string, number>();
   const names = parts.map(({ name }) => {
-    const plain = `${base} ${partName(name)}`;
-    const times = (taken.get(plain) ?? 0) + 1;
-    taken.set(plain, times);
-    return times === 1 ? plain : `${plain} ${times}`;
+    const times = (taken.get(name) ?? 0) + 1;
+    taken.set(name, times);
+    return times === 1 ? name : `${name} ${times}`;
   });
-  if (how === 'sets') {
-    const items = perSet.map((count, part) => ({ part, count })).filter(({ count }) => count > 0);
-    const [first] = items;
-    if (first === undefined) return [];
-    return [{ id: 'all', name: items.length === 1 ? (names[first.part] ?? base) : base, items }];
+  if (parts.length > 1 && how === 'each') {
+    return names.map((name, part) => ({ id: `part-${part}`, name, items: [{ part, count: 1 }] }));
   }
-  return names.map((name, part) => ({ id: `part-${part}`, name, items: [{ part, count: 1 }] }));
+  const items = (parts.length === 1 ? [1] : perSet)
+    .map((count, part) => ({ part, count }))
+    .filter(({ count }) => count > 0);
+  if (items.length === 0) return [];
+  const held = new Map<string | null | undefined, number>();
+  for (const { part, count } of items) {
+    const id = parts[part]?.partId;
+    held.set(id, (held.get(id) ?? 0) + count);
+  }
+  const product =
+    parts.length === 1
+      ? undefined
+      : products.find(
+          ({ lines }) =>
+            lines.length === held.size &&
+            lines.every(({ partId, quantity }) => held.get(partId) === quantity),
+        );
+  const labels = items.map(({ part, count }) =>
+    count === 1 ? (names[part] as string) : `${count} ${names[part]}`,
+  );
+  return [{ id: 'all', name: product?.name ?? joined(labels), items }];
 }
 
 /**

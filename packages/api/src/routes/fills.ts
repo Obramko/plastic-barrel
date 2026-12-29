@@ -14,7 +14,7 @@ import {
   type PrinterModelRepository,
   type SettingsRepository,
 } from '@plastic-barrel/db';
-import type { FarmBed } from '@plastic-barrel/fill';
+import type { FarmBed, PlacedAs } from '@plastic-barrel/fill';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
@@ -24,6 +24,7 @@ import {
   FillJobNotFoundError,
   type FillJobs,
   type FillJobView,
+  type FoundElsewhere,
   NoSuchBedError,
   ProblemError,
 } from '../fill/fill-jobs.ts';
@@ -41,6 +42,8 @@ const Count = Type.Integer({ minimum: 1, maximum: 1000 });
 
 /** The most searches one job may hold, printers times groups. */
 const MAX_PROJECTS = 100;
+/** Beds found elsewhere hold a place for every part. */
+const BODY_MAX = 16 * 1024 * 1024;
 
 const Request = {
   groups: Type.Array(
@@ -78,15 +81,6 @@ const Printer = {
     description: 'The plate version whose project gives the printer its settings.',
   }),
 };
-
-const FillBody = Type.Object({
-  versionId: Type.String({
-    format: 'uuid',
-    description: 'The plate version whose slicer project the parts are taken from.',
-  }),
-  ...Request,
-  printers: Type.Array(Type.Object(Printer), { maxItems: MAX_PROJECTS }),
-});
 
 const Points = Type.Array(Type.Array(Type.Number()));
 
@@ -150,6 +144,50 @@ const ProjectSchema = Type.Object({
   ),
 });
 
+const { problem: _problem, ...FoundFields } = ProjectSchema.properties;
+
+const FillBody = Type.Object({
+  versionId: Type.String({
+    format: 'uuid',
+    description: 'The plate version whose slicer project the parts are taken from.',
+  }),
+  ...Request,
+  printers: Type.Array(Type.Object(Printer), { maxItems: MAX_PROJECTS }),
+  found: Type.Optional(
+    Type.Array(Type.Object(FoundFields), {
+      maxItems: MAX_PROJECTS,
+      description:
+        'What a search elsewhere has found for these printers and groups, in the form of the `projects` of a job. The server goes on from it, and it takes the place of what the job had found.',
+    }),
+  ),
+});
+type Found = NonNullable<Static<typeof FillBody>['found']>[number];
+
+/** A search of a request in the form it is kept; null when its beds are not of that request. */
+function foundIn({ groups, printers }: Static<typeof FillBody>, found: Found) {
+  const { printerProfileId, versionId, group, bed, ...search } = found;
+  const items = groups[group]?.items;
+  const asked = printers.some(
+    (printer) => printer.printerProfileId === printerProfileId && printer.versionId === versionId,
+  );
+  const whole = search.beds.every(
+    ({ count, placements }) =>
+      placements.every(({ item }) => items?.[item] !== undefined) &&
+      items?.every(
+        (each, index) =>
+          placements.filter(({ item }) => item === index).length === each.count * count,
+      ),
+  );
+  if (!asked || items === undefined || !whole) return null;
+  const { offset, ...shape } = bed ?? { offset: [] };
+  return {
+    printerProfileId,
+    versionId,
+    group,
+    search: { ...search, bed: bed === null ? null : { bed: shape, offset }, runs: 1 },
+  } as unknown as FoundElsewhere;
+}
+
 const JobSchema = Type.Object({
   id: Uuid,
   plateId: Uuid,
@@ -158,7 +196,7 @@ const JobSchema = Type.Object({
     type: 'string',
     enum: ['waiting', 'running', 'ended', 'interrupted', 'failed'] satisfies JobState[],
     description:
-      '`interrupted` when the server stopped while it ran: `more` goes on with it. `failed` for the reason in `problem`.',
+      '`interrupted` when the server stopped while it ran or its person paused it: `more` goes on with it. `failed` for the reason in `problem`.',
   }),
   problem: Nullable(
     Type.String({
@@ -260,6 +298,7 @@ export function fillRoutes(
     '/api/fills',
     {
       config,
+      bodyLimit: BODY_MAX,
       schema: {
         tags,
         description:
@@ -274,11 +313,17 @@ export function fillRoutes(
           .code(403)
           .send(fail('fill_in_browser_only', 'This farm fills beds in the browser only'));
       }
-      const { versionId, printers, ...rest } = request.body;
+      const { versionId, printers, found: brought = [], ...rest } = request.body;
       if (rest.groups.length * printers.length > MAX_PROJECTS) {
         return reply
           .code(400)
           .send(fail('invalid_request', `A job holds at most ${MAX_PROJECTS} projects`));
+      }
+      const found = brought.flatMap((each) => foundIn(request.body, each) ?? []);
+      if (found.length !== brought.length) {
+        return reply
+          .code(400)
+          .send(fail('invalid_request', 'A bed in `found` does not hold what was asked for'));
       }
       const version = await deps.plates.version(versionId);
       if (version === null) {
@@ -297,7 +342,9 @@ export function fillRoutes(
           })),
         );
         const asked = { ...rest, printers: known };
-        return jobOut(await deps.fillJobs.ask(userOf(request), version.plateId, versionId, asked));
+        return jobOut(
+          await deps.fillJobs.ask(userOf(request), version.plateId, versionId, asked, found),
+        );
       } catch (error) {
         if (error instanceof CatalogRuleError) {
           return sendCatalogRuleError(reply, error, { notFound: 'plate_not_found' });
@@ -360,6 +407,22 @@ export function fillRoutes(
   );
 
   api.post(
+    '/api/fills/:id/pause',
+    {
+      config,
+      schema: {
+        tags,
+        description:
+          'Ends the work on a job for now, such as when its person goes on elsewhere: it becomes `interrupted` and its beds stay. Unlike `stop` it does not say that the beds are enough, so the same request goes on from them. 404 `fill_job_not_found`.',
+        params: IdParams,
+        response: { 200: JobSchema, 404: ErrorBody },
+      },
+    },
+    (request, reply) =>
+      answer(reply, () => deps.fillJobs.pause(userOf(request), request.params.id)),
+  );
+
+  api.post(
     '/api/fills/:id/more',
     {
       config,
@@ -397,23 +460,38 @@ export function fillRoutes(
           name: Type.String({
             minLength: 1,
             maxLength: 200,
-            description: 'What its beds are named after: `Bracket` gives `Bracket ×5`.',
+            description:
+              'What its beds are named after: `Bracket` gives `Bracket ×5 – Cat Tower 0.4` with the name of the printer profile.',
           }),
           counts: Type.String({
             pattern: '^\\d{1,4}(,\\d{1,4}){0,50}$',
             description: 'The beds it gets, by their counts, such as `1,5,23`.',
           }),
+          as: Type.Optional(
+            Type.Unsafe<PlacedAs>({
+              type: 'string',
+              enum: ['copies', 'instances'] satisfies PlacedAs[],
+              description:
+                'Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it.',
+            }),
+          ),
         }),
         response: { 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
       const { id, project } = request.params;
-      const { name } = request.query;
+      const { name, as = 'copies' } = request.query;
       const counts = [...new Set(request.query.counts.split(',').map(Number))];
       let written: Awaited<ReturnType<FillJobs['write']>>;
+      let printer: string;
       try {
-        written = await deps.fillJobs.write(userOf(request), id, project, { name, counts });
+        const job = await deps.fillJobs.get(userOf(request), id);
+        const profileId = job.projects[project]?.printerProfileId;
+        if (profileId === undefined) throw new FillJobNotFoundError(id);
+        printer = (await deps.models.getProfile(profileId))?.name ?? '';
+        const asked = { name, printer, counts, as };
+        written = await deps.fillJobs.write(userOf(request), id, project, asked);
       } catch (error) {
         if (error instanceof FillJobNotFoundError) return reply.code(404).send(NotFound);
         if (error instanceof NoSuchBedError) {
@@ -429,9 +507,8 @@ export function fillRoutes(
         }
         throw error;
       }
-      const { path, printerProfileId, done } = written;
-      const profile = await deps.models.getProfile(printerProfileId);
-      const file = encodeName(`${fillFileName([name, profile?.name ?? ''])}.3mf`);
+      const { path, done } = written;
+      const file = encodeName(`${fillFileName([name, printer])}.3mf`);
       const { size } = await stat(path);
       const stream = createReadStream(path);
       stream.on('close', () => void done());

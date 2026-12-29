@@ -7,6 +7,8 @@ import {
   bedsOf,
   MOST,
   NOTHING,
+  type PartRoom,
+  type PlacedAs,
   type ProjectFile,
   type ProjectProblem,
   type ProjectRequest,
@@ -14,6 +16,7 @@ import {
   type SearchFor,
   type SearchView,
   type SourcePart,
+  type VersionSettings,
   type Wanted,
 } from '@plastic-barrel/fill';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,18 +37,28 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { BackLink, LoadState } from '../production/bits.tsx';
 import { shownVersion } from '../production/currentVersion.ts';
-import { PLATES_KEY, type Plate, partsQuery, platesQuery } from '../production/queries.ts';
+import {
+  PLATES_KEY,
+  type Plate,
+  partsQuery,
+  platesQuery,
+  productsQuery,
+} from '../production/queries.ts';
 import { CountChoice } from './CountChoice.tsx';
 import { type Compute, storeCompute, storedCompute } from './computeMemory.ts';
 import type { Engine, Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
-import { askOf, choicesOf, type FillJob, isRunning, keyOf, savedOf } from './job.ts';
+import { askOf, choicesOf, type FillJob, foundOf, isRunning, keyOf, savedOf } from './job.ts';
+import { keepProject } from './keepProject.ts';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
+import { storedPlacedAs, storePlacedAs } from './placedAsMemory.ts';
 import {
-  baseName,
   fillRefusal,
   groupsOf,
   type How,
+  joined,
+  type NamedPart,
+  namedParts,
   partName,
   partSet,
   platesToFill,
@@ -127,9 +140,8 @@ function FillPlate({
   const navigate = useNavigate();
   // The way back stays when the person goes on to choose the parts themselves.
   const [cameFor] = useState(partId);
-  const wantedPart = useQuery({ ...partsQuery(api), enabled: cameFor !== undefined }).data?.find(
-    (part) => part.id === cameFor,
-  );
+  const farmParts = useQuery(partsQuery(api)).data ?? [];
+  const wantedPart = farmParts.find((part) => part.id === cameFor);
   const tools = useFillTools();
   // The version the page began with: a newer one that arrives meanwhile must not throw work away.
   const [version] = useState(() => shownVersion(plate));
@@ -156,7 +168,7 @@ function FillPlate({
   const choosing = partId !== undefined && parts.length > 1;
   const objects = useQuery({
     queryKey: ['version-objects', version?.id],
-    enabled: choosing,
+    enabled: source.data?.ok === true,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/plate-versions/{id}/objects', {
         params: { path: { id: version?.id as string } },
@@ -167,10 +179,9 @@ function FillPlate({
       return data;
     },
   });
+  const confirmed = { objects: objects.data ?? [], yields: version?.yields ?? {} };
   /** How many of each part to lay out for the person's part; null when it is not known which it is. */
-  const only = choosing
-    ? partSet(parts, partId, { objects: objects.data ?? [], yields: version?.yields ?? {} })
-    : undefined;
+  const only = choosing ? partSet(parts, partId, confirmed) : undefined;
   const sources = cameFor === undefined ? [] : platesToFill(plates, cameFor).plates;
   const plateName = plate.name;
   const backLink =
@@ -237,14 +248,15 @@ function FillPlate({
         tools !== null &&
         version !== undefined &&
         known &&
-        !(choosing && objects.isPending) ? (
+        !objects.isPending ? (
         <Fill
           plate={plate}
           versionId={version.id}
           plates={plates}
           profiles={profiles}
           parts={parts}
-          settings={source.data.value.settings}
+          names={namedParts(parts, farmParts, confirmed)}
+          source={source.data.value}
           tools={tools}
           computeAt={server.data?.computeAt ?? 'browser'}
           job={server.data?.job ?? null}
@@ -293,7 +305,8 @@ function Fill({
   plates,
   profiles,
   parts,
-  settings,
+  names,
+  source,
   tools,
   computeAt,
   job,
@@ -306,7 +319,10 @@ function Fill({
   plates: readonly Plate[];
   profiles: readonly PrinterProfile[];
   parts: readonly SourcePart[];
-  settings: SearchFor['settings'];
+  /** The same parts as the farm knows them, which the beds are named after. */
+  names: readonly NamedPart[];
+  /** The settings of the source's own project. */
+  source: VersionSettings;
   tools: FillTools;
   /** Where the farm lets this person compute. */
   computeAt: FillComputeAt;
@@ -336,9 +352,14 @@ function Fill({
     return choices === null ? null : { job, choices };
   });
   const before = begun?.choices;
-  const [chosenPlace, setChosenPlace] = useState<Compute>(() =>
-    begun === null ? storedCompute() : 'server',
-  );
+  // A search that its person took to the browser goes on there.
+  const [chosenPlace, setChosenPlace] = useState<Compute>(() => {
+    const stored = storedCompute();
+    if (begun === null) return stored ?? 'browser';
+    return begun.job.state === 'interrupted' && stored === 'browser' ? 'browser' : 'server';
+  });
+  /** What the browser had found when the person moved the search to the server. */
+  const [brought, setBrought] = useState<ReadonlyMap<string, SearchView>>(new Map());
   const onServer = (computeAt === 'choose' ? chosenPlace : computeAt) === 'server';
   const [how, setHow] = useState<How>(before?.how ?? 'sets');
   const [perSet, setPerSet] = useState(
@@ -351,6 +372,7 @@ function Fill({
     before?.wanted ?? { counts: FIRST_COUNTS, most: true },
   );
   const [spacing, setSpacing] = useState(before?.spacing ?? SPACING);
+  const [placedAs, setPlacedAs] = useState(storedPlacedAs);
   /** The printers the person has ticked or changed; the others are as `rowOf` makes them. */
   const [touched, setTouched] = useState<Row[]>(() => {
     const own = { profileId: plate.printerProfileId, versionId };
@@ -384,23 +406,28 @@ function Fill({
     queries: others.map((id) => ({
       queryKey: ['fill-settings', session, id],
       staleTime: Number.POSITIVE_INFINITY,
-      queryFn: async () => engine.openSettings(id, await readProject(api, id)),
+      queryFn: async () => {
+        const version = [...versionsOf.values()].flat().find((own) => own.version.id === id);
+        const number = version?.version.project?.plate ?? null;
+        return engine.openSettings(id, await readProject(api, id), number);
+      },
     })),
   });
   /** The settings a version gives, or what became of its project. */
-  function settingsOf(id: string): { state: SettingsState; settings?: SearchFor['settings'] } {
-    if (id === versionId) return { state: 'ready', settings };
+  function settingsOf(id: string): { state: SettingsState; own?: VersionSettings } {
+    if (id === versionId) return { state: 'ready', own: source };
     const query = opened[others.indexOf(id)];
     if (query?.data !== undefined) {
       return query.data.ok
-        ? { state: 'ready', settings: query.data.value }
+        ? { state: 'ready', own: query.data.value }
         : { state: query.data.problem };
     }
     if (query?.error instanceof ApiError && query.error.status === 404) return { state: 'gone' };
     return { state: query?.isError === true ? 'failed' : 'loading' };
   }
 
-  const groups = groupsOf(baseName(plate.name), parts, how, perSet);
+  const products = useQuery(productsQuery(api)).data ?? [];
+  const groups = groupsOf(names, how, perSet, products);
   const profileOf = (id: string) => profiles.find((profile) => profile.id === id);
   /** The bed as the farm knows it: the profile's own one, such as a copy mode's half, or its model's. */
   const bedOf = (profile: PrinterProfile | undefined) =>
@@ -410,21 +437,33 @@ function Fill({
     askOf(versionId, groups, { wanted, spacing, printers: chosen }),
     onServer,
     begun?.job ?? null,
+    {
+      found: chosen.flatMap((row) =>
+        groups.flatMap(({ items }, group) => {
+          const view = brought.get(keyOf(row, items, spacing));
+          return view === undefined ? [] : [foundOf(row, group, view, wanted)];
+        }),
+      ),
+      onTaken: () => setBrought(new Map()),
+    },
   );
+  /** What is known of a search from the other place. */
+  const knownOf = (key: string) => brought.get(key) ?? server.searches.get(key)?.view;
   const wants = new Map<string, { for: SearchFor; wanted: Wanted; saved?: SavedSearch }>();
   for (const row of onServer ? [] : chosen) {
-    const own = settingsOf(row.versionId).settings;
+    const own = settingsOf(row.versionId).own;
     if (own === undefined || models.isPending) continue;
     for (const group of groups) {
       const items = group.items.map(({ part, count }) => {
-        const { footprint, height, filaments } = parts[part] as SourcePart;
+        const { height } = parts[part] as SourcePart;
+        const { footprint, filaments } = own.parts[part] as PartRoom;
         return { outline: footprint, height, filaments, count };
       });
       const farmBed = bedOf(profileOf(row.profileId)) ?? null;
       const key = keyOf(row, group.items, spacing);
-      const found = server.searches.get(key);
+      const found = knownOf(key);
       wants.set(key, {
-        for: { settings: own, farmBed, items, spacing },
+        for: { settings: own.settings, farmBed, items, spacing },
         wanted,
         ...(found === undefined ? {} : { saved: savedOf(found, wanted) }),
       });
@@ -437,8 +476,10 @@ function Fill({
   const resultsOf = (row: Row) =>
     groups.flatMap((group) => {
       const key = keyOf(row, group.items, spacing);
-      const found = server.searches.get(key);
-      if (onServer) return found?.problem ? [] : [{ key, group, view: found?.view ?? WAITING }];
+      if (onServer) {
+        const problem = server.searches.get(key)?.problem;
+        return problem ? [] : [{ key, group, view: knownOf(key) ?? WAITING }];
+      }
       const view = views.get(key);
       return view === undefined ? [] : [{ key, group, view }];
     });
@@ -454,21 +495,24 @@ function Fill({
   const widest = Math.max(1, ...results.map(({ view }) => view.bed?.bed.width ?? 0));
   const filled = results.flatMap(({ row, key, group, view }): FilledProject[] => {
     const counts = bedsOf(view.found, wanted);
+    const printer = profileOf(row.profileId)?.name ?? '';
     if (view.bed === null || counts.length === 0) return [];
     return [
       {
         key,
         name: group.name,
+        printer,
         printerProfileId: row.profileId,
         objects: group.items.map(({ part, count }) => ({ name: parts[part]?.name ?? '', count })),
         counts,
         request: {
-          file: `${fillFileName([group.name, profileOf(row.profileId)?.name ?? ''])}.3mf`,
+          file: `${fillFileName([group.name, printer])}.3mf`,
           versionId: row.versionId,
           parts: group.items.map(({ part }) => part),
+          as: placedAs,
           offset: view.bed.offset,
           beds: counts.map((count) => ({
-            name: fillBedName(group.name, count),
+            name: fillBedName(group.name, count, printer),
             placements: view.found.beds.get(count) ?? [],
           })),
         },
@@ -487,9 +531,10 @@ function Fill({
       { ...row, ...change },
     ]);
 
-  const automatic = parts.some(
-    ({ automaticBrim }, part) =>
-      automaticBrim && groups.some((group) => group.items.some((item) => item.part === part)),
+  // What the settings on the server make of the parts is not known here.
+  const rooms = onServer ? [source] : chosen.flatMap((row) => settingsOf(row.versionId).own ?? []);
+  const automatic = rooms.some((own) =>
+    groups.some(({ items }) => items.some(({ part }) => own.parts[part]?.automaticBrim === true)),
   );
   const [group] = groups;
   const alone = groups.length === 1 && group?.items.length === 1 && group.items[0]?.count === 1;
@@ -561,6 +606,7 @@ function Fill({
                 value={chosenPlace}
                 onChange={(place) => {
                   setChosenPlace(place);
+                  if (place === 'server') setBrought(views);
                   storeCompute(place);
                 }}
               />
@@ -631,12 +677,16 @@ function Fill({
           )}
         </Section>
         <DownloadSection
-          archive={`${fillFileName([baseName(plate.name)])}.zip`}
           versionId={versionId}
           projects={filled}
           searching={searching}
           write={write}
           keepsBeds={onServer}
+          placedAs={placedAs}
+          onPlacedAs={(as) => {
+            setPlacedAs(as);
+            storePlacedAs(as);
+          }}
         />
       </div>
     </InGroupContext>
@@ -673,7 +723,7 @@ async function writeOnServer(
     const { data, error, response } = await api.GET('/api/fills/{id}/projects/{project}', {
       params: {
         path: { id: server.job.id, project },
-        query: { name, counts: counts.join(',') },
+        query: { name, counts: counts.join(','), as: request.as },
       },
       parseAs: 'arrayBuffer',
     });
@@ -760,6 +810,8 @@ interface FilledProject {
   /** The search it comes from. */
   key: string;
   name: string;
+  /** The name of the printer profile. */
+  printer: string;
   printerProfileId: string;
   /** The objects of one set, by their names in the source project. */
   objects: Array<{ name: string; count: number }>;
@@ -767,7 +819,7 @@ interface FilledProject {
   request: ProjectRequest;
 }
 
-type PlateOfBed = { plateId: string; plateName: string; made: boolean };
+type PlateOfBed = { id: string; plateId: string; plateName: string; made: boolean };
 
 interface Made {
   url: string;
@@ -790,7 +842,15 @@ async function givePlates(
   projects: readonly FilledProject[],
 ): Promise<Array<{ project: FilledProject; plates: PlateOfBed[] }>> {
   const { data, error, response } = await api.POST('/api/plates/fill', {
-    body: { versionId, projects: projects.map(({ request: _, key: __, ...project }) => project) },
+    body: {
+      versionId,
+      projects: projects.map(({ name, printerProfileId, objects, counts }) => ({
+        name,
+        printerProfileId,
+        objects,
+        counts,
+      })),
+    },
   });
   if (data === undefined) {
     throw new NoPlates(errorMessage(error) ?? `POST /api/plates/fill ${response.status}`);
@@ -816,25 +876,33 @@ async function givePlates(
 /** The farm made no plates; the message says why. */
 class NoPlates extends Error {}
 
+/** A project for the plates of its beds, on its way to the farm. */
+interface Unkept {
+  beds: string[];
+  file: File;
+}
+
 /** The server did not write a project; the message says why. */
 class Refused extends Error {}
 
 /** Makes the projects of the beds found so far and downloads them; asks before they are lost. */
 function DownloadSection({
-  archive,
   versionId,
   projects,
   searching,
   write,
   keepsBeds,
+  placedAs,
+  onPlacedAs,
 }: {
-  archive: string;
   versionId: string;
   projects: FilledProject[];
   searching: boolean;
   write: (projects: readonly FilledProject[]) => Promise<Written>;
   /** The beds stay on the server when the page closes. */
   keepsBeds: boolean;
+  placedAs: PlacedAs;
+  onPlacedAs: (as: PlacedAs) => void;
 }) {
   const { t } = useLingui();
   const api = useApi();
@@ -849,6 +917,8 @@ function DownloadSection({
   );
   const [made, setMade] = useState<Made[]>([]);
   const [taken, setTaken] = useState('');
+  /** The projects the farm did not take, and why. */
+  const [unkept, setUnkept] = useState<{ projects: Unkept[]; reason: string } | null>(null);
   const urls = useRef<string[]>([]);
   useEffect(
     () => () => {
@@ -864,13 +934,36 @@ function DownloadSection({
   const blocker = useBlocker({
     // Another part or plate chosen on this page is a change like any other.
     shouldBlockFn: ({ current, next }) => unsaved && current.routeId !== next.routeId,
-    enableBeforeUnload: () => unsaved,
+    // A closed page would break off a project on its way to the farm.
+    enableBeforeUnload: () => unsaved || pending,
     withResolver: true,
   });
+
+  /** Gives the farm the projects for the pages of their plates. */
+  async function keep(projects: readonly Unkept[]) {
+    const missed: Unkept[] = [];
+    let reason = '';
+    for (const project of projects) {
+      const problem = await keepProject(api, project.beds, project.file);
+      if (problem === null) continue;
+      missed.push(project);
+      reason ||= problem;
+    }
+    setUnkept(missed.length === 0 ? null : { projects: missed, reason });
+    void queryClient.invalidateQueries({ queryKey: PLATES_KEY });
+  }
+
+  async function sendAgain() {
+    if (unkept === null) return;
+    setPending(true);
+    await keep(unkept.projects);
+    setPending(false);
+  }
 
   async function download() {
     setPending(true);
     setFailed(null);
+    setUnkept(null);
     try {
       const given = plates
         ? await givePlates(api, versionId, projects)
@@ -888,10 +981,18 @@ function DownloadSection({
       urls.current = [...next.map(({ url }) => url), ...(zip === null ? [] : [whole as string])];
       const link = document.createElement('a');
       link.href = whole as string;
-      link.download = zip === null ? (next[0]?.name as string) : archive;
+      link.download = zip === null ? (next[0]?.name as string) : archiveName(projects);
       link.click();
       setMade(next);
       setTaken(beds);
+      await keep(
+        files.flatMap(({ name, bytes }, index) => {
+          const own = given[index]?.plates ?? [];
+          return own.length === 0
+            ? []
+            : [{ beds: own.map(({ id }) => id), file: new File([bytes], name) }];
+        }),
+      );
     } catch (error) {
       if (error instanceof NoPlates) setFailed({ noPlates: error.message });
       else setFailed(error instanceof Refused ? { refused: error.message } : 'write');
@@ -927,6 +1028,30 @@ function DownloadSection({
           />
         </div>
       )}
+      <div className="flex flex-col gap-2">
+        <SegmentedControl
+          layout="stacked"
+          label={t`Parts in the project`}
+          options={[
+            { id: 'copies', label: t`Separate copies` },
+            { id: 'instances', label: t`Instances` },
+          ]}
+          value={placedAs}
+          onChange={onPlacedAs}
+        />
+        <p className="m-0 max-w-prose text-meta text-muted">
+          {placedAs === 'copies' ? (
+            <Trans>
+              Every part is an object of its own, so one can be changed without the rest.
+            </Trans>
+          ) : (
+            <Trans>
+              The parts are instances of one object in OrcaSlicer, so a change to one is a change to
+              all.
+            </Trans>
+          )}
+        </p>
+      </div>
       <div className="flex flex-col items-start gap-2">
         <Button
           variant="brass"
@@ -961,7 +1086,8 @@ function DownloadSection({
           ) : plates ? (
             <Trans>
               Open a project in OrcaSlicer, slice its beds and send them with the farm’s plugin.
-              Keep the names of the file and its beds: the farm knows a bed by them.
+              Keep the names of the file and its beds: the farm knows a bed by them. A new plate’s
+              page has the project until its first file comes.
             </Trans>
           ) : (
             <Trans>
@@ -985,6 +1111,22 @@ function DownloadSection({
         </Alert>
       )}
       {made.length > 0 && <MadeProjects made={made} />}
+      {unkept !== null && (
+        <Alert tone="warning">
+          <div className="flex flex-col items-start gap-3">
+            <p className="m-0">
+              <Trans>
+                The farm did not keep the project, so the pages of the plates cannot give it. You
+                have it in your downloads.
+              </Trans>
+              {unkept.reason !== '' && ` ${unkept.reason}`}
+            </p>
+            <Button isPending={pending} onPress={() => void sendAgain()}>
+              <Trans>Send again</Trans>
+            </Button>
+          </div>
+        </Alert>
+      )}
       <ConfirmDialog
         title={t`Leave without the projects?`}
         isOpen={blocker.status === 'blocked'}
@@ -1000,6 +1142,16 @@ function DownloadSection({
       </ConfirmDialog>
     </Section>
   );
+}
+
+/** An archive is named after what its projects hold and the printers they are for. */
+function archiveName(projects: readonly FilledProject[]): string {
+  const several = (names: string[]) => joined([...new Set(names)]);
+  const words = [
+    several(projects.map(({ name }) => name)),
+    several(projects.map(({ printer }) => printer)),
+  ];
+  return `${fillFileName(words)}.zip`;
 }
 
 /** What was made: every project with a download of its own and the plates its beds go to. */

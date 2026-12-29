@@ -70,6 +70,7 @@ describe('the process that fills beds', { timeout: 60_000 }, () => {
         file: '',
         versionId: 'v1',
         parts: [0],
+        as: 'copies',
         offset: [0, 0],
         beds: [{ name: 'Bracket ×5', placements: five.placements }],
       },
@@ -92,7 +93,7 @@ describe('the process that fills beds', { timeout: 60_000 }, () => {
     await writeFile(small, save({ meshes: { mouse: box(5, 5) }, settings }));
     const child = start();
     await child.openSource('v1', source, 1);
-    expect(await child.openSettings('v2', small)).toEqual({ ok: true, value: null });
+    expect(await child.openSettings('v2', small, 1)).toEqual({ ok: true, value: null });
     const events = await run(child, { versionId: 'v2' });
     expect(events.at(-1)).toMatchObject({ kind: 'refused', reason: 'too_large' });
   });
@@ -145,6 +146,6 @@ describe('the process that fills beds', { timeout: 60_000 }, () => {
     const search = run(child, { counts: [], upTo: 1000 });
     process.kill(child.pid as number, 'SIGKILL');
     await expect(search).rejects.toThrow('broke off');
-    await expect(child.openSettings('v2', source)).rejects.toMatchObject({ fault: 'died' });
+    await expect(child.openSettings('v2', source, 1)).rejects.toMatchObject({ fault: 'died' });
   });
 });

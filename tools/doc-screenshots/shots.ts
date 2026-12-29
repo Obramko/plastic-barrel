@@ -3290,7 +3290,7 @@ export const shots: readonly Shot[] = [
     name: 'fill-the-bed',
     route: '/plates/{plate:clips}/fill',
     viewport: 'desktop',
-    height: 1360,
+    height: 1490,
     setUp: projectsToFill,
     prepare: async (_farm, page) => {
       await page.getByText('Mittens 180 0.4', { exact: true }).click();
@@ -3301,7 +3301,7 @@ export const shots: readonly Shot[] = [
     name: 'fill-the-bed-sets',
     route: '/plates/{plate:handles}/fill',
     viewport: 'desktop',
-    height: 1430,
+    height: 1540,
     setUp: projectsToFill,
     prepare: (_farm, page) => searchesEnded(page, 1),
   },
@@ -3309,12 +3309,30 @@ export const shots: readonly Shot[] = [
     name: 'fill-the-bed-part',
     route: '/parts',
     viewport: 'desktop',
-    height: 1540,
+    height: 1650,
     setUp: catWandToFill,
     prepare: async (farm, page) => {
       await page.locator(`a[href="/parts/${farm.catalog.parts.clipA}"]`).first().click();
       await page.getByRole('button', { name: /^(Fill the bed|Заповнити стіл)$/ }).click();
       await searchesEnded(page, 1);
+    },
+  },
+  {
+    // The page of a plate made for a bed: what goes on it, its project and the ways its file gets here.
+    name: 'fill-the-bed-plate',
+    route: '/plates/{plate:clips}/fill',
+    viewport: 'desktop',
+    height: 900,
+    setUp: projectsToFill,
+    prepare: async (_farm, page) => {
+      await searchesEnded(page, 1);
+      await page
+        .getByRole('button', { name: /^(Create plates and download|Створити плити й завантажити)/ })
+        .click();
+      await page.getByRole('link', { name: /^Feather clip ×5/ }).click();
+      await page
+        .getByRole('link', { name: /^(Download the project|Завантажити проєкт)/ })
+        .waitFor();
     },
   },
   {

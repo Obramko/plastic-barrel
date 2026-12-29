@@ -192,17 +192,19 @@ describe('POST /api/plates/fill', () => {
           fileName: 'Cat wand Cat Tower 0.4',
           beds: [
             {
+              id: expect.any(String),
               count: 1,
-              name: 'Cat wand ×1',
+              name: 'Cat wand ×1 – Cat Tower 0.4',
               plateId: source.plateId,
               plateName: 'Cat wand',
               made: false,
             },
             {
+              id: expect.any(String),
               count: 5,
-              name: 'Cat wand ×5',
+              name: 'Cat wand ×5 – Cat Tower 0.4',
               plateId: expect.any(String),
-              plateName: 'Cat wand ×5',
+              plateName: 'Cat wand ×5 – Cat Tower 0.4',
               made: true,
             },
           ],
@@ -277,7 +279,7 @@ describe('a file sent from a filled bed', () => {
     return {
       ...source,
       plateId: projects[0].beds[0].plateId as string,
-      from: slicerPlate(`${name} Cat Tower 0.4`, `${name} ×5`),
+      from: slicerPlate(`${name} Cat Tower 0.4`, `${name} ×5 – Cat Tower 0.4`),
     };
   }
   const FIVE = { Wand_handle: 5, 'Clip.stl': 10 };
@@ -291,11 +293,11 @@ describe('a file sent from a filled bed', () => {
     });
     expect(lookup.json()).toMatchObject({
       linked: null,
-      proposed: { plateId: bed.plateId, plateName: 'Feather wand ×5' },
+      proposed: { plateId: bed.plateId, plateName: 'Feather wand ×5 – Cat Tower 0.4' },
     });
     expect(await send(gcode(FIVE), bed.from)).toMatchObject({
       kind: 'version_added',
-      plateName: 'Feather wand ×5',
+      plateName: 'Feather wand ×5 – Cat Tower 0.4',
       versionNumber: 1,
     });
     const plate = await plateOf(bed.plateId);
@@ -323,6 +325,13 @@ describe('a file sent from a filled bed', () => {
     const choice = { target: { plateId: bed.plateId }, autoVersion: true, remember: false };
     expect(await send(gcode(FIVE), { ...bed.from, ...choice })).toMatchObject({ versionNumber: 1 });
     expect((await call('GET', `/api/plates/${bed.plateId}/slicer-links`)).json()).toEqual([]);
+  });
+
+  it('knows a project made before beds named their printer', async () => {
+    const bed = await five('Older wand');
+    const from = slicerPlate('Older wand Cat Tower 0.4', 'Older wand ×5');
+    expect(await send(gcode(FIVE), from)).toMatchObject({ versionNumber: 1 });
+    expect((await plateOf(bed.plateId)).waitsForFile).toBe(false);
   });
 
   it('waits when the person unticked the version in the window', async () => {
@@ -370,9 +379,181 @@ describe('a file sent from a filled bed', () => {
       kind: 'waiting',
     });
     await fill(bed.versionId, 'Strict wand', [3], { printerProfileId: kitten });
-    const from = slicerPlate('Strict wand Kitten 0.4', 'Strict wand ×3');
+    const from = slicerPlate('Strict wand Kitten 0.4', 'Strict wand ×3 – Kitten 0.4');
     expect(await send(gcode({ Wand_handle: 3, 'Clip.stl': 6 }), from)).toMatchObject({
       kind: 'waiting',
     });
+  });
+});
+
+describe('the project of a filled bed', () => {
+  /** A project with a bed of so many sets for each count, as the page writes it. */
+  const threeMf = (counts: number[], note = '') =>
+    buildProject({
+      objects: [
+        { id: 2, name: `Wand handle${note}` },
+        { id: 4, name: 'Clip.stl' },
+      ],
+      plates: counts.map((count) => [
+        ...Array.from({ length: count }, (_, instance) => ({ object: 2, instance })),
+        ...Array.from({ length: count * 2 }, (_, instance) => ({ object: 4, instance })),
+      ]),
+    });
+  const keep = (beds: string[], file: Buffer, session = admin) =>
+    t.app.inject({
+      method: 'PUT',
+      url: `/api/plates/fill/project?beds=${beds.join(',')}`,
+      cookies: { pb_session: session },
+      headers: { 'content-type': 'application/octet-stream' },
+      payload: file,
+    });
+  const bedOf = (plateId: string) => call('GET', `/api/plates/${plateId}/filled-bed`);
+  async function filled(name: string, counts: number[]) {
+    const source = await wand(name);
+    const [project] = (await fill(source.versionId, name, counts)).json().projects;
+    const beds = project.beds as Array<{ id: string; plateId: string }>;
+    return { source, ids: beds.map(({ id }) => id), plates: beds.map(({ plateId }) => plateId) };
+  }
+
+  it('is downloaded from the plate that waits for its file', async () => {
+    const { source, ids, plates } = await filled('Kept wand', [1, 5, 10]);
+    const [own, five, ten] = plates as [string, string, string];
+    expect((await bedOf(five)).json()).toEqual({
+      fileName: 'Kept wand Cat Tower 0.4',
+      count: 5,
+      objects: [
+        { name: 'Wand handle', count: 1, partId: handle },
+        { name: 'Clip.stl', count: 2, partId: clip },
+      ],
+      source: { plateId: source.plateId, plateName: 'Kept wand' },
+      project: null,
+    });
+    expect((await call('GET', `/api/plates/${five}/project`)).json().code).toBe(
+      'project_not_found',
+    );
+    const file = threeMf([1, 5, 10]);
+    const kept = await keep(ids, file);
+    expect([kept.statusCode, kept.json()]).toEqual([200, { plateIds: [five, ten] }]);
+    expect((await bedOf(ten)).json().project).toEqual({
+      plate: 3,
+      plates: 3,
+      sizeBytes: file.length,
+    });
+    const download = await call('GET', `/api/plates/${five}/project`);
+    expect(download.rawPayload).toEqual(file);
+    // Filled again, the plate has another project under the same address.
+    expect(download.headers['cache-control']).toBe('private, no-cache');
+    // The farm knows a sent bed by the file's name.
+    expect(decodeURIComponent(download.headers['content-disposition'] as string)).toContain(
+      'Kept wand Cat Tower 0.4.3mf',
+    );
+    const other = await bedOf(own);
+    expect([other.statusCode, other.json().code]).toEqual([404, 'fill_bed_not_found']);
+  });
+
+  it('is refused when its plates are not the beds, and for whoever makes no plates', async () => {
+    const { ids } = await filled('Strange wand', [5, 10]);
+    const answers = [
+      await keep(ids, threeMf([5])),
+      await keep(ids, threeMf([10, 5])),
+      await keep(ids, threeMf([5, 10], ' of a dog')),
+    ];
+    for (const answer of answers) {
+      expect([answer.statusCode, answer.json().code]).toEqual([409, 'project_mismatch']);
+    }
+    const nobody = '00000000-0000-4000-8000-000000000000';
+    const gone = await keep([nobody], threeMf([5]));
+    expect([gone.statusCode, gone.json().code]).toEqual([404, 'fill_bed_not_found']);
+    expect((await keep(ids, Buffer.from('a cat'))).json().code).toBe('not_3mf');
+    const refused = await keep(
+      ids,
+      threeMf([5, 10]),
+      await t.login('only_files_confirm', 'purr-purr'),
+    );
+    expect(refused.statusCode).toBe(403);
+  });
+
+  it('comes in parts when it is large', async () => {
+    const { ids, plates } = await filled('Large wand', [5]);
+    const file = threeMf([5]);
+    const opened = await call('POST', '/api/plates/fill/project/sessions', {
+      name: 'Large wand Cat Tower 0.4.3mf',
+      sizeBytes: file.length,
+      beds: ids,
+    });
+    expect(opened.statusCode).toBe(201);
+    const url = `/api/upload-sessions/${opened.json().id}`;
+    await t.app.inject({
+      method: 'PATCH',
+      url: `${url}?offset=0`,
+      cookies: { pb_session: admin },
+      headers: { 'content-type': 'application/octet-stream' },
+      payload: file,
+    });
+    await call('POST', `${url}/finish`);
+    await expect
+      .poll(async () => (await call('GET', url)).json())
+      .toMatchObject({
+        state: 'done',
+        result: { plateIds: plates },
+      });
+    expect((await bedOf(plates[0] as string)).json().project.sizeBytes).toBe(file.length);
+  });
+
+  /** Uploads a file by hand and links it to the plate, as the plate's page does. */
+  async function link(plateId: string, objects: Record<string, number>) {
+    const sent = await t.app.inject({
+      method: 'POST',
+      url: '/api/uploads?source=browser&name=sliced.gcode',
+      cookies: { pb_session: admin },
+      headers: { 'content-type': 'application/octet-stream' },
+      payload: gcode(objects),
+    });
+    const { result } = sent.json();
+    expect(result.kind).toBe('waiting');
+    const upload = (await call('GET', `/api/uploads/${result.upload.id}`)).json();
+    expect(upload.candidates.plates.map(({ id }: { id: string }) => id)).toContain(plateId);
+    const confirmed = await call('POST', `/api/uploads/${result.upload.id}/confirm`, {
+      profileId: tower,
+      plate: { id: plateId },
+      objects: upload.proposal.objectMap.map(
+        ({ object, partId }: { object: string; partId: string | null }) => ({ object, partId }),
+      ),
+      slots: [{ slot: 0, filamentProfileId: pla, grams: 41, feed: 'tool' }],
+      durationS: 3600,
+      bedTempC: 60,
+    });
+    expect(confirmed.statusCode).toBeLessThan(300);
+    return (await plateOf(plateId)).versions[0].id as string;
+  }
+
+  it('goes to version 1 when a person adds the sliced file by hand', async () => {
+    const { ids, plates } = await filled('Hand wand', [1, 5]);
+    const five = plates[1] as string;
+    const file = threeMf([1, 5]);
+    await keep(ids, file);
+    const versionId = await link(five, { Wand_handle: 5, 'Clip.stl': 10 });
+    expect((await call('GET', `/api/plate-versions/${versionId}/project`)).rawPayload).toEqual(
+      file,
+    );
+    expect((await t.versionProjects.get(versionId))?.plateIndex).toBe(2);
+    expect((await bedOf(five)).statusCode).toBe(404);
+  });
+
+  it('does not go to a version sliced from something else', async () => {
+    const { ids, plates } = await filled('Changed wand', [5]);
+    await keep(ids, threeMf([5]));
+    const versionId = await link(plates[0] as string, { Wand_handle: 4, 'Clip.stl': 10 });
+    expect(await t.versionProjects.get(versionId)).toBeNull();
+    expect((await call('GET', `/api/plates/${plates[0]}/project`)).statusCode).toBe(404);
+  });
+
+  it('makes way for the one the plugin sends', async () => {
+    const { ids, plates } = await filled('Sent wand', [5]);
+    await keep(ids, threeMf([5]));
+    const from = slicerPlate('Sent wand Cat Tower 0.4', 'Sent wand ×5 – Cat Tower 0.4');
+    const { versionId } = await send(gcode({ Wand_handle: 5, 'Clip.stl': 10 }), from);
+    expect(await t.versionProjects.get(versionId)).toBeNull();
+    expect((await call('GET', `/api/plates/${plates[0]}/project`)).statusCode).toBe(404);
   });
 });

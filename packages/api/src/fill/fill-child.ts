@@ -9,10 +9,9 @@ import {
   Projects,
   type SearchEvent,
   type SearchTask,
-  type SourcePart,
+  type VersionSettings,
   type WasmModule,
 } from '@plastic-barrel/fill';
-import type { Settings } from 'platenest';
 import type { Ask, ServerTask, SettingsAnswer, SourceAnswer, Tell } from './child-messages.ts';
 
 // When the machine runs out of memory the kernel takes this process, never the one that prints.
@@ -26,9 +25,9 @@ const module = await WebAssembly.compile(
   await readFile(new URL(import.meta.resolve('platenest/sparrow.wasm'))),
 );
 const projects = new Projects();
-const settings = new Map<string, Settings>();
+const settings = new Map<string, VersionSettings>();
 const threads = new Map<number, Worker>();
-let parts: SourcePart[] = [];
+let heights: number[] = [];
 
 const tell = (message: Tell) => process.send?.(message);
 
@@ -42,16 +41,19 @@ async function answer(ask: Exclude<Ask, { kind: 'search' | 'stop' }>): Promise<u
       return kept(
         projects.openSource(ask.versionId, await readFile(ask.path), ask.plate),
         (source): { parts: number } => {
-          parts = source.parts;
-          settings.set(ask.versionId, source.settings);
-          return { parts: parts.length };
+          heights = source.parts.map(({ height }) => height);
+          settings.set(ask.versionId, source);
+          return { parts: heights.length };
         },
       ) satisfies SourceAnswer;
     case 'settings':
-      return kept(projects.openSettings(ask.versionId, await readFile(ask.path)), (value) => {
-        settings.set(ask.versionId, value);
-        return null;
-      }) satisfies SettingsAnswer;
+      return kept(
+        projects.openSettings(ask.versionId, await readFile(ask.path), ask.plate),
+        (value) => {
+          settings.set(ask.versionId, value);
+          return null;
+        },
+      ) satisfies SettingsAnswer;
     case 'write': {
       const [file] = projects.write([ask.request]);
       await writeFile(ask.path, (file as { bytes: Uint8Array }).bytes);
@@ -65,10 +67,10 @@ function taskOf({ versionId, items, ...rest }: ServerTask): SearchTask {
   if (own === undefined) throw new Error(`the settings of version ${versionId} are not open`);
   return {
     ...rest,
-    settings: own,
+    settings: own.settings,
     items: items.map(({ part, count }) => {
-      const { footprint, height, filaments } = parts[part] as SourcePart;
-      return { outline: footprint, height, filaments, count };
+      const { footprint, filaments } = own.parts[part] as VersionSettings['parts'][number];
+      return { outline: footprint, height: heights[part] as number, filaments, count };
     }),
   };
 }

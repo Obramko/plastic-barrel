@@ -35,10 +35,15 @@ printer, filament and print settings come from.
 5. Under **Settings from the file** choose the plate version the printer's settings come from. The newest one
    is chosen for you; for the plate's own profile it is the version you came from.
 6. Under **What to do** choose what you want:
-   - **Create plates and download the projects**: every bed gets a plate on the farm, such as "Feather clips
-     ×5".
+   - **Create plates and download the projects**: every bed gets a plate on the farm, such as "Feather clip
+     ×5 – Cat Tower 0.4".
    - **Only download the projects**: nothing changes on the farm.
-7. Press the button under the choice. Two or more projects come in one zip. A list under the button has each
+7. Under **Parts in the project** choose what the parts are in OrcaSlicer:
+   - **Separate copies**: every part is an object of its own, so you can change or delete one alone.
+   - **Instances**: the parts are instances of one object, and a change to one is a change to all.
+
+   Your device remembers the choice. The project file is about the same size either way.
+8. Press the button under the choice. Two or more projects come in one zip. A list under the button has each
    of them alone, with links to its plates.
 
 ![Fill the bed for a feather clip: the counts, two printers with their beds drawn, and the choice to create plates](../../screenshots/en/fill-the-bed.png)
@@ -76,10 +81,13 @@ prints do not wait for it. When other searches come first, the page says how man
 search: starting one for another plate ends it, and its beds stay.
 
 When you change something, the search on the server follows about a second later and keeps the beds that
-still apply. Switch to **In the browser** to stop it: the browser goes on from the beds found on the server.
+still apply.
 
-If the server restarts during a search, for example for an update, the page says so and shows the beds found
-so far. Press **Go on** to continue.
+You can switch the place while a search runs. It goes on by itself in the new place, in both directions, and
+keeps the beds found so far.
+
+If the server restarts during a search, for example for an update, the page says that the search stopped
+before its end and shows the beds found so far. Press **Go on** to continue.
 
 Computing on the server takes the right **Upload files**. The owner of the farm can decide for everyone
 under **Farm settings → Files → Filling beds**: let people choose, always in the browser, or always on the
@@ -95,14 +103,29 @@ When the bed of the project holds different parts, **How to fill** offers two wa
   handles and fifteen clips. Change how many of each part a set has; with 0 a part stays off the bed.
 - **Each on its own**: every part gets projects of its own.
 
-A bed with only one of the parts carries its name too, such as "Cat wand Feather clip ×5".
+A set that is exactly one of your products is named after it, such as "Cat wand ×5 – Cat Tower 0.4". Any
+other set is named after its parts: "Wand handle + 2 Feather clip ×5 – Cat Tower 0.4".
 
 ![Fill the bed for a wand handle and three feather clips, laid out in sets](../../screenshots/en/fill-the-bed-sets.png)
 
 ## What happens to the plates
 
 A new plate has no version yet. Its page and the plate list say that it waits for its file, and it does not
-print until you send one from OrcaSlicer.
+print until it has one.
+
+The page has everything you need to get there, on any device and after you closed **Fill the bed**. **The bed
+to slice** lists the parts and the printer, and **Download the project** gives the same file you downloaded when
+you made the plate. When the project holds several beds, the page says which one is this plate's.
+
+![The page of a new plate: its parts and printer, the project to download and the button for the sliced file](../../screenshots/en/fill-the-bed-plate.png)
+
+The farm keeps the project until the plate gets its first version or is deleted. Beds of one project share one
+file. Wait for the button on **Fill the bed** to finish before you close the page: the project goes to the farm
+right after the download. If it did not get there, the page says so, and **Send again** repeats it.
+
+Plates made before the farm kept projects have none, and the page says so. If you still have the file, open
+that one. Otherwise press **Fill the bed again** and make a bed with the same parts and count: the project goes
+to the same plate.
 
 A bed that has a plate already gets no second one:
 
@@ -111,19 +134,28 @@ A bed that has a plate already gets no second one:
   fill the same part again without making copies. An archived plate does not count.
 
 When the name is taken by a plate that holds something else, for example sets with two clips where there were
-three, the whole project gets the next number: "Cat wand 2 ×5".
+three, the whole project gets the next number: "Cat wand 2 ×5 – Cat Tower 0.4".
+
+The name says what is really on the bed: the parts as they are called on the farm, how many, and the printer
+profile. The name of the plate you started from does not matter. Plates made before this rule keep the name
+they have; rename them on their pages if it is wrong.
 
 ## In OrcaSlicer
 
-Open the project. Each count is a plate there, named as on the farm, such as "Feather clips ×5". Slice
+Open the project. Each count is a plate there, named as on the farm, such as "Feather clip ×5 – Cat Tower 0.4".
+The parts stand in the middle of the bed, or as near to it as the areas the printer keeps free allow. Slice
 the plates you need and send them with the [OrcaSlicer plugin](../getting-started/orcaslicer-plugin.md).
 Its window already shows the right plate. The file becomes version 1 there by itself, with the parts and
 colours of the plate you started from, even when the farm does not make new versions by itself. A bed
 whose plate already has a version, and every later send, work as for any other plate.
 
 The farm knows the bed by the names of the project's file and of the plate in OrcaSlicer, so keep both. A
-second download, "Feather clips Cat Tower 0.4 (1).3mf", is fine. The number of parts on the bed must stay the
+second download, "Feather clip Cat Tower 0.4 (1).3mf", is fine. The number of parts on the bed must stay the
 same too.
+
+Without the plugin, save the G-code in OrcaSlicer and press **Add the sliced file** on the plate's page. The
+window for linking opens with this plate chosen. The button takes two rights: **Upload files** and **Link files
+to plates**.
 
 The file waits under **Files that need attention** on the Plates page, as any new file does, when:
 
@@ -132,9 +164,20 @@ The file waits under **Files that need attention** on the Plates page, as any ne
 - its filament has no filament profile of that name on the farm;
 - the plate you started from does not say which part an object is.
 
-Colours, painted supports, modifiers and the settings you changed on the part stay as they were. Walls,
-infill, supports and brim stay too when the printer's settings come from another plate; speeds, temperatures
-and layer height are that plate's. All parts of a bed print layer by layer.
+## Which settings the part gets
+
+The shape, colours, painted supports and modifiers always come from the plate you started from. The settings
+depend on the file chosen under **Settings from the file**:
+
+- **It has the same part.** Everything is taken from there: the settings of the printer, the filament and the
+  print, and those changed on the part itself. Nothing comes from the plate you started from. The farm knows
+  the part by its shape, or by the name of its object.
+- **It does not have the part.** The printer, filament and print settings are from the file. The part brings
+  what you changed yourself on the plate you started from: settings changed on the part, and walls, infill,
+  supports and brim where they differ from the slicer's preset. What only the presets of two printers differ
+  in is not brought along.
+
+All parts of a bed print layer by layer.
 
 ## When a printer gets no beds
 

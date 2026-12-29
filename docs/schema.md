@@ -320,6 +320,9 @@ erDiagram
     uuid made_by FK
     timestamptz made_at
     timestamptz sent_at
+    text project_sha256
+    integer project_plate
+    integer project_plates
   }
   fill_jobs {
     uuid id PK
@@ -2048,6 +2051,9 @@ A bed of a slicer project the farm laid out and the plate it belongs to (fill th
 | `made_by` | `uuid` | yes |  | Who asked for the plates; null when that account is gone. |
 | `made_at` | `timestamp with time zone` | no |  | When the plates were last asked for. |
 | `sent_at` | `timestamp with time zone` | yes |  | When a file from the bed arrived; null while the farm waits for it. |
+| `project_sha256` | `text` | yes |  | The slicer project 3MF with this bed, used with consumer fill_bed and role project. Released with the plate or once the plate has a version. Null when the farm has none, as for a bed laid out before it kept them. |
+| `project_plate` | `integer` | yes |  | Which plate of that project the bed is, from 1; null without a project. |
+| `project_plates` | `integer` | yes |  | How many plates that project has; null without a project. |
 
 - Primary key: `id`
 - Unique: `plate_id`, `name`, `count`

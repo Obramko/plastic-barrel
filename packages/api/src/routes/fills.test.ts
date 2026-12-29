@@ -12,6 +12,7 @@ import { createTestApp, type TestApp } from '../test-app.ts';
 let t: TestApp;
 let whiskers: string;
 let mittens: string;
+let purrs: string;
 let viewer: string;
 let tower: string;
 let bracket: { plateId: string; versionId: string };
@@ -33,6 +34,8 @@ beforeAll(async () => {
   await t.createUser('socks', 'socks-pass', ['viewer']);
   whiskers = await t.login('whiskers', 'whiskers-pass');
   mittens = await t.login('mittens', 'mittens-pass');
+  await t.createUser('purrs', 'purrs-pass', ['admin']);
+  purrs = await t.login('purrs', 'purrs-pass');
   viewer = await t.login('socks', 'socks-pass');
   // The farm knows a smaller bed than the project's 200 × 200 mm.
   const bed = { polygon: rectangleBed(100, 100), exclude: [], maxHeight: 250 };
@@ -132,10 +135,43 @@ describe('fills API', { timeout: 60_000 }, () => {
     );
     const { plates } = openProject(file.rawPayload);
     expect(plates.map(({ parts }) => parts.map(({ copies }) => copies))).toEqual([[1], [5]]);
+    expect(plates[1]?.name).toBe('Bracket 2 ×5 – Cat Tower 0.4');
+    const objects = (payload: Buffer) => {
+      const model = new TextDecoder().decode(openProject(payload).files['3D/3dmodel.model']);
+      return [...model.matchAll(/<object /g)].length;
+    };
+    expect(objects(file.rawPayload)).toBe(6);
+    const instances = await call(
+      'GET',
+      `/api/fills/${id}/projects/0?name=Bracket&counts=1,5&as=instances`,
+    );
+    expect(objects(instances.rawPayload)).toBe(1);
 
     const missing = await call('GET', `/api/fills/${id}/projects/0?name=Bracket&counts=6`);
     expect([missing.statusCode, missing.json().code]).toEqual([404, 'fill_bed_not_found']);
     expect((await call('GET', `/api/fills/${id}/projects/1?name=B&counts=1`)).statusCode).toBe(404);
+  });
+
+  it('goes on from what was found elsewhere, and rests when it is paused', async () => {
+    const { id } = (await call('POST', '/api/fills', body())).json();
+    const { problem: _, ...found } = (await ended(id)).projects[0];
+    const asks = (change: object) => call('POST', '/api/fills', body(change), purrs);
+    // As if the browser of another person had found it.
+    const taken = await asks({ found: [found] });
+    expect(taken.json()).toMatchObject({ state: 'ended', projects: [{ beds: found.beds }] });
+    const pause = (session: string) =>
+      call('POST', `/api/fills/${taken.json().id}/pause`, undefined, session);
+    expect((await pause(purrs)).json()).toEqual(taken.json());
+    expect((await pause(mittens)).statusCode).toBe(404);
+    const [bed] = found.beds;
+    for (const wrong of [
+      { ...found, beds: [{ ...bed, count: 2 }] },
+      { ...found, group: 1 },
+      { ...found, versionId: bare.versionId },
+    ]) {
+      const refused = await asks({ found: [wrong] });
+      expect([refused.statusCode, refused.json().code]).toEqual([400, 'invalid_request']);
+    }
   });
 
   it('gives the person their job for a plate, and nobody else', async () => {

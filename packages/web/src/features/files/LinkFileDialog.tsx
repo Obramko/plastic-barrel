@@ -110,10 +110,12 @@ function resolved(choice: GroupChoice, groups: Draft['groups']): GroupChoice {
 }
 
 /**
- * The plate the server matched. Without one it is a new plate: the server compared the file with every
+ * The plate the person came from, `wanted`, else the one the server matched. Without one it is a new plate: the server compared the file with every
  * plate of its profile. Only another profile, which it did not look at, is searched by name.
  */
-function plateFor(detail: UploadDetail, profileId: string): string {
+function plateFor(detail: UploadDetail, profileId: string, wanted: string | null): string {
+  const asked = detail.candidates.plates.find((plate) => plate.id === wanted);
+  if (asked?.printerProfileId === profileId) return asked.id;
   const proposed = detail.candidates.plates.find((plate) => plate.id === detail.proposal.plateId);
   if (proposed !== undefined && proposed.printerProfileId === profileId) return proposed.id;
   if (profileId === detail.proposal.profileId) return NEW;
@@ -153,14 +155,19 @@ function slotsFor(
   }));
 }
 
-function initialDraft(detail: UploadDetail, groups: readonly ObjectGroup[]): Draft {
+function initialDraft(
+  detail: UploadDetail,
+  groups: readonly ObjectGroup[],
+  wanted: string | null,
+): Draft {
   const { proposal, candidates } = detail;
   const fromFile =
     proposal.mismatch === null
       ? undefined
       : candidates.profiles.find((p) => same(p.name, proposal.mismatch?.slicedFor ?? ''));
+  const asked = candidates.plates.find((plate) => plate.id === wanted);
   // Without a match the person picks the profile: a guess would have to be undone.
-  const profileId = fromFile?.id ?? proposal.profileId ?? '';
+  const profileId = fromFile?.id ?? proposal.profileId ?? asked?.printerProfileId ?? '';
   const choices: Record<string, GroupChoice> = {};
   for (const group of groups) {
     const entry = proposal.objectMap.find((e) => e.object === group.names[0]);
@@ -184,7 +191,7 @@ function initialDraft(detail: UploadDetail, groups: readonly ObjectGroup[]): Dra
   }
   return {
     profileId,
-    plateId: plateFor(detail, profileId),
+    plateId: plateFor(detail, profileId, wanted),
     tags: '',
     groups: choices,
     slots: slotsFor(detail, profileId, null),
@@ -196,6 +203,8 @@ function initialDraft(detail: UploadDetail, groups: readonly ObjectGroup[]): Dra
 
 export interface LinkFileDialogProps {
   uploadId: string;
+  /** The plate whose page the file was added on: it is proposed first. */
+  plateId?: string;
   /** Called with the version made, or null when the dialog closed without one. */
   onDone: (result: { versionId: string; plateId: string } | null) => void;
 }
@@ -205,7 +214,7 @@ export interface LinkFileDialogProps {
  * which part each group of objects is, the filament slots and, for a file with several slots, which
  * slot prints which colour of each part; filled in from the file, so a right guess takes one click.
  */
-export function LinkFileDialog({ uploadId, onDone }: LinkFileDialogProps) {
+export function LinkFileDialog({ uploadId, plateId, onDone }: LinkFileDialogProps) {
   const { t } = useLingui();
   const api = useApi();
   const detail = useQuery(uploadQuery(api, uploadId));
@@ -240,6 +249,7 @@ export function LinkFileDialog({ uploadId, onDone }: LinkFileDialogProps) {
       ) : (
         <LinkForm
           detail={detail.data}
+          plateId={plateId ?? null}
           onDone={onDone}
           onSpread={setSpreading}
           onPrintOnce={setPrintingOnce}
@@ -264,11 +274,14 @@ function Heading({ children }: { children: ReactNode }) {
 
 function LinkForm({
   detail,
+  plateId,
   onDone,
   onSpread,
   onPrintOnce,
 }: {
   detail: UploadDetail;
+  /** The plate the file was added for; null when it was added for none. */
+  plateId: string | null;
   onDone: LinkFileDialogProps['onDone'];
   /** Linked, and the person goes on to choose printers. */
   onSpread: (linked: { versionId: string; plateId: string }) => void;
@@ -298,7 +311,7 @@ function LinkForm({
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const groups = useMemo(() => applyPicks(analysis.objects, picks), [analysis.objects, picks]);
   const onTheBed = analysis.objects.some((object) => object.outline !== null);
-  const [draft, setDraft] = useState<Draft>(() => initialDraft(detail, groups));
+  const [draft, setDraft] = useState<Draft>(() => initialDraft(detail, groups, plateId));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState(false);
@@ -332,7 +345,7 @@ function LinkForm({
     setDraft((d) => ({
       ...d,
       profileId,
-      plateId: plateFor(detail, profileId),
+      plateId: plateFor(detail, profileId, plateId),
       slots: slotsFor(detail, profileId, d.slots),
     }));
   }
@@ -704,11 +717,13 @@ function LinkForm({
       return profileName === '' ? undefined : t`${profileName} has no plate with this name.`;
     }
     const version =
-      plate.id !== proposal.plateId
-        ? t`New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
-        : detail.slicerPlate !== null
-          ? t`Chosen in the slicer or linked to its plate. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
-          : t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`;
+      plate.current === null
+        ? t`This file becomes its first version.`
+        : plate.id !== proposal.plateId
+          ? t`New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+          : detail.slicerPlate !== null
+            ? t`Chosen in the slicer or linked to its plate. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+            : t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`;
     // A service plate maps no part, so a slip of the choice would drop the part map unseen.
     return plate.service
       ? `${t`A service plate, so the file gives no parts.`} ${version}`

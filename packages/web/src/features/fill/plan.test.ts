@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Plate } from '../production/queries.ts';
 import {
-  baseName,
   groupsOf,
+  joined,
+  namedParts,
   partName,
   partSet,
   platesToFill,
@@ -11,51 +12,76 @@ import {
 } from './plan.ts';
 
 describe('names', () => {
-  it('a plate name loses the count at its end', () => {
-    expect(
-      ['Bracket', 'Bracket ×4', 'Bracket x4', 'Bracket_x 12', 'Кутник х4'].map(baseName),
-    ).toEqual(['Bracket', 'Bracket', 'Bracket', 'Bracket', 'Кутник']);
-    expect(baseName('x4')).toBe('x4');
-    expect(baseName('Cat box 4')).toBe('Cat box 4');
-  });
-
   it('an object loses the extension of its file', () => {
     expect(['handle.stl', 'clip.STEP', 'v1.5'].map(partName)).toEqual(['handle', 'clip', 'v1.5']);
+  });
+
+  it('several names make one of a length a file can have', () => {
+    expect(joined(['Handle', 'Clip'])).toBe('Handle + Clip');
+    const long = ['Handle', ...Array.from({ length: 20 }, (_, at) => `Feather clip ${at}`)];
+    expect(joined(long)).toBe('Handle + Feather clip 0 + Feather clip 1 + Feather clip 2 + …');
+    expect(joined(['A'.repeat(80), 'Clip'])).toBe(`${'A'.repeat(80)} + …`);
+  });
+
+  it('a part has the farm’s name, or the one of its object', () => {
+    const parts = [
+      { name: 'Handle.stl', copies: 1 },
+      { name: 'Clip.stl', copies: 3 },
+    ];
+    const objects = [{ name: 'Clip.stl', partId: 'clip' }];
+    const farm = [{ id: 'clip', name: 'Feather clip' }];
+    expect(namedParts(parts, farm, { objects, yields: {} })).toEqual([
+      { name: 'Handle', partId: undefined },
+      { name: 'Feather clip', partId: 'clip' },
+    ]);
   });
 });
 
 describe('groupsOf', () => {
-  const parts = [{ name: 'Handle.stl' }, { name: 'Clip' }, { name: 'Clip' }];
+  const parts = [
+    { name: 'Handle', partId: 'handle' },
+    { name: 'Clip', partId: 'clip' },
+    { name: 'Clip', partId: 'clip' },
+  ];
+  const line = (partId: string, quantity: number) => ({ partId, quantity });
+  const wand = { name: 'Cat wand', lines: [line('handle', 1), line('clip', 3)] };
+  const nameOf = (perSet: number[], products = [wand]) =>
+    groupsOf(parts, 'sets', perSet, products).map(({ name }) => name);
 
   it('one kind of part is counted one by one, however many were on the bed', () => {
-    expect(groupsOf('Bracket', [{ name: 'Bracket' }], 'sets', [4])).toEqual([
+    expect(groupsOf([{ name: 'Bracket' }], 'sets', [4])).toEqual([
       { id: 'all', name: 'Bracket', items: [{ part: 0, count: 1 }] },
     ]);
   });
 
   it('a set holds each part as often as asked and leaves out those with 0', () => {
-    expect(groupsOf('Wand', parts, 'sets', [1, 3, 0])).toEqual([
+    expect(groupsOf(parts, 'sets', [1, 3, 0])).toEqual([
       {
         id: 'all',
-        name: 'Wand',
+        name: 'Handle + 3 Clip',
         items: [
           { part: 0, count: 1 },
           { part: 1, count: 3 },
         ],
       },
     ]);
-    expect(groupsOf('Wand', parts, 'sets', [0, 0, 0])).toEqual([]);
+    expect(groupsOf(parts, 'sets', [0, 0, 0])).toEqual([]);
+  });
+
+  it('a set of exactly the parts of a product is named after it', () => {
+    expect(nameOf([1, 3, 0])).toEqual(['Cat wand']);
+    expect(nameOf([1, 1, 2])).toEqual(['Cat wand']);
+    expect(nameOf([1, 2, 0])).toEqual(['Handle + 2 Clip']);
+    expect(nameOf([0, 3, 0])).toEqual(['3 Clip']);
   });
 
   it('a set of one of several parts is named like that part on its own', () => {
-    expect(groupsOf('Wand', parts, 'sets', [0, 0, 1])).toEqual([
-      { id: 'all', name: 'Wand Clip 2', items: [{ part: 2, count: 1 }] },
-    ]);
+    expect(nameOf([0, 0, 1])).toEqual(['Clip 2']);
   });
 
   it('each on its own gives every part a project with a name of its own', () => {
-    const groups = groupsOf('Wand', parts, 'each', [1, 3, 1]);
-    expect(groups.map((group) => group.name)).toEqual(['Wand Handle', 'Wand Clip', 'Wand Clip 2']);
+    const groups = groupsOf(parts, 'each', [1, 3, 1]);
+    expect(groups.map((group) => group.name)).toEqual(['Handle', 'Clip', 'Clip 2']);
     expect(groups.map((group) => group.items)).toEqual([
       [{ part: 0, count: 1 }],
       [{ part: 1, count: 1 }],

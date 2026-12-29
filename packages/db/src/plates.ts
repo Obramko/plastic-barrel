@@ -295,6 +295,17 @@ export class PlateRepository {
       if (version !== undefined) {
         throw new CatalogRuleError('in_use', `${plate.name} has versions; archive it instead`);
       }
+      // The projects of its filled beds: the hourly cleanup deletes the files nothing else uses.
+      await trx
+        .deleteFrom('file_usage')
+        .where('consumer', '=', 'fill_bed')
+        .where('ref_id', 'in', (eb) =>
+          eb
+            .selectFrom('fill_beds')
+            .select(sql<string>`fill_beds.id::text`.as('ref_id'))
+            .where('plate_id', '=', id),
+        )
+        .execute();
       await trx.deleteFrom('plates').where('id', '=', id).execute();
     });
   }

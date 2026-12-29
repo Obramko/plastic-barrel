@@ -22,7 +22,7 @@ export type ServerTask = ServerSearch & Omit<SearchTask, keyof SearchFor>;
 /** What the server asks of the child; every message but `stop` is answered under its `id`. */
 export type Ask = { id: number } & (
   | { kind: 'source'; versionId: string; path: string; plate: number }
-  | { kind: 'settings'; versionId: string; path: string }
+  | { kind: 'settings'; versionId: string; path: string; plate: number | null }
   | { kind: 'write'; request: ProjectRequest; path: string }
   | { kind: 'search'; task: ServerTask }
   | { kind: 'stop' }

@@ -21,12 +21,14 @@ export interface FillBed {
   objects: readonly FillObject[];
 }
 
+const plain = (name: string) => name.replace(/\s*[/\\]+\s*/g, ' ').trim();
+
 /**
- * The name of a bed in the slicer and of its plate on the farm. A slash is left out: OrcaSlicer
- * names a job by what follows it, and the project's name is lost.
+ * The name of a bed in the slicer and of its plate on the farm: "Bracket ×5 – Cat Tower 0.4". A
+ * slash is left out: OrcaSlicer names a job by what follows it, and the project's name is lost.
  */
-export function fillBedName(name: string, count: number): string {
-  return `${name.replace(/\s*[/\\]+\s*/g, ' ').trim()} ×${count}`;
+export function fillBedName(name: string, count: number, printer: string): string {
+  return `${plain(name)} ×${count} – ${plain(printer)}`;
 }
 
 /** The words joined as a file's name, without what file systems and slicers refuse in one. */
@@ -44,6 +46,16 @@ const nameKey = (name: string) =>
     .normalize('NFC')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}×]+/gu, '');
+
+/**
+ * How the bed may be called in its project. The printer's name is the rest of the file's, so that it
+ * is the one of then; a project made before beds named their printer has none.
+ */
+function bedKeys({ name, count, fileName }: FillBed): string[] {
+  const own = nameKey(name);
+  const counted = `${own}×${count}`;
+  return [counted, counted + nameKey(fileName).slice(own.length)];
+}
 
 /** How many of each object there are, by the key a project and a G-code share. */
 function countsOf(objects: Iterable<{ name: string; count: number }>): Map<string, number> {
@@ -102,7 +114,7 @@ export function fillParts(
 
 /**
  * The bed a slicer plate was sliced from, or null (fill the plate design 6). OrcaSlicer names the
- * job after the project's file and the bed, "Bracket Cat Tower 0.4_Bracket ×5", so the job begins
+ * job after the project's file and the bed, "Bracket Cat Tower 0.4_Bracket ×5 – …", so the job begins
  * with the file's name, also when the browser added "(1)" to it. The bed's name and its objects are
  * the same; a file that names no objects goes by the names alone.
  */
@@ -117,7 +129,7 @@ export function matchFillBed<B extends FillBed>(
   );
   const fitting = beds.filter(
     (bed) =>
-      nameKey(fillBedName(bed.name, bed.count)) === plate &&
+      bedKeys(bed).includes(plate) &&
       job.startsWith(nameKey(bed.fileName)) &&
       (objects.size === 0 ||
         sameCounts(

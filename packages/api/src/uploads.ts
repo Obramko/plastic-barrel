@@ -200,7 +200,14 @@ export interface UploadDeps {
   versionSettings: PlateVersionSettingsRepository;
   versionProjects: PlateVersionProjectRepository;
   /** Reads the slicer project of an upload as its version will keep it. */
-  projects?: { infoForUpload(upload: PlateUpload): Promise<ProjectInfo | null> };
+  projects?: {
+    infoForUpload(upload: PlateUpload): Promise<ProjectInfo | null>;
+    /** The project the farm keeps for a plate that waits for this very file. */
+    forUploadOf(
+      upload: PlateUpload,
+      plateId: string,
+    ): Promise<{ sha256: string; info: ProjectInfo } | null>;
+  };
   plates: PlateRepository;
   parts: PartRepository;
   products: ProductRepository;
@@ -215,7 +222,7 @@ export interface UploadDeps {
   /** Slicer plates linked to farm plates (OrcaSlicer plugin design, release 2). */
   slicerLinks: Pick<SlicerPlateLinkRepository, 'find' | 'put'>;
   /** Beds the farm laid out whose first file is still to come (fill the plate design 6). */
-  fillBeds: Pick<FillBedRepository, 'waiting' | 'markSent'>;
+  fillBeds: Pick<FillBedRepository, 'waiting' | 'markSent' | 'release'>;
   /** Records a confirmed file on the printer it was imported from (R16). */
   adoptFile?: (input: {
     printerId: string;
@@ -525,9 +532,10 @@ export class UploadService {
     const versionId = randomUUID();
     const marked = await this.#mark(original, versionId);
     // The project is read before the transaction: reading a zip is slow next to a row lock.
-    const project = (await this.#deps.projects?.infoForUpload(upload)) ?? null;
+    const project = await this.#projectFor(upload, input.plate, by);
 
     let filled = false;
+    let released: string[] = [];
     const version = await uploads.transaction(async (trx) => {
       let plateId: string;
       if ('id' in input.plate) {
@@ -629,11 +637,11 @@ export class UploadService {
           trx,
         );
       }
-      if (project !== null && upload.projectSha256 !== null) {
+      if (project !== null) {
         await this.#deps.versionProjects.attach(
           versionId,
-          upload.projectSha256,
-          project,
+          project.sha256,
+          project.info,
           by,
           this.#deps.clock.now(),
           trx,
@@ -683,8 +691,11 @@ export class UploadService {
         );
       }
       await uploads.markConfirmed(trx, upload.id, versionId, by);
+      // The plate waits for its bed's file no longer.
+      if ('id' in input.plate) released = await this.#deps.fillBeds.release(trx, plateId);
       return { ...stored, hasFile: true };
     });
+    await files.purge(released);
     if (upload.sourcePrinterId !== null && upload.sourcePath !== null) {
       await this.#deps
         .adoptFile?.({
@@ -699,6 +710,25 @@ export class UploadService {
     await this.#tellVersionAdded(version.id);
     await this.#decided(uploadId);
     return version;
+  }
+
+  /**
+   * The slicer project the version takes: the upload's own, else the one the farm keeps for the plate
+   * when a person links the file sliced from it. The plugin sends its project after the version is
+   * made by itself, and only `files.confirm` may replace one, so that version starts without.
+   */
+  async #projectFor(
+    upload: PlateUpload,
+    plate: ConfirmInput['plate'],
+    by: string | null,
+  ): Promise<{ sha256: string; info: ProjectInfo } | null> {
+    const { projects } = this.#deps;
+    if (upload.projectSha256 !== null) {
+      const info = (await projects?.infoForUpload(upload)) ?? null;
+      return info === null ? null : { sha256: upload.projectSha256, info };
+    }
+    if (by === null || !('id' in plate)) return null;
+    return (await projects?.forUploadOf(upload, plate.id)) ?? null;
   }
 
   /**

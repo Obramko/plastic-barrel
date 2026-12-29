@@ -43,6 +43,8 @@ export interface Saved {
   plates?: { name: string; holds: [object: number, instance: number][] }[];
   settings?: Record<string, unknown>;
   meshes: Record<string, Mesh>;
+  /** More files, such as those with layer heights. */
+  files?: Record<string, string>;
 }
 
 const mesh = ({ vertices, triangles }: Mesh) => {
@@ -135,6 +137,7 @@ ${holds.map(([object, instance]) => `<model_instance>${metadata({ object_id: Str
     'Metadata/plate_1.png': 'picture',
     'Metadata/plate_1.gcode': 'G28',
     'Metadata/slice_info.config': '<config/>',
+    ...saved.files,
   };
   Object.entries(saved.meshes).forEach(([name, shape], i) => {
     text[`3D/Objects/${name}.model`] =

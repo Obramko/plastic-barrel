@@ -9,10 +9,13 @@ import {
   readSlicerProject,
   type SettingDifference,
   type SlicerSettings,
+  sameSet,
 } from '@plastic-barrel/core';
 import {
+  type BedOfPlate,
   FileStorageError,
   type FileStore,
+  type FillBedRepository,
   type PlateFileRepository,
   type PlateUpload,
   type PlateUploadRepository,
@@ -177,6 +180,7 @@ export interface ProjectServiceDeps {
   versionSettings: PlateVersionSettingsRepository;
   versionProjects: PlateVersionProjectRepository;
   uploads: PlateUploadRepository;
+  fillBeds: Pick<FillBedRepository, 'get' | 'keep' | 'ofPlate'>;
   clock: Clock;
 }
 
@@ -286,6 +290,54 @@ export class ProjectService {
       if (error instanceof ProjectRefusedError) return null;
       throw error;
     }
+  }
+
+  /**
+   * Keeps the project of filled beds, given in the order of its plates, for the plates that wait for
+   * their files (fill the plate design 6). `gone` for a bed the farm does not have, `mismatch` when
+   * the project's plates do not hold what the beds hold.
+   */
+  async keepForBeds(
+    bedIds: readonly string[],
+    file: StoredFile,
+  ): Promise<{ kind: 'kept'; plateIds: string[] } | { kind: 'gone' } | { kind: 'mismatch' }> {
+    const beds = await this.#deps.fillBeds.get(bedIds);
+    if (beds.length !== bedIds.length) return { kind: 'gone' };
+    const { plates } = await this.check(file, { objectNames: [], settings: null });
+    const fits =
+      plates.length === beds.length &&
+      beds.every(({ objects, count }, i) =>
+        sameSet(
+          (plates[i]?.objects ?? []).map(({ name, copies }) => ({ name, count: copies })),
+          objects.map((object) => ({ ...object, count: object.count * count })),
+        ),
+      );
+    if (!fits) return { kind: 'mismatch' };
+    return { kind: 'kept', plateIds: await this.#deps.fillBeds.keep(bedIds, file.sha256) };
+  }
+
+  /** The bed a plate without a version waits for, with its project; null for any other plate. */
+  bedOfPlate(plateId: string): Promise<BedOfPlate | null> {
+    return this.#deps.fillBeds.ofPlate(plateId);
+  }
+
+  /**
+   * The project of the bed the upload was sliced from, for a plate that waits for it: null when the
+   * upload has other objects or settings than the bed has there.
+   */
+  async forUploadOf(
+    upload: PlateUpload,
+    plateId: string,
+  ): Promise<{ sha256: string; info: ProjectInfo } | null> {
+    const project = (await this.bedOfPlate(plateId))?.project ?? null;
+    const file = project === null ? null : await this.#deps.files.stat(project.sha256);
+    if (project === null || file === null) return null;
+    const target = this.uploadTarget(upload);
+    const picked = target.objectNames.length === 0 ? project.plate : undefined;
+    const reading = await readStoredProject(this.#deps.files, file);
+    const { check, info } = checkProject(reading, target, picked);
+    if (check.plate !== project.plate || check.mismatch) return null;
+    return { sha256: project.sha256, info };
   }
 
   project(versionId: string): Promise<StoredProject | null> {
