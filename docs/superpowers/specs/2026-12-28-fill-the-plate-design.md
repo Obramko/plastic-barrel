@@ -190,20 +190,24 @@ It takes `now()` and a cancel signal from its caller, so the rule about reading 
 
 For each printer: the grid first, then the bitmap packer, then, on a rectangular bed without excluded areas, Sparrow
 starting at one more than the best so far. It stops as soon as a count fits and tries the next. The search ends 30
-seconds after the last better result, or after two minutes. **Search more** gives it another such run. For a fixed
-count the first method that fits wins, in that order, because a grid is easier to clear than a puzzle. The finished
-group is moved to the middle of the bed in the project, or as near to it as the excluded areas allow. That holds for a
-count taken out of a larger layout too. The farm's bed can be a little smaller than the one in the project: from nine
-tenths of it in both directions the farm's bed lies in the middle of the project's. A smaller one, such as half a bed
-of a copy mode, is where the farm says.
+seconds after the last better result, or after two minutes; a part that lies at an angle gets this twice (4.2).
+**Search more** gives it another such run. For a fixed count the first method that fits wins, in that order, because a
+grid is easier to clear than a puzzle. The finished group is moved to the middle of the bed in the project, or as near
+to it as the excluded areas allow. That holds for a count taken out of a larger layout too. The farm's bed can be a
+little smaller than the one in the project: from nine tenths of it in both directions the farm's bed lies in the middle
+of the project's. A smaller one, such as half a bed of a copy mode, is where the farm says.
 
 Every layout is checked on the exact outlines before it is shown: spacing, overlap, bed and excluded areas. One that
 fails is dropped, whichever method made it.
 
 ### 4.2 Rules of a layout
 
-- Parts turn by quarter turns only. Free angles gave no more copies in the trial, and quarter turns keep the lines on
-  top surfaces alike.
+- Parts turn by quarter turns only, from two poses: first turned so that the rectangle around the part is the
+  smallest, then as the part lies in its project (owner, 2026-12-29). The second pose is searched for more than the
+  first one found, with its own 30 seconds and two minutes. A pose that does not fit the bed is left out, and a part
+  whose rectangle is within one percent of the smallest has one pose. All copies on a bed come from one pose, so the
+  lines on their top surfaces stay alike; they can run at another angle to the part than on the source plate. Section
+  10 has the numbers.
 - The spacing is 2 mm and can be changed from 0 to 50. It is kept in full between parts and in half to the bed's edge
   and excluded areas, as platenest does. When the chosen settings ask for a brim of a fixed kind, a part's outline
   grows by the brim width first. An automatic brim is not counted, and the page says so.
@@ -416,6 +420,31 @@ object with 16 instances, with another project's settings and the part's four wa
 The same module ran in a worker of Chrome 157 under the page's policy: 23 brackets in 18 seconds, 3 MB of memory, and
 the page stayed responsive. Without `'wasm-unsafe-eval'` the browser refused to compile it.
 
+The shapes of this trial were drawn straight, which hid how much the pose in the project matters. The same part fitted
+11 times from one project and 12 times from another, on the same bed: a chevron that lay straight in one and turned
+by 82 degrees in the other. How often a search of 30 seconds found the twelfth:
+
+| Pose of the chevron | Found 12 |
+|---|---|
+| Straight | 6 of 31 |
+| 82 degrees, its smallest rectangle | 27 of 31 |
+| 10 to 70 degrees, in steps of 10 | 0 of 28 |
+| Both poses in one search | 6 of 8, slower |
+| Every 15 degrees in one search | 1 of 8 |
+
+The bed with 12, turned back, is valid for the straight part too, so the pose changes what the search finds and not what
+fits. Made-up shapes agree, in the most copies of two runs on a 230 mm bed:
+
+| Shape | Drawn straight | Turned by 20 | Turned by 37 | Smallest rectangle |
+|---|---|---|---|---|
+| L bracket | 25 | 20 | 21 | 25 |
+| Cat head | 22 | 19 | 19 | 21 |
+| Wand handle | 20 | 17 | 16 | 20 |
+| Rectangle | 40 | 34 | 33 | 40 |
+| Crescent | 9 | 9 | 10 | 9 |
+
+The crescent is why the pose of the project is tried as well.
+
 Not tried yet: OrcaSlicer's window, beds sent by the plugin, several filaments, a project from a real printer preset,
 a phone. The plan starts with a project saved from the window.
 
@@ -447,7 +476,7 @@ plugin's code. User documentation in both languages and its screenshots go with 
 
 - Besides "Without settings" the settings list holds only versions with a project. Rebuilding a project from the
   settings in a gcode is left out.
-- Search limits: 30 seconds without a better result, two minutes in all, one server job at a time, seven days kept.
+- Search limits: 30 seconds without a better result, two minutes in all for each pose (4.2), one server job at a time, seven days kept.
 - An existing plate is reused when the same bed with the same contents is made again.
 - A bed made from two source plates of the same part is one plate: its name no longer tells them apart.
 - Plates made with a wrong name before keep it.
@@ -456,7 +485,7 @@ plugin's code. User documentation in both languages and its screenshots go with 
 - A project with several beds is given whole, and the page says which bed is the plate's.
 - A bed that fits a waiting plate becomes its first version without a question.
 - Beds with a prime tower or a spiral vase are refused.
-- Parts turn by quarter turns only.
+- Parts turn by quarter turns only. The owner later added a second pose to start from (4.2).
 - "Without settings" is offered for every printer, but a file stays the default where there is one.
 - Counts 1, 5, 10, 20 and "As many as fit" are ticked at first.
 - `files.upload` is enough to compute on the server. Without it the page computes in the browser, whatever the

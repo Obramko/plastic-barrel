@@ -55,6 +55,11 @@ After a search ended, **Search more** tries again and may find room for another 
 
 You can download while a search runs; the project then gets the beds found so far.
 
+You do not have to turn the part in OrcaSlicer first. When it lies at an angle there, the farm tries it both ways:
+turned so that it takes the smallest rectangle, and as it lies. It keeps the bed with more copies. The search for
+the largest count then takes up to two minutes longer. On a bed made from a turned part, the lines on top run at
+another angle to the part than on the plate you started from.
+
 ## From a part or from a plate
 
 From a plate's page you fill beds with what lies on that plate. From a part's page you fill them with that
