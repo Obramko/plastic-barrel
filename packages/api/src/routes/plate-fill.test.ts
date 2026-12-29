@@ -388,8 +388,9 @@ describe('a file sent from a filled bed', () => {
 
 describe('the project of a filled bed', () => {
   /** A project with a bed of so many sets for each count, as the page writes it. */
-  const threeMf = (counts: number[], note = '') =>
+  const threeMf = (counts: number[], note = '', settings?: Record<string, string | string[]>) =>
     buildProject({
+      ...(settings === undefined ? {} : { settings }),
       objects: [
         { id: 2, name: `Wand handle${note}` },
         { id: 4, name: 'Clip.stl' },
@@ -546,6 +547,15 @@ describe('the project of a filled bed', () => {
     const versionId = await link(plates[0] as string, { Wand_handle: 4, 'Clip.stl': 10 });
     expect(await t.versionProjects.get(versionId)).toBeNull();
     expect((await call('GET', `/api/plates/${plates[0]}/project`)).statusCode).toBe(404);
+  });
+
+  it('does not go to a version when it has no settings to have sliced it with', async () => {
+    const { ids, plates } = await filled('Bare wand', [5]);
+    const settings = { compatible_machine_expression_group: ['1==0', '1==0', ''] };
+    expect((await keep(ids, threeMf([5], '', settings))).statusCode).toBe(200);
+    expect((await call('GET', `/api/plates/${plates[0]}/project`)).statusCode).toBe(200);
+    const versionId = await link(plates[0] as string, { Wand_handle: 5, 'Clip.stl': 10 });
+    expect(await t.versionProjects.get(versionId)).toBeNull();
   });
 
   it('makes way for the one the plugin sends', async () => {

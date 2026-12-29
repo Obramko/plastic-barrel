@@ -24,7 +24,8 @@ export interface Choices {
   perSet: number[];
   wanted: Wanted;
   spacing: number;
-  printers: Array<{ profileId: string; versionId: string }>;
+  /** `versionId` gives the settings; null for a project without any. */
+  printers: Array<{ profileId: string; versionId: string | null }>;
 }
 
 /** The page's request of the server. */
@@ -93,7 +94,7 @@ export function choicesOf(job: FillJob, parts: readonly SourcePart[]): Choices |
 
 /** Names the search for one project on one printer, in the browser and on the server alike. */
 export const keyOf = (
-  printer: { profileId: string; versionId: string },
+  printer: Choices['printers'][number],
   items: readonly GroupItem[],
   spacing: number,
 ): string =>

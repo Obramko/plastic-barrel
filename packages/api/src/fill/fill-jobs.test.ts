@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { rectangleBed } from '@plastic-barrel/core';
 import { FillJobRepository } from '@plastic-barrel/db';
-import type { SearchEvent } from '@plastic-barrel/fill';
+import { type BarePrinter, bareId, type SearchEvent } from '@plastic-barrel/fill';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -31,6 +31,7 @@ interface FakeSearch {
 class FakeChild {
   readonly searches: FakeSearch[] = [];
   readonly opened: string[] = [];
+  readonly bare: BarePrinter[] = [];
   closed = false;
   written: Parameters<FillChild['write']>[0] | null = null;
   readonly #failed: Array<() => void> = [];
@@ -49,6 +50,9 @@ class FakeChild {
     openSettings: async (versionId) => {
       this.opened.push(versionId);
       return { ok: true, value: null };
+    },
+    openBare: async (printer) => {
+      this.bare.push(printer);
     },
     write: async (request) => {
       this.written = request;
@@ -422,6 +426,33 @@ describe('FillJobs', () => {
     await jobs.more(whiskers, id, 0);
     await searching(whiskers, id);
     expect(child().last.task.versionId).toBe(mouse.version);
+  });
+
+  it('fills the bed of a printer without settings, and writes it without them', async () => {
+    const printer = { printerProfileId: tower, versionId: null, bed: BED, nozzles: [0.4] };
+    const { id } = await ask(whiskers, wand, asks({ printers: [printer] }));
+    await searching(whiskers, id);
+    expect(child().bare).toEqual([{ bed: BED, nozzles: [0.4] }]);
+    expect(child().last.task.versionId).toBe(bareId({ bed: BED, nozzles: [0.4] }));
+    child().finds(1, 5);
+    // The bed changed meanwhile, so what was found on the old one is not taken.
+    const small = { ...BED, polygon: rectangleBed(150, 150), width: 150, depth: 150 };
+    const changed = await ask(
+      whiskers,
+      wand,
+      asks({ printers: [{ ...printer, bed: small }], most: false }),
+    );
+    expect(beds(changed)).toEqual([]);
+    await vi.waitFor(() => expect(child().bare).toHaveLength(2));
+    await vi.waitFor(() => expect(child().last.task.farmBed).toEqual(small));
+    child().finds(1, 5);
+    child().ends();
+    const ended = await until(whiskers, id, ({ state }) => state === 'ended');
+    expect(ended.projects[0]).toMatchObject({ versionId: null, problem: null });
+    const asked = { name: 'Bracket', printer: 'Cat Tower 0.4', counts: [5], as: 'copies' as const };
+    await (await jobs.write(whiskers, id, 0, asked)).done();
+    expect(child().bare).toEqual([{ bed: small, nozzles: [0.4] }]);
+    expect(child().written?.versionId).toBe(bareId({ bed: small, nozzles: [0.4] }));
   });
 
   it('a source without its project, or a part it has not, fails the job', async () => {

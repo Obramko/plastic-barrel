@@ -13,6 +13,9 @@ import type { Group, SettingsVersion } from './plan.ts';
 /** What became of the project a printer takes its settings from. */
 export type SettingsState = 'loading' | 'ready' | 'gone' | 'failed' | ProjectProblem;
 
+/** The choice of a project without settings. */
+const NONE = 'none';
+
 /** One printer: whether it takes part, where its settings come from and the beds it gets. */
 export function PrinterRow({
   profile,
@@ -36,8 +39,9 @@ export function PrinterRow({
   isSelected: boolean;
   onSelect: (selected: boolean) => void;
   versions: readonly SettingsVersion[];
-  versionId: string;
-  onVersion: (versionId: string) => void;
+  /** Null for a project without settings. */
+  versionId: string | null;
+  onVersion: (versionId: string | null) => void;
   settings: SettingsState;
   results: ReadonlyArray<{ key: string; group: Group; view: SearchView }>;
   parts: readonly SourcePart[];
@@ -51,8 +55,8 @@ export function PrinterRow({
   const bedText = useBedText();
   const dates = useDates();
   const size = bed === undefined ? '' : bedText.size(bed);
-  // One that lost its project after it was ticked can still be left out.
-  const isOff = !isSelected && versions.length === 0;
+  // One whose bed is gone after it was ticked can still be left out.
+  const isOff = !isSelected && versions.length === 0 && bed === undefined;
   const reasonId = useId();
   const single = results.length === 1 ? results[0] : undefined;
   const state = ({ key, group, view }: (typeof results)[number]) => (
@@ -61,6 +65,7 @@ export function PrinterRow({
       parts={parts}
       wanted={wanted}
       view={view}
+      isBare={versionId === null}
       onEnough={() => onEnough(key)}
       onMore={() => onMore(key)}
     />
@@ -88,21 +93,34 @@ export function PrinterRow({
         </Checkbox>
         {isSelected && (
           <>
-            <Select
-              layout="stacked"
-              label={t`Settings from the file`}
-              options={versions.map(({ plate, version }) => ({
-                id: version.id,
-                label: t`${plate.name}, version ${version.number}`,
-                line: dates.format(new Date(version.createdAt), {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                }),
-              }))}
-              value={versionId}
-              onChange={onVersion}
-            />
+            {versions.length > 0 && (
+              <Select
+                layout="stacked"
+                label={t`Settings from the file`}
+                options={[
+                  ...versions.map(({ plate, version }) => ({
+                    id: version.id,
+                    label: t`${plate.name}, version ${version.number}`,
+                    line: dates.format(new Date(version.createdAt), {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    }),
+                  })),
+                  ...(bed === undefined ? [] : [{ id: NONE, label: t`Without settings` }]),
+                ]}
+                value={versionId ?? NONE}
+                onChange={(id) => onVersion(id === NONE ? null : id)}
+              />
+            )}
+            {versionId === null && (
+              <p className="m-0 text-meta text-muted">
+                <Trans>
+                  No settings in this project: choose the printer, filament and process in
+                  OrcaSlicer.
+                </Trans>
+              </p>
+            )}
             {profile.mode !== 'single' && (
               <p className="m-0 text-meta text-muted">
                 <Trans>Two heads print this bed at once, so one print gives twice as many.</Trans>
@@ -115,7 +133,7 @@ export function PrinterRow({
       </div>
       {isOff && (
         <p id={reasonId} className="m-0 pb-2 pl-7 text-meta text-muted desk:self-center desk:p-0">
-          <Trans>No project for this profile yet. Send any plate for it from OrcaSlicer.</Trans>
+          <Trans>The farm does not know the bed of this printer.</Trans>
         </p>
       )}
       {isSelected && results.length > 0 && (

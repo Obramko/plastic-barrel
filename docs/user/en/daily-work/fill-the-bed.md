@@ -18,8 +18,8 @@ The plate's version needs its slicer project, the 3MF it was sliced from. The
 [OrcaSlicer plugin](../getting-started/orcaslicer-plugin.md#the-project-goes-along) sends it along with
 each plate. Without the plugin, press **Add project** in the version's row on the plate's page.
 
-Every other printer profile you want beds for needs a project too, from any plate. That is where its
-printer, filament and print settings come from.
+Other printer profiles need no project. When a plate of such a profile has one, the farm takes the printer,
+filament and print settings from it. When none has, you choose them in OrcaSlicer.
 
 ## Make the projects
 
@@ -30,10 +30,11 @@ printer, filament and print settings come from.
 3. Set **Space between parts**. Parts keep half of it from the edge of the bed. A brim of a fixed width is
    added to it. When the slicer decides on the brim, the page says so: leave more space if the parts get one.
 4. Under **Printers** tick every printer profile you want beds for. The plate's own profile is ticked
-   already. You cannot tick a profile without a project; the reason is next to it. Profiles of one printer
-   model stand together under its name.
+   already. Profiles of one printer model stand together under its name.
 5. Under **Settings from the file** choose the plate version the printer's settings come from. The newest one
-   is chosen for you; for the plate's own profile it is the version you came from.
+   is chosen for you; for the plate's own profile it is the version you came from. **Without settings**, the
+   last choice, gives a project with the layout alone. A profile that has no project gets that kind, and the
+   page says so in place of the list. See [A project without settings](#a-project-without-settings).
 6. Under **What to do** choose what you want:
    - **Create plates and download the projects**: every bed gets a plate on the farm, such as "Feather clip
      ×5 – Cat Tower 0.4".
@@ -164,6 +165,19 @@ The file waits under **Files that need attention** on the Plates page, as any ne
 - its filament has no filament profile of that name on the farm;
 - the plate you started from does not say which part an object is.
 
+### A project without settings
+
+OrcaSlicer opens it with a notice about customized presets. Press **OK**, then choose your printer. The filament
+and the process change to those of your printer, and you can choose others. Until then OrcaSlicer shows the
+name of the file in place of the printer and does not slice. The parts, the beds and their names stay as they
+are.
+
+When the bed of your printer in OrcaSlicer has another size than on the farm, OrcaSlicer moves the parts of each
+bed to its middle. On a smaller bed they may stand over the edge. For a printer with two heads that print the
+same thing at once, choose the printer in OrcaSlicer whose bed is the half one head prints on.
+
+The parts of such a project are always separate copies, also when you chose **Instances**.
+
 ## Which settings the part gets
 
 The shape, colours, painted supports and modifiers always come from the plate you started from. The settings
@@ -176,15 +190,19 @@ depend on the file chosen under **Settings from the file**:
   what you changed yourself on the plate you started from: settings changed on the part, and walls, infill,
   supports and brim where they differ from the slicer's preset. What only the presets of two printers differ
   in is not brought along.
+- **Without settings.** The part brings only what is changed on the part itself. Everything else comes from the
+  printer, filament and process you choose in OrcaSlicer.
 
 All parts of a bed print layer by layer.
 
 ## When a printer gets no beds
 
-The reason is next to the printer:
+You cannot tick a printer whose bed the farm does not know. For a ticked one the reason is next to it:
 
 - the part is larger than the bed, or taller than the printer prints;
 - the settings print a prime tower, whose place is known only after slicing;
+- the project has no settings and the parts on one bed use several filaments, which may need a prime tower.
+  Choose a file under **Settings from the file**, if there is one;
 - the settings are for a spiral vase, which prints one part at a time;
 - the chosen file has fewer filaments than the parts use. Choose another file.
 

@@ -32,6 +32,7 @@ vi.mock('./engine.ts', () => ({
     return {
       openSource: async (...args) => projects.openSource(...args),
       openSettings: async (...args) => projects.openSettings(...args),
+      openBare: async (printer) => projects.openBare(printer),
       write: async (requests) => {
         const files = projects.write(requests);
         return { files, archive: files.length > 1 ? archiveOf(files) : null };
@@ -458,6 +459,64 @@ describe('filling a bed', () => {
     expect(mittens.plates[0]?.name).toBe('Bracket ×1 – Mittens 180');
   });
 
+  it('gives a printer that has no file a project without settings', async () => {
+    const user = userEvent.setup();
+    profiles = [{ ...EMPTY, nozzleDiameters: [0.6] }, TOWER];
+    open(serve({ [versionOf(BRACKET)]: bracket }));
+    const row = await rowOf('Whiskers');
+    await user.click(within(row).getByRole('checkbox'));
+    await within(row).findByText('At most 9 fit');
+    expect(within(row).getByText(/^No settings in this project: choose/)).toBeInTheDocument();
+    expect(within(row).queryByText('Settings from the file')).not.toBeInTheDocument();
+    const copies = () => screen.queryByText(/A project without settings gets separate copies/);
+    expect(copies()).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Instances' }));
+    expect(copies()).toBeInTheDocument();
+    await user.click(within(await rowOf('Cat Tower')).getByRole('checkbox'));
+
+    await user.click(screen.getByRole('button', { name: 'Download the project' }));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(downloads[0]?.name).toBe('Bracket Whiskers 300.3mf');
+    const { settings, plates } = openProject(await bytesOf(0));
+    expect(plates.at(-1)?.name).toBe('Bracket ×9 – Whiskers 300');
+    expect(settings.nozzle_diameter).toEqual(['0.6']);
+    expect(settings).not.toHaveProperty('layer_height');
+  });
+
+  it('leaves the settings of a file out when asked to', async () => {
+    const user = userEvent.setup();
+    open(serve({ [versionOf(BRACKET)]: bracket }));
+    const row = await rowOf('Cat Tower');
+    await within(row).findByText('At most 9 fit');
+    expect(within(row).queryByText(/^No settings in this project/)).not.toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: /Settings from the file/ }));
+    await user.click(await screen.findByRole('option', { name: 'Without settings' }));
+    expect(within(row).getByText(/^No settings in this project/)).toBeInTheDocument();
+    await within(row).findByText('At most 9 fit');
+    await user.click(screen.getByRole('button', { name: 'Download the project' }));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(openProject(await bytesOf(0)).settings).not.toHaveProperty('layer_height');
+  });
+
+  it('says that parts of several filaments need settings', async () => {
+    const user = userEvent.setup();
+    const two = save({
+      meshes: { Handle: box(100, 20), Clip: box(20, 20) },
+      objects: [
+        { id: 100, file: 'Handle', settings: { extruder: '1' } },
+        { id: 101, file: 'Clip', settings: { extruder: '2' } },
+      ],
+      settings: { filament_type: ['PLA', 'PETG'], enable_prime_tower: '0' },
+    });
+    open(serve({ [versionOf(BRACKET)]: two }));
+    await within(await rowOf('Cat Tower')).findByText(/^At most \d+ sets fit/);
+    const row = await rowOf('Whiskers');
+    await user.click(within(row).getByRole('checkbox'));
+    await within(row).findByText(/^Several filaments may need a prime tower/);
+    await user.click(screen.getByRole('radio', { name: 'Each on its own' }));
+    await waitFor(() => expect(within(row).getAllByText(/^At most \d+ fit/)).toHaveLength(2));
+  });
+
   it('takes the settings of the part from the chosen file when that has it', async () => {
     const user = userEvent.setup();
     const changed = { different_settings_to_system: ['wall_loops', '', ''], wall_loops: '6' };
@@ -518,7 +577,8 @@ describe('filling a bed', () => {
 
   it('shows every printer profile, and computes for the ticked ones only', async () => {
     const user = userEvent.setup();
-    profiles = [EMPTY, COPY, MITTENS, TOWER];
+    const lost = { ...EMPTY, id: id('000e5'), name: 'Whiskers lost', modelId: id('000b9') };
+    profiles = [EMPTY, COPY, MITTENS, TOWER, lost];
     open(serve({ [versionOf(BRACKET)]: bracket }));
     const tower = await rowOf('Cat Tower 0.4');
     await within(tower).findByText('At most 9 fit');
@@ -528,10 +588,12 @@ describe('filling a bed', () => {
       expect.stringMatching(/^Cat Tower 0\.4/),
       expect.stringMatching(/^Cat Tower copy/),
       expect.stringMatching(/^Mittens 180/),
+      expect.stringMatching(/^Whiskers lost/),
       expect.stringMatching(/^Whiskers 300/),
     ]);
     expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([
       true,
+      false,
       false,
       false,
       false,
@@ -543,11 +605,10 @@ describe('filling a bed', () => {
         .map((heading) => heading.textContent),
     ).toEqual(['Cat Tower']);
 
-    const empty = await rowOf('Whiskers');
-    expect(within(empty).getByRole('checkbox')).toBeDisabled();
-    expect(within(empty).getByRole('checkbox')).toHaveAccessibleDescription(
-      /^No project for this profile yet/,
-    );
+    const off = within(await rowOf('Whiskers lost')).getByRole('checkbox');
+    expect(off).toBeDisabled();
+    expect(off).toHaveAccessibleDescription('The farm does not know the bed of this printer.');
+    expect(within(await rowOf('Whiskers 300')).getByRole('checkbox')).toBeEnabled();
     const mittens = await rowOf('Mittens');
     expect(within(mittens).getByRole('checkbox')).toBeEnabled();
     expect(within(mittens).queryByRole('button')).not.toBeInTheDocument();
@@ -780,6 +841,28 @@ describe('filling a bed', () => {
       await user.click(screen.getByRole('checkbox', { name: '5' }));
       await user.click(screen.getByRole('link', { name: BRACKET.name }));
       await waitFor(() => expect(history.location.pathname).not.toMatch(/fill$/));
+    });
+
+    it('asks for a printer without settings, and opens with it again', async () => {
+      const user = userEvent.setup();
+      const bare = { printerProfileId: EMPTY.id, versionId: null };
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      await user.click(await place('On the server'));
+      await user.click(within(await rowOf('Whiskers')).getByRole('checkbox'));
+      await user.click(within(await rowOf('Cat Tower')).getByRole('checkbox'));
+      await waitFor(
+        () => expect(farm.calls.at(-1)).toMatchObject(['/api/fills', { printers: [bare] }]),
+        SLOW,
+      );
+      cleanup();
+      const calls = farm.calls.length;
+      farm.job = { ...jobOf({ ...ask, printers: [bare] }, ENDED), state: 'ended' };
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      const row = await rowOf('Whiskers');
+      await within(row).findByText('At most 9 fit');
+      expect(within(row).getByText(/^No settings in this project/)).toBeInTheDocument();
+      expect(screen.getByText(/The slicer decides on the brim here/)).toBeInTheDocument();
+      expect(farm.calls).toHaveLength(calls);
     });
 
     it('writes the beds under the names of the plates the farm made', async () => {

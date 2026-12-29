@@ -116231,9 +116231,16 @@
                           "format": "uuid"
                         },
                         "versionId": {
-                          "type": "string",
-                          "format": "uuid",
-                          "description": "The plate version whose project gives the printer its settings."
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     },
@@ -116262,9 +116269,16 @@
                           "format": "uuid"
                         },
                         "versionId": {
-                          "type": "string",
-                          "format": "uuid",
-                          "description": "The plate version whose project gives the printer its settings."
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "group": {
                           "type": "integer",
@@ -116580,9 +116594,16 @@
                                 "format": "uuid"
                               },
                               "versionId": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "The plate version whose project gives the printer its settings."
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             }
                           }
@@ -116613,9 +116634,16 @@
                             "format": "uuid"
                           },
                           "versionId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "description": "The plate version whose project gives the printer its settings."
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "group": {
                             "type": "integer",
@@ -118153,9 +118181,16 @@
                                         "format": "uuid"
                                       },
                                       "versionId": {
-                                        "type": "string",
-                                        "format": "uuid",
-                                        "description": "The plate version whose project gives the printer its settings."
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
                                       }
                                     }
                                   }
@@ -118186,9 +118221,16 @@
                                     "format": "uuid"
                                   },
                                   "versionId": {
-                                    "type": "string",
-                                    "format": "uuid",
-                                    "description": "The plate version whose project gives the printer its settings."
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "group": {
                                     "type": "integer",
@@ -118541,9 +118583,16 @@
                                 "format": "uuid"
                               },
                               "versionId": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "The plate version whose project gives the printer its settings."
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             }
                           }
@@ -118574,9 +118623,16 @@
                             "format": "uuid"
                           },
                           "versionId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "description": "The plate version whose project gives the printer its settings."
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "group": {
                             "type": "integer",
@@ -119331,9 +119387,16 @@
                                 "format": "uuid"
                               },
                               "versionId": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "The plate version whose project gives the printer its settings."
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             }
                           }
@@ -119364,9 +119427,16 @@
                             "format": "uuid"
                           },
                           "versionId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "description": "The plate version whose project gives the printer its settings."
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "group": {
                             "type": "integer",
@@ -120104,9 +120174,16 @@
                                 "format": "uuid"
                               },
                               "versionId": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "The plate version whose project gives the printer its settings."
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             }
                           }
@@ -120137,9 +120214,16 @@
                             "format": "uuid"
                           },
                           "versionId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "description": "The plate version whose project gives the printer its settings."
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "group": {
                             "type": "integer",
@@ -120894,9 +120978,16 @@
                                 "format": "uuid"
                               },
                               "versionId": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "The plate version whose project gives the printer its settings."
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             }
                           }
@@ -120927,9 +121018,16 @@
                             "format": "uuid"
                           },
                           "versionId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "description": "The plate version whose project gives the printer its settings."
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "group": {
                             "type": "integer",
@@ -121941,7 +122039,7 @@
             "in": "query",
             "name": "as",
             "required": false,
-            "description": "Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it."
+            "description": "Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it, and always in a project without settings."
           },
           {
             "schema": {

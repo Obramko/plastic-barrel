@@ -6,6 +6,8 @@ import { pipeline } from 'node:stream/promises';
 import { type Clock, fillBedName } from '@plastic-barrel/core';
 import type { FileStore, FillJob, FillJobRepository } from '@plastic-barrel/db';
 import {
+  type BarePrinter,
+  bareId,
   type FarmBed,
   type PlacedAs,
   type ProjectProblem,
@@ -38,10 +40,12 @@ export interface FillRequest {
   spacing: number;
   printers: Array<{
     printerProfileId: string;
-    /** The version that gives the settings. */
-    versionId: string;
+    /** The version that gives the settings; null for a project without any. */
+    versionId: string | null;
     /** The bed as the farm knew it when it was asked. */
     bed: FarmBed | null;
+    /** The nozzles of a printer without settings, as the farm knew them. */
+    nozzles?: number[];
   }>;
 }
 
@@ -60,7 +64,7 @@ interface Result {
 /** One project of a job: a group on a printer. */
 export interface FillProjectView {
   printerProfileId: string;
-  versionId: string;
+  versionId: string | null;
   /** Index into the groups of the request. */
   group: number;
   problem: SettingsProblem | null;
@@ -70,7 +74,7 @@ export interface FillProjectView {
 /** What a search elsewhere, such as in the browser, has found for one project of a request. */
 export interface FoundElsewhere {
   printerProfileId: string;
-  versionId: string;
+  versionId: string | null;
   group: number;
   search: SavedSearch;
 }
@@ -115,7 +119,7 @@ interface Active {
   fault: ChildFault | null;
   /** Null until the source is open. */
   searches: Searches<ServerSearch> | null;
-  /** What became of the project of each version that gives settings. */
+  /** What became of each project that gives settings, by the version or what stands for it. */
   settings: Map<string, 'loading' | 'ready' | SettingsProblem>;
   dirty: ReturnType<typeof setTimeout> | null;
 }
@@ -140,23 +144,34 @@ const unfinished = ({ problem, search }: Result) =>
 /** Raised when beds are laid out by other rules, so that those found before are not taken again. */
 const RULES = 2;
 
+type AskedPrinter = FillRequest['printers'][number];
+
+function bareOf({ bed, nozzles = [] }: AskedPrinter): BarePrinter {
+  if (bed === null) throw new Error('a printer without settings needs a bed');
+  return { bed, nozzles };
+}
+
+/** What the child knows the settings of a printer by. */
+const settingsId = (printer: AskedPrinter) => printer.versionId ?? bareId(bareOf(printer));
+
 /** A project's search by everything that decides its beds, so that a change keeps the others. */
 function entriesOf(sourceVersionId: string, { groups, printers, spacing }: FillRequest) {
-  return printers.flatMap(({ printerProfileId, versionId, bed }) =>
+  return printers.flatMap((printer) =>
     groups.map(({ items }, group) => {
-      const what: ServerSearch = { versionId, farmBed: bed, items, spacing };
+      const { printerProfileId, versionId, bed, nozzles } = printer;
+      const what: ServerSearch = { versionId: settingsId(printer), farmBed: bed, items, spacing };
       // Values alone: the database gives the fields of an object back in another order.
       const all = JSON.stringify([
         RULES,
         sourceVersionId,
         printerProfileId,
-        versionId,
+        versionId ?? nozzles,
         spacing,
         items.map(({ part, count }) => [part, count]),
         bed && [bed.originX, bed.originY, bed.maxHeight, bed.polygon, bed.exclude],
       ]);
       const key = createHash('sha256').update(all).digest('hex').slice(0, 24);
-      return { key, for: what, printerProfileId, group };
+      return { key, for: what, printer, group };
     }),
   );
 }
@@ -242,18 +257,16 @@ export class FillJobs {
         await this.#end(active, 'ended', null);
       }
       const before = await this.#deps.jobs.latest(userId, plateId);
-      const brought = entriesOf(sourceVersionId, request).flatMap(
-        ({ key, for: what, ...entry }) => {
-          const own = found.find(
-            (each) =>
-              each.printerProfileId === entry.printerProfileId &&
-              each.versionId === what.versionId &&
-              each.group === entry.group,
-          );
-          if (own === undefined) return [];
-          return [{ key, problem: null, search: resumed(own.search, wantedOf(request)) }];
-        },
-      );
+      const brought = entriesOf(sourceVersionId, request).flatMap(({ key, ...entry }) => {
+        const own = found.find(
+          (each) =>
+            each.printerProfileId === entry.printer.printerProfileId &&
+            each.versionId === entry.printer.versionId &&
+            each.group === entry.group,
+        );
+        if (own === undefined) return [];
+        return [{ key, problem: null, search: resumed(own.search, wantedOf(request)) }];
+      });
       const results = this.#carried(
         sourceVersionId,
         [...((before?.results ?? []) as Result[]), ...brought],
@@ -351,7 +364,12 @@ export class FillJobs {
     const job = await this.#view(await this.#own(userId, id));
     const found = job.projects[project];
     const group = job.request.groups[found?.group ?? -1];
-    if (found === undefined || group === undefined) throw new FillJobNotFoundError(id);
+    const own = job.request.printers.find(
+      (each) =>
+        each.printerProfileId === found?.printerProfileId && each.versionId === found.versionId,
+    );
+    if (found === undefined || group === undefined || own === undefined)
+      throw new FillJobNotFoundError(id);
     // While it is searched, a fuller bed may have taken the place of the one a person saw last.
     const key = this.#keyOf(await this.#own(userId, id), project) as string;
     const live = this.#active?.job.id === id ? this.#active.searches?.view().get(key) : undefined;
@@ -370,9 +388,10 @@ export class FillJobs {
       const child = this.#child();
       try {
         await this.#open(child, dir, job.versionId);
-        if (found.versionId !== job.versionId) await this.#settings(child, dir, found.versionId);
+        if (own.versionId !== job.versionId) await this.#settings(child, dir, own);
         const path = join(dir, 'filled.3mf');
-        await child.write({ file: '', versionId: found.versionId, parts, as, beds, offset }, path);
+        const versionId = settingsId(own);
+        await child.write({ file: '', versionId, parts, as, beds, offset }, path);
         return { path, done };
       } catch (error) {
         await done();
@@ -417,9 +436,9 @@ export class FillJobs {
       before: job.state === 'waiting' && active === null ? await this.#deps.jobs.ahead(job) : 0,
       request,
       projects: entriesOf(job.sourceVersionId, request).map(
-        ({ printerProfileId, for: what, group }, index) => ({
+        ({ printer: { printerProfileId, versionId }, group }, index) => ({
           printerProfileId,
-          versionId: what.versionId,
+          versionId,
           group,
           problem: results[index]?.problem ?? null,
           search: results[index]?.search ?? NOTHING,
@@ -571,10 +590,11 @@ export class FillJobs {
     if (searches === null) return;
     const saved = new Map(active.results.map(({ key, search }) => [key, search]));
     const entries = entriesOf(job.sourceVersionId, active.request);
-    for (const versionId of new Set(entries.map(({ for: what }) => what.versionId))) {
-      if (settings.has(versionId)) continue;
-      settings.set(versionId, 'loading');
-      void this.#settings(child, dir, versionId)
+    const printers = new Map(entries.map(({ for: what, printer }) => [what.versionId, printer]));
+    for (const [id, printer] of printers) {
+      if (settings.has(id)) continue;
+      settings.set(id, 'loading');
+      void this.#settings(child, dir, printer)
         .then(
           () => 'ready' as const,
           (error: unknown) => {
@@ -590,7 +610,7 @@ export class FillJobs {
         )
         .then((state) => {
           if (this.#active !== active) return;
-          settings.set(versionId, state);
+          settings.set(id, state);
           this.#sync(active);
         });
     }
@@ -690,7 +710,9 @@ export class FillJobs {
     return opened.value.parts;
   }
 
-  async #settings(child: FillChild, dir: string, versionId: string): Promise<void> {
+  async #settings(child: FillChild, dir: string, printer: AskedPrinter): Promise<void> {
+    const { versionId } = printer;
+    if (versionId === null) return child.openBare(bareOf(printer));
     const { path, plate } = await this.#copy(dir, versionId);
     const opened = await child.openSettings(versionId, path, plate);
     if (!opened.ok) throw new ProblemError(opened.problem);

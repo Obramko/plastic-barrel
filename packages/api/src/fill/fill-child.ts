@@ -5,6 +5,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { Worker } from 'node:worker_threads';
 import {
+  bareId,
   type Opened,
   Projects,
   type SearchEvent,
@@ -54,6 +55,9 @@ async function answer(ask: Exclude<Ask, { kind: 'search' | 'stop' }>): Promise<u
           return null;
         },
       ) satisfies SettingsAnswer;
+    case 'bare':
+      settings.set(bareId(ask.printer), projects.openBare(ask.printer));
+      return null;
     case 'write': {
       const [file] = projects.write([ask.request]);
       await writeFile(ask.path, (file as { bytes: Uint8Array }).bytes);

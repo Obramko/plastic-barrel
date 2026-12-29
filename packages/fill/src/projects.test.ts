@@ -1,6 +1,9 @@
 import { unzipSync } from 'fflate';
 import { boundsOf, openProject } from 'platenest';
 import { describe, expect, it } from 'vitest';
+import { bareId } from './bare.ts';
+import { type FarmBed, layouts } from './layouts.ts';
+import type { PlacedAs } from './prepare.ts';
 import { archiveOf, type ProjectFile, type ProjectRequest, Projects } from './projects.ts';
 import { box, save } from './testing.ts';
 
@@ -210,6 +213,135 @@ describe('the settings of a part', () => {
     expect(widthOf(brim, none, mouse)).toBe(40);
     const changed = { ...brim, different_settings_to_system: ['brim_type;brim_width', '', ''] };
     expect(widthOf(changed, { ...none, brim_object_gap: '0' }, mouse)).toBe(56);
+  });
+});
+
+describe('a project without settings', () => {
+  const bed: FarmBed = {
+    shape: 'rectangle',
+    width: 220,
+    depth: 220,
+    originX: 0,
+    originY: 0,
+    maxHeight: 250,
+    polygon: [
+      [0, 0],
+      [220, 0],
+      [220, 220],
+      [0, 220],
+    ],
+    exclude: [],
+  };
+  const heights = 'Metadata/layer_heights_profile.txt';
+  function bare(from: Parameters<typeof save>[0], nozzles = [0.4], as: PlacedAs = 'copies') {
+    const projects = new Projects();
+    projects.openSource('v1', save(from), 1);
+    const own = projects.openBare({ bed, nozzles });
+    const [file] = projects.write([
+      {
+        file: 'Bracket Cat Tower.3mf',
+        versionId: bareId({ bed, nozzles }),
+        parts: [0],
+        as,
+        offset: [0, 0],
+        beds: [
+          { name: 'Bracket ×1', placements: [{ item: 0, x: 30, y: 30, angle: 0 }] },
+          { name: 'Bracket ×2', placements: [{ item: 0, x: 40, y: 50, angle: 0 }] },
+        ],
+      },
+    ]);
+    const project = openProject(file?.bytes as Uint8Array);
+    const text = (name: string) => new TextDecoder().decode(project.files[name]);
+    return { own, project, text };
+  }
+  const tuned = {
+    brim_type: 'outer_only',
+    different_settings_to_system: ['wall_loops;brim_type', '', ''],
+  };
+
+  it('has the bed and the nozzle of the printer and nothing of a preset', () => {
+    const { project } = bare({ meshes, settings: tuned });
+    expect(project.settings).toEqual({
+      printable_area: ['0x0', '220x0', '220x220', '0x220'],
+      printable_height: '250',
+      nozzle_diameter: ['0.4'],
+      printer_variant: '0.4',
+      compatible_machine_expression_group: ['1==0', '1==0', ''],
+      print_order: 'best_of',
+      print_sequence: 'by layer',
+      different_settings_to_system: ['print_order;print_sequence'],
+    });
+    expect(bare({ meshes }, []).project.settings).not.toHaveProperty('nozzle_diameter');
+  });
+
+  it('has its beds where a printer of that size has them', () => {
+    const { project, text } = bare({ meshes });
+    expect(project.plates.map(({ name }) => name)).toEqual(['Bracket ×1', 'Bracket ×2']);
+    const places = [...text('3D/3dmodel.model').matchAll(/<item [^>]*transform="([^"]+)"/g)].map(
+      ([, transform]) => transform?.split(' ').slice(9, 11).map(Number),
+    );
+    // The second stands 1.2 beds to the right.
+    expect(places).toEqual([
+      [30, 30],
+      [304, 50],
+    ]);
+  });
+
+  it('keeps what is set on the part itself', () => {
+    const { project, text } = bare({
+      meshes,
+      objects: [{ id: 7, settings: { wall_loops: '9', extruder: '3' } }],
+      settings: { ...tuned, filament_type: ['PLA', 'PLA', 'PLA'] },
+      files: { [heights]: 'object_id=1|0;0.2;5;0.2\n' },
+    });
+    // Its only filament is the first of a project that has one.
+    expect(project.plates[0]?.parts.map(({ settings }) => settings)).toEqual([
+      { wall_loops: '9', extruder: '1' },
+    ]);
+    expect(text(heights)).toContain('object_id=1|0;0.2;5;0.2');
+  });
+
+  // For another bed the slicer moves what it finds on each one, and knows an object by its first instance.
+  it.each(['copies', 'instances'] as const)('has separate copies when asked for %s', (as) => {
+    const { text } = bare({ meshes }, [0.4], as);
+    expect([...text('3D/3dmodel.model').matchAll(/<object /g)]).toHaveLength(2);
+  });
+
+  it('counts only a brim that is set on the part', () => {
+    const room = (from: Parameters<typeof save>[0]) => {
+      const [part] = bare(from).own.parts;
+      const [left, , right] = boundsOf(part?.footprint ?? []);
+      return [Math.round((right as number) - (left as number)), part?.automaticBrim];
+    };
+    expect(room({ meshes, settings: tuned })).toEqual([40, true]);
+    const settings = { brim_type: 'outer_only', brim_width: '3', brim_object_gap: '0' };
+    expect(room({ meshes, objects: [{ id: 7, settings }] })).toEqual([46, false]);
+  });
+
+  it('takes one filament, and refuses parts of several for want of the prime tower', () => {
+    const refused = (extruders: string[]) => {
+      const { own } = bare({
+        meshes: { bracket: box(40, 20), mouse: box(30, 30) },
+        objects: extruders.map((extruder, index) => ({
+          id: 7 + index,
+          file: index === 0 ? 'bracket' : 'mouse',
+          settings: { extruder },
+        })),
+        settings: { filament_type: ['PLA', 'PLA'] },
+      });
+      const items = own.parts.map(({ footprint, filaments }) => ({
+        outline: footprint,
+        height: 5,
+        filaments,
+        count: 1,
+      }));
+      const task = { farmBed: bed, items, spacing: 2, counts: [1], upTo: 0, known: null, seed: 1 };
+      const events = layouts({ ...task, settings: own.settings }, null, () => performance.now());
+      return [...events].find(({ kind }) => kind === 'refused');
+    };
+    expect(refused(['2'])).toBeUndefined();
+    expect(refused(['2', '2'])).toBeUndefined();
+    expect(refused(['1', '2'])).toMatchObject({ reason: 'prime_tower' });
   });
 });
 

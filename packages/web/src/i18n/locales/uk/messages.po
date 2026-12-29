@@ -3386,6 +3386,10 @@ msgstr "Виріб — це комплект деталей"
 msgid "a program on a computer"
 msgstr "програма на комп’ютері"
 
+#: src/features/fill/FillPage.tsx
+msgid "A project without settings gets separate copies: instances would leave their places when you choose the printer."
+msgstr "Проєкт без налаштувань отримає окремі копії: екземпляри зсунулися б з місць, коли ви виберете принтер."
+
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
 msgid "a queue"
@@ -14825,10 +14829,6 @@ msgstr "Виробів ще нема. Виріб — це те, що проси�
 msgid "No profile"
 msgstr "Без профілю"
 
-#: src/features/fill/PrinterRow.tsx
-msgid "No project for this profile yet. Send any plate for it from OrcaSlicer."
-msgstr "Для цього профілю ще немає проєкту. Надішліть будь-яку плиту для нього з OrcaSlicer."
-
 #: src/features/account/TelegramPanel.tsx
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "QR-коду поки немає: бот ферми ще не підключився до сервера. Він не запущений або не налаштований."
@@ -14865,6 +14865,10 @@ msgstr "жоден рядок не бере заряджену котушку"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "No screen is connected."
 msgstr "Жоден екран не підключено."
+
+#: src/features/fill/PrinterRow.tsx
+msgid "No settings in this project: choose the printer, filament and process in OrcaSlicer."
+msgstr "У цьому проєкті немає налаштувань: виберіть принтер, філамент і процес в OrcaSlicer."
 
 #: src/features/settings/LightsTab.tsx
 msgid "No shared lights yet."
@@ -20338,6 +20342,10 @@ msgstr "Керування"
 msgid "several colours"
 msgstr "кілька кольорів"
 
+#: src/features/fill/BedResults.tsx
+msgid "Several filaments may need a prime tower, and without settings its place is not known."
+msgstr "Для кількох філаментів може знадобитися вежа очищення, а без налаштувань її місце невідоме."
+
 #: src/ui/ColourChooser.tsx
 msgid "Shade"
 msgstr "Насиченість і яскравість"
@@ -22343,6 +22351,10 @@ msgstr "На фермі цього проєкту немає. Якщо у вас
 #: src/features/spools/SpoolPicker.tsx
 msgid "The farm does not know that these suit this profile. You can still use one."
 msgstr "Ферма не знає, що вони підходять до цього профілю. Але ви можете взяти будь-яку."
+
+#: src/features/fill/PrinterRow.tsx
+msgid "The farm does not know the bed of this printer."
+msgstr "Ферма не знає стола цього принтера."
 
 #: src/app/api.ts
 msgid "The farm does not know this provider. Reload the page."
@@ -27645,6 +27657,10 @@ msgstr "без людей"
 #: src/features/queues/ConditionTree.tsx
 msgid "Without people"
 msgstr "Без людей"
+
+#: src/features/fill/PrinterRow.tsx
+msgid "Without settings"
+msgstr "Без налаштувань"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Without the encryption key of its farm"

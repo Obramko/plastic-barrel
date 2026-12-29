@@ -1,3 +1,4 @@
+export { type BarePrinter, bareId, isBare } from './bare.ts';
 export { bedsOf, type Found, leftOut, MOST, missing, NOTHING, type Wanted } from './found.ts';
 export {
   bedFor,

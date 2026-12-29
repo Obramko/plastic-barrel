@@ -76,10 +76,13 @@ const Request = {
 };
 const Printer = {
   printerProfileId: Uuid,
-  versionId: Type.String({
-    format: 'uuid',
-    description: 'The plate version whose project gives the printer its settings.',
-  }),
+  versionId: Nullable(
+    Type.String({
+      format: 'uuid',
+      description:
+        'The plate version whose project gives the printer its settings. Null for projects without settings: they hold the layout on the bed the farm knows, and a person chooses the printer, filament and process in the slicer.',
+    }),
+  ),
 };
 
 const Points = Type.Array(Type.Array(Type.Number()));
@@ -235,7 +238,7 @@ function jobOut(job: FillJobView): Static<typeof JobSchema> {
     ...job,
     request: {
       ...job.request,
-      printers: job.request.printers.map(({ bed: _, ...printer }) => printer),
+      printers: job.request.printers.map(({ bed: _, nozzles: __, ...printer }) => printer),
     },
     projects: job.projects.map(({ search, ...project }) => {
       const { bed, runs: _, ...rest } = search;
@@ -276,13 +279,14 @@ export function fillRoutes(
   const userOf = (request: FastifyRequest) => request.principal?.userId as string;
   const computeAt = async () => effectiveSettings(await deps.settings.farm(), {}).fillComputeAt;
 
-  async function bedOf(printerProfileId: string): Promise<FarmBed | null> {
+  async function knownOf(printerProfileId: string) {
     const profile = await deps.models.getProfile(printerProfileId);
     if (profile === null) {
       throw new CatalogRuleError('unknown_printer_profile', 'No such printer profile');
     }
     const bed = profile.bed ?? (await deps.models.getModel(profile.modelId))?.bed ?? null;
-    return bed === null ? null : { ...bed, ...describeBed(bed.polygon) };
+    const farmBed: FarmBed | null = bed && { ...bed, ...describeBed(bed.polygon) };
+    return { bed: farmBed, nozzles: profile.nozzleDiameters };
   }
 
   async function answer(reply: FastifyReply, work: () => Promise<FillJobView>) {
@@ -338,9 +342,14 @@ export function fillRoutes(
         const known = await Promise.all(
           printers.map(async (printer) => ({
             ...printer,
-            bed: await bedOf(printer.printerProfileId),
+            ...(await knownOf(printer.printerProfileId)),
           })),
         );
+        if (known.some((printer) => printer.versionId === null && printer.bed === null)) {
+          return reply
+            .code(400)
+            .send(fail('invalid_request', 'The farm does not know the bed of a printer profile'));
+        }
         const asked = { ...rest, printers: known };
         return jobOut(
           await deps.fillJobs.ask(userOf(request), version.plateId, versionId, asked, found),
@@ -472,7 +481,7 @@ export function fillRoutes(
               type: 'string',
               enum: ['copies', 'instances'] satisfies PlacedAs[],
               description:
-                'Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it.',
+                'Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it, and always in a project without settings.',
             }),
           ),
         }),

@@ -50,7 +50,12 @@ const orderOf = (model: string) => [
 export function prepare(
   source: Project,
   asked: { parts: readonly ProjectPart[]; beds: readonly FilledBed[]; as: PlacedAs },
-  chosen: { project: Project; sameAs: (part: ProjectPart) => SamePart | null } | null,
+  chosen: {
+    project: Project;
+    /** It has no settings, so only what is set on the parts themselves stays. */
+    isBare: boolean;
+    sameAs: (part: ProjectPart) => SamePart | null;
+  } | null,
 ): Prepared {
   const { as } = asked;
   const parts = [...asked.parts];
@@ -97,7 +102,7 @@ export function prepare(
     else files[name] = strToU8(text);
   };
   if (as === 'copies') put(MODEL, withCopies(model, targets));
-  put(OBJECTS, configOf(source, chosen?.project ?? null, targets));
+  put(OBJECTS, configOf(source, chosen, targets));
   const notes = (name: string, find: (text: string, index: number) => string | undefined) => {
     const [mine, theirs] = [source, chosen?.project ?? source].map(({ files: all }) => ({
       text: textOf(all, name),
@@ -180,18 +185,28 @@ function withCopies(model: string, targets: readonly Target[]): string {
   return `${resources}${build.replace(/\/>$/, '>')}\n${items.join('\n')}\n</build>\n</model>\n`;
 }
 
+/** The object printed with the only filament there is; a volume with 0 follows its object. */
+const withFirstFilament = (object: string) =>
+  object.replace(/(<metadata\s+key="extruder"\s+value=")[1-9]\d*/g, '$11');
 const partsIn = (object: Tag) => [...tags(object.inner, 'part')];
 const without = (text: string, all: readonly Tag[]) =>
   all.reduce((left, { outer }) => left.replace(outer, () => ''), text);
 
 /** The objects with their settings, and the source's plates as they are. */
-function configOf(source: Project, chosen: Project | null, targets: readonly Target[]): string {
+function configOf(
+  source: Project,
+  chosen: { project: Project; isBare: boolean } | null,
+  targets: readonly Target[],
+): string {
   const config = textOf(source.files, OBJECTS);
   const objectsOf = (text: string) =>
     new Map([...tags(text, 'object')].map((tag) => [idOf(tag), tag]));
   const mine = objectsOf(config);
-  const theirs = objectsOf(chosen === null ? '' : textOf(chosen.files, OBJECTS));
-  const carried = chosen === null ? {} : carriedSettings(source.settings, chosen.settings);
+  const theirs = objectsOf(chosen === null ? '' : textOf(chosen.project.files, OBJECTS));
+  const carried =
+    chosen === null || chosen.isBare
+      ? {}
+      : carriedSettings(source.settings, chosen.project.settings);
   const objects = targets.flatMap(({ id, from, same }) => {
     const object = mine.get(from);
     if (object === undefined) return [];
@@ -219,7 +234,8 @@ function configOf(source: Project, chosen: Project | null, targets: readonly Tar
         metadata(Object.fromEntries(Object.entries(carried).filter(([key]) => !keys.has(key)))),
       );
     }
-    return `${withId(object.open, id)}\n${[...set, ...inner, rest].join('\n')}\n</object>`;
+    const all = [...set, ...inner, rest].join('\n');
+    return `${withId(object.open, id)}\n${chosen?.isBare ? withFirstFilament(all) : all}\n</object>`;
   });
   const plates = [...tags(config, 'plate')].map(({ outer }) => outer);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${[...objects, ...plates].join('\n')}\n</config>\n`;

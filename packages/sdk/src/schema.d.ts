@@ -13844,22 +13844,14 @@ export interface paths {
                                     printers: {
                                         /** Format: uuid */
                                         printerProfileId: string;
-                                        /**
-                                         * Format: uuid
-                                         * @description The plate version whose project gives the printer its settings.
-                                         */
-                                        versionId: string;
+                                        versionId: string | null;
                                     }[];
                                 };
                                 /** @description One for each printer and group: the printers in their order, their groups within. */
                                 projects: {
                                     /** Format: uuid */
                                     printerProfileId: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The plate version whose project gives the printer its settings.
-                                     */
-                                    versionId: string;
+                                    versionId: string | null;
                                     /** @description Which of the request’s groups, from 0. */
                                     group: number;
                                     /**
@@ -13943,21 +13935,13 @@ export interface paths {
                         printers: {
                             /** Format: uuid */
                             printerProfileId: string;
-                            /**
-                             * Format: uuid
-                             * @description The plate version whose project gives the printer its settings.
-                             */
-                            versionId: string;
+                            versionId: string | null;
                         }[];
                         /** @description What a search elsewhere has found for these printers and groups, in the form of the `projects` of a job. The server goes on from it, and it takes the place of what the job had found. */
                         found?: {
                             /** Format: uuid */
                             printerProfileId: string;
-                            /**
-                             * Format: uuid
-                             * @description The plate version whose project gives the printer its settings.
-                             */
-                            versionId: string;
+                            versionId: string | null;
                             /** @description Which of the request’s groups, from 0. */
                             group: number;
                             /**
@@ -14043,22 +14027,14 @@ export interface paths {
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The plate version whose project gives the printer its settings.
-                                     */
-                                    versionId: string;
+                                    versionId: string | null;
                                 }[];
                             };
                             /** @description One for each printer and group: the printers in their order, their groups within. */
                             projects: {
                                 /** Format: uuid */
                                 printerProfileId: string;
-                                /**
-                                 * Format: uuid
-                                 * @description The plate version whose project gives the printer its settings.
-                                 */
-                                versionId: string;
+                                versionId: string | null;
                                 /** @description Which of the request’s groups, from 0. */
                                 group: number;
                                 /**
@@ -14222,22 +14198,14 @@ export interface paths {
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The plate version whose project gives the printer its settings.
-                                     */
-                                    versionId: string;
+                                    versionId: string | null;
                                 }[];
                             };
                             /** @description One for each printer and group: the printers in their order, their groups within. */
                             projects: {
                                 /** Format: uuid */
                                 printerProfileId: string;
-                                /**
-                                 * Format: uuid
-                                 * @description The plate version whose project gives the printer its settings.
-                                 */
-                                versionId: string;
+                                versionId: string | null;
                                 /** @description Which of the request’s groups, from 0. */
                                 group: number;
                                 /**
@@ -14378,22 +14346,14 @@ export interface paths {
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The plate version whose project gives the printer its settings.
-                                     */
-                                    versionId: string;
+                                    versionId: string | null;
                                 }[];
                             };
                             /** @description One for each printer and group: the printers in their order, their groups within. */
                             projects: {
                                 /** Format: uuid */
                                 printerProfileId: string;
-                                /**
-                                 * Format: uuid
-                                 * @description The plate version whose project gives the printer its settings.
-                                 */
-                                versionId: string;
+                                versionId: string | null;
                                 /** @description Which of the request’s groups, from 0. */
                                 group: number;
                                 /**
@@ -14525,22 +14485,14 @@ export interface paths {
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The plate version whose project gives the printer its settings.
-                                     */
-                                    versionId: string;
+                                    versionId: string | null;
                                 }[];
                             };
                             /** @description One for each printer and group: the printers in their order, their groups within. */
                             projects: {
                                 /** Format: uuid */
                                 printerProfileId: string;
-                                /**
-                                 * Format: uuid
-                                 * @description The plate version whose project gives the printer its settings.
-                                 */
-                                versionId: string;
+                                versionId: string | null;
                                 /** @description Which of the request’s groups, from 0. */
                                 group: number;
                                 /**
@@ -14679,22 +14631,14 @@ export interface paths {
                                 printers: {
                                     /** Format: uuid */
                                     printerProfileId: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The plate version whose project gives the printer its settings.
-                                     */
-                                    versionId: string;
+                                    versionId: string | null;
                                 }[];
                             };
                             /** @description One for each printer and group: the printers in their order, their groups within. */
                             projects: {
                                 /** Format: uuid */
                                 printerProfileId: string;
-                                /**
-                                 * Format: uuid
-                                 * @description The plate version whose project gives the printer its settings.
-                                 */
-                                versionId: string;
+                                versionId: string | null;
                                 /** @description Which of the request’s groups, from 0. */
                                 group: number;
                                 /**
@@ -14797,7 +14741,7 @@ export interface paths {
                     name: string;
                     /** @description The beds it gets, by their counts, such as `1,5,23`. */
                     counts: string;
-                    /** @description Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it. */
+                    /** @description Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it, and always in a project without settings. */
                     as?: "copies" | "instances";
                 };
                 header?: never;

@@ -76,14 +76,16 @@ A ticked profile has:
 
 - **Settings from** (owner): the plate version whose project gives the printer, filament and process settings. The
   list holds the profile's versions that have a project, newest first, and the newest is chosen. For the source's
-  profile the source itself is chosen.
+  profile the source itself is chosen. **Without settings** is the last choice (section 5).
 - its beds, with the counts under them, and the state of the search: "23 fit", or "14 fit, trying 15" with **Enough**;
 - **Search more** once the search has ended, since a longer one may find another copy.
 
-A profile without any project is listed but cannot be ticked: "No project for this profile yet. Send any plate for it
-from OrcaSlicer." A version with fewer filaments than the part uses can be chosen and is then refused with that
-reason: the list does not know a project's filaments before it is read. Versions of archived plates are left out,
-except the source.
+A profile without any project can be ticked too (owner, after the first release: the layout needs the size of the
+printer, which the farm knows). Its project has no settings, and in place of the list a line says so: "No settings in
+this project: choose the printer, filament and process in OrcaSlicer." Only a profile whose bed the farm does not know
+cannot be ticked, with that reason. A version with fewer filaments than the part uses can be chosen and is then refused
+with that reason: the list does not know a project's filaments before it is read. Versions of archived plates are left
+out, except the source.
 
 A copy or mirror profile has its own narrower bed. Counts are parts on that bed, and a line says that two heads print,
 so one print gives twice as many.
@@ -221,6 +223,48 @@ Sparrow, jagua-rs and the other crates in the module with theirs. Both files are
 A bed that would print a prime tower, so several filaments with `enable_prime_tower` on, is refused with that reason:
 the tower's size is known only after slicing. So is a spiral vase, which prints one object at a time.
 
+### 5.1 A project without settings
+
+It holds the layout for the bed the farm knows, and a person chooses the presets in OrcaSlicer. What OrcaSlicer 2.5.5
+does with such a file was read in its source and then tried in its window:
+
+- Without `project_settings.config` it loads "geometry data only": one unnamed bed with all parts in a heap. So the
+  file must have one.
+- Marked as a published project (`orca_published`) it keeps the beds and the person's own presets. But the project has
+  no name then, so the farm would not know a sent bed, and when a printer with another bed size is chosen as it opens,
+  the parts of the second bed and on stand on wrong beds.
+- As an ordinary project whose settings are only the bed, it keeps the beds, their names, the positions and the name of
+  the file, also after a printer is chosen. This is what the farm writes.
+
+The settings in the file are `printable_area` and `printable_height` from the profile's bed, else the model's;
+`nozzle_diameter` and `printer_variant` from the profile, without which OrcaSlicer takes the model's first nozzle; the
+two keys every filled project gets, `print_order` and `print_sequence`; and a condition in
+`compatible_machine_expression_group` that no printer meets. OrcaSlicer fills in the rest with its own defaults, among
+them line widths of 0. The condition makes these fit no printer, so choosing a printer replaces the process and the
+filament as well. Without it they stayed when the person had turned off "remember printer configuration". Until a
+printer is chosen OrcaSlicer refuses to slice.
+
+The bed of the chosen printer may differ from what the farm knows, by a few millimetres or by much. OrcaSlicer then puts
+what stands on each bed in the middle of the new one, and finds it by the first instance of each object. Separate copies
+keep their layout that way. Instances of one object spread over several beds all move with the first, so a project
+without settings always has separate copies, and the page says so when **Instances** is chosen. The middle is wrong for
+a copy or mirror profile when the chosen preset has the whole bed; the user documentation says to choose the preset with
+the half.
+
+What depended on the settings:
+
+- **Brim**: only one that is set on the part itself is counted. Otherwise the page says that the slicer decides and to
+  leave more space.
+- **Several filaments** in one bed are refused: a prime tower may be printed, and its place is not known. Parts printed
+  with one filament, whatever its number was, get the first of the project, which has one.
+- **Spiral vase and printing by object** are the chosen process's matter, and OrcaSlicer says itself when a bed does
+  not suit them.
+- **The part** keeps what is set on the part, its volumes and its layer heights. What a person changed in the presets
+  of the source stays behind.
+
+Such a project never becomes the project of a version: a file linked by hand was sliced with settings the project does
+not have.
+
 The source project is limited as today, and to 512 MB unpacked. Archives are read with the bounds `project-zip.ts`
 uses.
 
@@ -262,8 +306,8 @@ hash, the number of the plate's bed and how many beds there are. The plate's pag
 printer, gives the project under the name the farm knows a sent bed by, and says which bed to slice.
 
 The project is let go when the plate gets a version, is deleted or is filled again. A file linked by hand gets the
-project as its version's own if its objects and settings match. A file from the plugin does not: the plugin brings its
-own project.
+project as its version's own if its objects and settings match and it has settings. A file from the plugin does not: the
+plugin brings its own project.
 
 Plates made before this have no project, and it cannot be put together again: their positions and settings were never
 stored. The page says so and leads to filling the source plate again. A bed with the same parts and count from the
@@ -362,7 +406,8 @@ plugin's code. User documentation in both languages and its screenshots go with 
 
 ## 13. Decided alone
 
-- The settings list holds only versions with a project. Rebuilding a project from the settings in a gcode is left out.
+- Besides "Without settings" the settings list holds only versions with a project. Rebuilding a project from the
+  settings in a gcode is left out.
 - Search limits: 30 seconds without a better result, two minutes in all, one server job at a time, seven days kept.
 - An existing plate is reused when the same bed with the same contents is made again.
 - A bed made from two source plates of the same part is one plate: its name no longer tells them apart.
@@ -373,6 +418,7 @@ plugin's code. User documentation in both languages and its screenshots go with 
 - A bed that fits a waiting plate becomes its first version without a question.
 - Beds with a prime tower or a spiral vase are refused.
 - Parts turn by quarter turns only.
+- "Without settings" is offered for every printer, but a file stays the default where there is one.
 - Counts 1, 5, 10, 20 and "As many as fit" are ticked at first.
 - `files.upload` is enough to compute on the server. Without it the page computes in the browser, whatever the
   setting.

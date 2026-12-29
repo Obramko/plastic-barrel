@@ -4,9 +4,12 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import type { FillComputeAt } from '@plastic-barrel/core';
 import { fillBedName, fillFileName } from '@plastic-barrel/core';
 import {
+  type BarePrinter,
+  bareId,
   bedsOf,
   MOST,
   NOTHING,
+  type Opened,
   type PartRoom,
   type PlacedAs,
   type ProjectFile,
@@ -296,7 +299,8 @@ function Problem({ problem }: { problem: ProjectProblem }) {
 interface Row {
   profileId: string;
   isSelected: boolean;
-  versionId: string;
+  /** Null for a project without settings. */
+  versionId: string | null;
 }
 
 function Fill({
@@ -394,29 +398,53 @@ function Fill({
     touched.findLast(({ profileId }) => profileId === id) ?? {
       profileId: id,
       isSelected: false,
-      versionId: versionsOf.get(id)?.[0]?.version.id ?? '',
+      versionId: versionsOf.get(id)?.[0]?.version.id ?? null,
     };
   const rows = byModel.flat().map(rowOf);
   const chosen = rows.filter((row) => row.isSelected);
-  // The server opens the projects itself.
-  const others = onServer
-    ? []
-    : [...new Set(chosen.map((row) => row.versionId))].filter((id) => id !== versionId);
+  const profileOf = (id: string) => profiles.find((profile) => profile.id === id);
+  /** The bed as the farm knows it: the profile's own one, such as a copy mode's half, or its model's. */
+  const bedOf = (profile: PrinterProfile | undefined) =>
+    profile?.bed ?? models.data?.find((model) => model.id === profile?.modelId)?.bed;
+  /** What the farm knows of a printer without settings; null when it does not know the bed. */
+  function bareOf({ profileId }: Row): BarePrinter | null {
+    const profile = profileOf(profileId);
+    const bed = bedOf(profile);
+    if (profile === undefined || bed === undefined) return null;
+    return { bed, nozzles: profile.nozzleDiameters };
+  }
+  /** What the engine knows the settings of a printer by. */
+  function settingsId(row: Row): string | null {
+    const printer = bareOf(row);
+    return row.versionId ?? (printer && bareId(printer));
+  }
+  const opens = new Map<string, () => Promise<Opened<VersionSettings>>>();
+  for (const row of chosen) {
+    const id = row.versionId;
+    const printer = bareOf(row);
+    if (id === null) {
+      if (printer === null) continue;
+      opens.set(bareId(printer), async () => ({ ok: true, value: await engine.openBare(printer) }));
+      // The server opens the projects itself.
+    } else if (!onServer && id !== versionId) {
+      const own = versionsOf.get(row.profileId)?.find(({ version }) => version.id === id);
+      const number = own?.version.project?.plate ?? null;
+      opens.set(id, async () => engine.openSettings(id, await readProject(api, id), number));
+    }
+  }
   const opened = useQueries({
-    queries: others.map((id) => ({
+    queries: [...opens].map(([id, queryFn]) => ({
       queryKey: ['fill-settings', session, id],
       staleTime: Number.POSITIVE_INFINITY,
-      queryFn: async () => {
-        const version = [...versionsOf.values()].flat().find((own) => own.version.id === id);
-        const number = version?.version.project?.plate ?? null;
-        return engine.openSettings(id, await readProject(api, id), number);
-      },
+      queryFn,
     })),
   });
-  /** The settings a version gives, or what became of its project. */
-  function settingsOf(id: string): { state: SettingsState; own?: VersionSettings } {
+  /** The settings a printer gets, or what became of the project that gives them. */
+  function settingsOf(row: Row): { state: SettingsState; own?: VersionSettings } {
+    const id = settingsId(row);
     if (id === versionId) return { state: 'ready', own: source };
-    const query = opened[others.indexOf(id)];
+    if (id === null) return { state: 'failed' };
+    const query = opened[[...opens.keys()].indexOf(id)];
     if (query?.data !== undefined) {
       return query.data.ok
         ? { state: 'ready', own: query.data.value }
@@ -428,10 +456,6 @@ function Fill({
 
   const products = useQuery(productsQuery(api)).data ?? [];
   const groups = groupsOf(names, how, perSet, products);
-  const profileOf = (id: string) => profiles.find((profile) => profile.id === id);
-  /** The bed as the farm knows it: the profile's own one, such as a copy mode's half, or its model's. */
-  const bedOf = (profile: PrinterProfile | undefined) =>
-    profile?.bed ?? models.data?.find((model) => model.id === profile?.modelId)?.bed;
   const server = useServerFill(
     plate.id,
     askOf(versionId, groups, { wanted, spacing, printers: chosen }),
@@ -451,7 +475,7 @@ function Fill({
   const knownOf = (key: string) => brought.get(key) ?? server.searches.get(key)?.view;
   const wants = new Map<string, { for: SearchFor; wanted: Wanted; saved?: SavedSearch }>();
   for (const row of onServer ? [] : chosen) {
-    const own = settingsOf(row.versionId).own;
+    const own = settingsOf(row).own;
     if (own === undefined || models.isPending) continue;
     for (const group of groups) {
       const items = group.items.map(({ part, count }) => {
@@ -485,7 +509,7 @@ function Fill({
     });
   /** What became of a printer's settings, in the browser or on the server. */
   function settingsState(row: Row): SettingsState {
-    if (!onServer) return settingsOf(row.versionId).state;
+    if (!onServer) return settingsOf(row).state;
     const problems = groups.map(
       ({ items }) => server.searches.get(keyOf(row, items, spacing))?.problem,
     );
@@ -503,11 +527,12 @@ function Fill({
         name: group.name,
         printer,
         printerProfileId: row.profileId,
+        isBare: row.versionId === null,
         objects: group.items.map(({ part, count }) => ({ name: parts[part]?.name ?? '', count })),
         counts,
         request: {
           file: `${fillFileName([group.name, printer])}.3mf`,
-          versionId: row.versionId,
+          versionId: settingsId(row) ?? '',
           parts: group.items.map(({ part }) => part),
           as: placedAs,
           offset: view.bed.offset,
@@ -531,8 +556,11 @@ function Fill({
       { ...row, ...change },
     ]);
 
-  // What the settings on the server make of the parts is not known here.
-  const rooms = onServer ? [source] : chosen.flatMap((row) => settingsOf(row.versionId).own ?? []);
+  // What the settings of another file make of the parts is not known here when the server opens it.
+  const rooms = [
+    ...(onServer ? [source] : []),
+    ...chosen.flatMap((row) => settingsOf(row).own ?? []),
+  ];
   const automatic = rooms.some((own) =>
     groups.some(({ items }) => items.some(({ part }) => own.parts[part]?.automaticBrim === true)),
   );
@@ -813,6 +841,8 @@ interface FilledProject {
   /** The name of the printer profile. */
   printer: string;
   printerProfileId: string;
+  /** It has no settings. */
+  isBare: boolean;
   /** The objects of one set, by their names in the source project. */
   objects: Array<{ name: string; count: number }>;
   counts: number[];
@@ -1049,6 +1079,15 @@ function DownloadSection({
               The parts are instances of one object in OrcaSlicer, so a change to one is a change to
               all.
             </Trans>
+          )}
+          {placedAs === 'instances' && projects.some(({ isBare }) => isBare) && (
+            <>
+              {' '}
+              <Trans>
+                A project without settings gets separate copies: instances would leave their places
+                when you choose the printer.
+              </Trans>
+            </>
           )}
         </p>
       </div>
