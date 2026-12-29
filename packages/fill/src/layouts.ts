@@ -19,6 +19,7 @@ import {
   type Settings,
   search,
 } from 'platenest';
+import { compactTurn } from './turns.ts';
 
 /**
  * A compiled `sparrow.wasm`, such as `WebAssembly.compile` gives. TypeScript has its own name for it only with the DOM,
@@ -161,6 +162,43 @@ function centred(items: readonly Item[], bed: Bed, placements: Placement[], spac
   return towards(towards(near, leftX, 0), 0, leftY);
 }
 
+/** The parts as they are laid out: each turned by so much before the search turns it further. */
+interface Pose {
+  set: Item[];
+  turns: number[];
+}
+
+/**
+ * The poses to search in: every part in its smallest box, then as it lies in its project. A search
+ * turns by quarter turns only, so what it finds depends on where they start. A part that fits the
+ * bed in one of the two only keeps to that one; the first part that fits in neither is refused.
+ */
+function posesOf(
+  items: readonly SearchItem[],
+  refusalOf: (outline: Outline, height: number) => Refusal | null,
+): Pose[] | { reason: Refusal; part: number } {
+  const compact: Pose = { set: [], turns: [] };
+  const own: Pose = { set: [], turns: [] };
+  for (const [part, { outline, height, count }] of items.entries()) {
+    const reason = refusalOf(outline, height);
+    const turn = compactTurn(outline);
+    const turned = place(outline, { item: 0, x: 0, y: 0, angle: turn });
+    const fits = turn !== 0 && refusalOf(turned, height) === null;
+    if (reason !== null && !fits) return { reason, part };
+    const asIs = { outline, turn: 0 };
+    const small = fits ? { outline: turned, turn } : asIs;
+    for (const [pose, way] of [
+      [compact, small],
+      [own, reason === null ? asIs : small],
+    ] as const) {
+      pose.set.push({ outline: way.outline, count });
+      pose.turns.push(way.turn);
+    }
+  }
+  const isSame = compact.turns.every((turn, part) => turn === own.turns[part]);
+  return isSame ? [own] : [compact, own];
+}
+
 /** The first `sets` sets of a larger layout. */
 function take(items: readonly SearchItem[], placements: readonly Placement[], sets: number) {
   const left = items.map(({ count }) => count * sets);
@@ -171,9 +209,9 @@ function take(items: readonly SearchItem[], placements: readonly Placement[], se
 
 /**
  * Finds the beds of one group on one printer. The wanted counts come first, in rows or from the
- * bitmap, which takes about a second; then the largest layout grows by one set at a time. A count
- * neither finds alone is taken out of a larger layout, so every count up to the largest has a bed.
- * Each stands in the middle of the bed.
+ * bitmap, which takes about a second; then the largest layout grows by one set at a time, in one
+ * pose of the parts after the other. A count neither finds alone is taken out of a larger layout,
+ * so every count up to the largest has a bed. Each stands in the middle of the bed.
  *
  * It blocks between two events and belongs in a worker.
  */
@@ -200,7 +238,6 @@ function* found(
   const { settings, items, spacing } = task;
   const { bed, offset } = bedFor(settings, task.farmBed);
   yield { kind: 'bed', bed, offset };
-  const rotations = DEFAULTS.rotations;
   // It asks for whole parts of a project and reads only their filaments.
   const parts: ReadonlyArray<Pick<ProjectPart, 'filaments'>> = items;
   const stop = obstacle(settings, parts as readonly ProjectPart[]);
@@ -208,29 +245,26 @@ function* found(
     yield { kind: 'refused', reason: stop, part: null };
     return;
   }
-  for (const [part, { outline, height }] of items.entries()) {
-    const reason =
-      bed.width > 0 && bed.depth > 0
-        ? refusal(outline, height, bed, { spacing, rotations })
-        : 'too_large';
-    if (reason !== null) {
-      yield { kind: 'refused', reason, part };
-      return;
-    }
+  const poses = posesOf(items, (outline, height) =>
+    bed.width > 0 && bed.depth > 0
+      ? refusal(outline, height, bed, { spacing, rotations: DEFAULTS.rotations })
+      : 'too_large',
+  );
+  if (!Array.isArray(poses)) {
+    yield { kind: 'refused', ...poses };
+    return;
   }
 
-  const set: Item[] = items.map(({ outline, count }) => ({ outline, count }));
-  const area = set.reduce((sum, { outline, count }) => sum + count * areaOf(outline), 0);
+  const area = items.reduce((sum, { outline, count }) => sum + count * areaOf(outline), 0);
   let best = task.known;
   let open = task.counts.toSorted((a, b) => a - b);
-  const options = { ...DEFAULTS, spacing, seed: task.seed };
 
   for (const count of open) {
     if (count * area > bed.width * bed.depth) break;
-    const exactly = { ...options, sets: { from: count, to: count } };
-    for (const layout of search(null, set, bed, exactly, clock)) {
-      if (layout === null) continue;
-      yield { kind: 'layout', sets: count, placements: layout.placements };
+    for (const pose of poses) {
+      const [layout] = searched(pose, null, { from: count, to: count });
+      if (layout === undefined) continue;
+      yield { kind: 'layout', ...layout };
       open = open.filter((other) => other !== count);
       if (count > (best?.sets ?? 0)) best = layout;
       break;
@@ -239,23 +273,30 @@ function* found(
     if (open.includes(count) && count > (best?.sets ?? 0)) break;
   }
 
-  const from = (best?.sets ?? 0) + 1;
-  if (from <= task.upTo) {
-    for (const layout of search(
-      module,
-      set,
-      bed,
-      { ...options, sets: { from, to: task.upTo } },
-      clock,
-    )) {
-      if (layout === null) continue;
+  for (const pose of poses) {
+    const from = (best?.sets ?? 0) + 1;
+    if (from > task.upTo) break;
+    for (const layout of searched(pose, module, { from, to: task.upTo })) {
       best = layout;
-      yield { kind: 'layout', sets: layout.sets, placements: layout.placements };
+      yield { kind: 'layout', ...layout };
       yield* smaller(best);
     }
   }
   if (best !== null) yield* smaller(best);
   yield { kind: 'end', dense: module !== null || task.upTo === 0 };
+
+  /** The layouts a search in a pose finds, as turns of the parts in their project. */
+  function* searched({ set, turns }: Pose, dense: WasmModule | null, sets: typeof DEFAULTS.sets) {
+    const options = { ...DEFAULTS, spacing, seed: task.seed, sets };
+    for (const layout of search(dense, set, bed, options, clock)) {
+      if (layout === null) continue;
+      const placements = layout.placements.map((placement) => ({
+        ...placement,
+        angle: (placement.angle + (turns[placement.item] as number) + 360) % 360,
+      }));
+      yield { sets: layout.sets, placements };
+    }
+  }
 
   function* smaller(layout: {
     sets: number;

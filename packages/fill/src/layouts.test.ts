@@ -128,6 +128,53 @@ describe('layouts', () => {
     expect(end).toEqual({ kind: 'end', dense: true });
   });
 
+  describe('a part that lies at an angle in its project', () => {
+    const turned = (outline: Outline, angle: number) =>
+      place(outline, { item: 0, x: 0, y: 0, angle });
+    const most = (outline: Outline, overrides: Partial<SearchTask> = {}) =>
+      Math.max(...run({ items: [item(outline)], upTo: MOST, ...overrides }).beds.keys());
+
+    it('fits as often as one that lies straight', () => {
+      const bar = box(60, 12);
+      expect(most(bar)).toBe(9);
+      expect(most(turned(bar, 40))).toBe(9);
+    });
+
+    it('stays as it lies where that fits more', () => {
+      const triangle = polygon([
+        [0, 0],
+        [65, 0],
+        [32.5, 30],
+      ]);
+      expect(most(triangle)).toBe(5);
+      expect(most(turned(triangle, 45))).toBe(7);
+    });
+
+    it('gets the wanted counts before the largest is looked for', () => {
+      const { events } = run({
+        items: [item(turned(box(60, 12), 40))],
+        counts: [9, 2],
+        upTo: MOST,
+      });
+      expect(events.slice(1, 3)).toMatchObject([{ sets: 2 }, { sets: 9 }]);
+    });
+
+    it('fits a bed that only one of the two ways fits', () => {
+      // Along the diagonal of the bed, which is longer than its sides.
+      expect(most(turned(box(120, 5), 45))).toBeGreaterThan(0);
+      expect(most(turned(box(97, 60), 20))).toBe(1);
+    });
+
+    it('goes with others that lie at other angles, each in a way it fits', () => {
+      const items = [
+        item(turned(box(120, 5), 45)),
+        item(turned(box(20, 10), 30), { count: 2 }),
+        item(box(9, 9)),
+      ];
+      expect(run({ items, counts: [1] }).beds.has(1)).toBe(true);
+    });
+  });
+
   it('says why a printer cannot take the parts', () => {
     const refused = (overrides: Partial<SearchTask>) => run({ upTo: MOST, ...overrides }).end;
     expect(refused({ items: [item(box(9, 9)), item(box(101, 9))] })).toEqual({
