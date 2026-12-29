@@ -121927,6 +121927,19 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "copies",
+                "instances"
+              ]
+            },
+            "in": "query",
+            "name": "as",
+            "required": false,
+            "description": "Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it."
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "uuid"
             },
             "in": "path",

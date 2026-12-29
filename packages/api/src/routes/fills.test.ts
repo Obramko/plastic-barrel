@@ -136,6 +136,16 @@ describe('fills API', { timeout: 60_000 }, () => {
     const { plates } = openProject(file.rawPayload);
     expect(plates.map(({ parts }) => parts.map(({ copies }) => copies))).toEqual([[1], [5]]);
     expect(plates[1]?.name).toBe('Bracket 2 ×5 – Cat Tower 0.4');
+    const objects = (payload: Buffer) => {
+      const model = new TextDecoder().decode(openProject(payload).files['3D/3dmodel.model']);
+      return [...model.matchAll(/<object /g)].length;
+    };
+    expect(objects(file.rawPayload)).toBe(6);
+    const instances = await call(
+      'GET',
+      `/api/fills/${id}/projects/0?name=Bracket&counts=1,5&as=instances`,
+    );
+    expect(objects(instances.rawPayload)).toBe(1);
 
     const missing = await call('GET', `/api/fills/${id}/projects/0?name=Bracket&counts=6`);
     expect([missing.statusCode, missing.json().code]).toEqual([404, 'fill_bed_not_found']);

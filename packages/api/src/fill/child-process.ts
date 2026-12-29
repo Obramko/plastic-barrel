@@ -19,7 +19,8 @@ export class ChildEndedError extends Error {
 /** The process that fills beds, as the server speaks with it. Paths are files it reads or writes. */
 export interface FillChild {
   openSource(versionId: string, path: string, plate: number): Promise<SourceAnswer>;
-  openSettings(versionId: string, path: string): Promise<SettingsAnswer>;
+  /** `plate` is the number of the version's own plate there, null when it is not known. */
+  openSettings(versionId: string, path: string, plate: number | null): Promise<SettingsAnswer>;
   write(request: ProjectRequest, path: string): Promise<void>;
   search: StartSearch<ServerSearch>;
   close(): void;
@@ -147,7 +148,8 @@ export function startFillChild({
     pid: child.pid,
     openSource: (versionId, path, plate) =>
       call((id) => ({ id, kind: 'source', versionId, path, plate })),
-    openSettings: (versionId, path) => call((id) => ({ id, kind: 'settings', versionId, path })),
+    openSettings: (versionId, path, plate) =>
+      call((id) => ({ id, kind: 'settings', versionId, path, plate })),
     write: (request, path) => call((id) => ({ id, kind: 'write', request, path })),
     search(task, on, failed) {
       // Whoever starts the search first keeps what ends it.

@@ -448,17 +448,19 @@ describe('FillJobs', () => {
       name: 'Cat wand 2',
       printer: 'Cat Tower 0.4',
       counts: [5, 9],
+      as: 'instances',
     });
     expect(children).toHaveLength(2);
     expect(child().written).toMatchObject({
       versionId: wand.version,
       parts: [0],
+      as: 'instances',
       offset: [10, 0],
       beds: [{ name: 'Cat wand 2 ×5 – Cat Tower 0.4' }, { name: 'Cat wand 2 ×9 – Cat Tower 0.4' }],
     });
     expect([child(0).closed, child(1).closed]).toEqual([false, true]);
     await done();
-    const wrong = { name: 'Cat wand', printer: '', counts: [6] };
+    const wrong = { name: 'Cat wand', printer: '', counts: [6], as: 'copies' as const };
     await expect(jobs.write(whiskers, id, 0, wrong)).rejects.toThrow('no bed with 6');
     await expect(jobs.write(mittens, id, 0, wrong)).rejects.toThrow();
   });

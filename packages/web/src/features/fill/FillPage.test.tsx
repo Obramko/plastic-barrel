@@ -436,6 +436,64 @@ describe('filling a bed', () => {
     expect(mittens.plates[0]?.name).toBe('Bracket ×1 – Mittens 180');
   });
 
+  it('takes the settings of the part from the chosen file when that has it', async () => {
+    const user = userEvent.setup();
+    const changed = { different_settings_to_system: ['wall_loops', '', ''], wall_loops: '6' };
+    const from = save({
+      meshes: { 'Bracket.stl': box(60, 60) },
+      settings: { ...changed, brim_type: 'no_brim' },
+    });
+    // Its brim leaves room for one bracket less in each row.
+    const own = { brim_type: 'outer_only', brim_width: '8', brim_object_gap: '0' };
+    const theirs = save({
+      meshes: { mouse: box(30, 30), 'Bracket.stl': box(60, 60) },
+      plates: [
+        { name: 'Mice', holds: [[100, 0]] },
+        { name: 'Brackets', holds: [[101, 0]] },
+      ],
+      objects: [
+        { id: 100, file: 'mouse' },
+        { id: 101, file: 'Bracket.stl', settings: { ...own, sparse_infill_density: '40%' } },
+      ],
+      settings: { wall_loops: '2' },
+    });
+    const both = plate('0002', 'Toys', MITTENS.id, { plate: 2, checked: true });
+    open(serve({ [versionOf(BRACKET)]: from, [versionOf(both)]: theirs }, [BRACKET, both]));
+    const row = await rowOf('Mittens');
+    await user.click(within(row).getByRole('checkbox'));
+    await within(row).findByText('At most 4 fit');
+    await user.click(await rowOf('Cat Tower').then((tower) => within(tower).getByRole('checkbox')));
+    await user.click(screen.getByRole('button', { name: 'Download the project' }));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    const part = openProject(await bytesOf(0)).plates[0]?.parts[0];
+    expect(part?.settings).toMatchObject({ ...own, sparse_infill_density: '40%' });
+    expect(part?.settings).not.toHaveProperty('wall_loops');
+  });
+
+  it('writes separate copies, or instances once they are chosen, and remembers it', async () => {
+    const user = userEvent.setup();
+    const objects = async (index: number) => {
+      const { files } = openProject(await bytesOf(index));
+      const model = new TextDecoder().decode(files['3D/3dmodel.model']);
+      return [...model.matchAll(/<item /g)].length - [...model.matchAll(/<object /g)].length;
+    };
+    open(serve({ [versionOf(BRACKET)]: bracket }));
+    await within(await rowOf('Cat Tower')).findByText('At most 9 fit');
+    expect(screen.getByRole('radio', { name: 'Separate copies' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Download the project' }));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(await objects(0)).toBe(0);
+
+    await user.click(screen.getByRole('radio', { name: 'Instances' }));
+    await user.click(screen.getByRole('button', { name: 'Download the project' }));
+    await waitFor(() => expect(downloads).toHaveLength(2));
+    // One object, fifteen times.
+    expect(await objects(1)).toBe(14);
+    cleanup();
+    open(serve({ [versionOf(BRACKET)]: bracket }));
+    expect(await screen.findByRole('radio', { name: 'Instances' })).toBeChecked();
+  });
+
   it('shows every printer profile, and computes for the ticked ones only', async () => {
     const user = userEvent.setup();
     profiles = [EMPTY, COPY, MITTENS, TOWER];
@@ -671,7 +729,7 @@ describe('filling a bed', () => {
       await user.click(screen.getByRole('button', { name: 'Download the project' }));
       await waitFor(() => expect(downloads).toHaveLength(1));
       expect(farm.calls.at(-1)?.[0]).toBe(
-        `/api/fills/${farm.job.id}/projects/0?name=Bracket&counts=1%2C5%2C9`,
+        `/api/fills/${farm.job.id}/projects/0?name=Bracket&counts=1%2C5%2C9&as=copies`,
       );
       expect(downloads[0]?.name).toBe('Bracket Cat Tower 0.4.3mf');
       await user.click(screen.getByRole('checkbox', { name: '5' }));
@@ -691,7 +749,7 @@ describe('filling a bed', () => {
       );
       await waitFor(() => expect(downloads).toHaveLength(1));
       expect(asked[0]?.projects[0]?.counts).toEqual([1, 5, 9]);
-      expect(farm.calls.at(-1)?.[0]).toMatch(/\?name=Bracket(%20|\+)2&counts=1%2C5%2C9$/);
+      expect(farm.calls.at(-1)?.[0]).toMatch(/\?name=Bracket(%20|\+)2&counts=1%2C5%2C9&as=copies$/);
       expect(downloads[0]?.name).toBe('Bracket 2 Cat Tower 0.4.3mf');
     });
 
@@ -874,7 +932,7 @@ describe('filling a bed', () => {
       farm.computeAt = 'browser';
       open(serve({ [versionOf(BRACKET)]: bracket }));
       await within(await rowOf('Cat Tower')).findByText('At most 9 fit');
-      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: 'On the server' })).not.toBeInTheDocument();
       expect(farm.calls).toEqual([]);
     });
   });
@@ -886,7 +944,7 @@ describe('filling a bed', () => {
       open(serve({ [versionOf(BRACKET)]: bracket }));
       await rowOf('Cat Tower');
       expect(screen.getByRole('button', { name: /^Download/ })).toBeInTheDocument();
-      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: /^Create plates/ })).not.toBeInTheDocument();
     },
   );
 

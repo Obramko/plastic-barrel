@@ -60,6 +60,12 @@ describe('matchFillBed', () => {
     expect(matchFillBed(sent({ projectName, plateKey: other }), [bed()])).toBeNull();
   });
 
+  it('knows a bed of separate copies, which are objects with one name', () => {
+    const objects = [0, 1, 2].map((object) => `Bracket.stl_id_${object}_copy_0`);
+    expect(matchFillBed(sent({ objects }), [bed()])).not.toBeNull();
+    expect(matchFillBed(sent({ objects: objects.slice(1) }), [bed()])).toBeNull();
+  });
+
   it('knows a second download of the project', () => {
     const projectName = 'Bracket Cat Tower 0.4 (1)_Bracket ×3';
     expect(matchFillBed(sent({ projectName }), [bed()])).not.toBeNull();

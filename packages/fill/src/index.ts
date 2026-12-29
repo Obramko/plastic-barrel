@@ -9,15 +9,18 @@ export {
   type SearchTask,
   type WasmModule,
 } from './layouts.ts';
+export type { PlacedAs } from './prepare.ts';
 export {
   archiveOf,
   type Opened,
+  type PartRoom,
   type ProjectFile,
   type ProjectProblem,
   type ProjectRequest,
   Projects,
   type Source,
   type SourcePart,
+  type VersionSettings,
 } from './projects.ts';
 export {
   resumed,

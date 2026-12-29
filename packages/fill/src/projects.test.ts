@@ -1,7 +1,7 @@
 import { unzipSync } from 'fflate';
 import { boundsOf, openProject } from 'platenest';
 import { describe, expect, it } from 'vitest';
-import { archiveOf, Projects } from './projects.ts';
+import { archiveOf, type ProjectFile, type ProjectRequest, Projects } from './projects.ts';
 import { box, save } from './testing.ts';
 
 const meshes = { bracket: box(40, 20) };
@@ -39,15 +39,16 @@ describe('Projects', () => {
     const projects = new Projects();
     projects.openSource('v1', source, 1);
     const other = save({ meshes, settings: { layer_height: '0.3' } });
-    expect(projects.openSettings('v2', other)).toMatchObject({
+    expect(projects.openSettings('v2', other, 1)).toMatchObject({
       ok: true,
-      value: { layer_height: '0.3' },
+      value: { settings: { layer_height: '0.3' } },
     });
     const [file] = projects.write([
       {
         file: 'Bracket Mittens 180.3mf',
         versionId: 'v2',
         parts: [0],
+        as: 'copies',
         offset: [100, 0],
         beds: [
           { name: 'Bracket ×1', placements: [{ item: 0, x: 30, y: 30, angle: 0 }] },
@@ -79,5 +80,199 @@ describe('Projects', () => {
       'Bracket A.3mf': new Uint8Array([1, 2]),
       'Bracket B.3mf': new Uint8Array([3]),
     });
+  });
+});
+
+describe('the settings of a part', () => {
+  /** What the objects of a written project are set to, and its global settings. */
+  function written(
+    from: Parameters<typeof save>[0],
+    chosen: Parameters<typeof save>[0],
+    as: ProjectRequest['as'] = 'instances',
+  ) {
+    const projects = new Projects();
+    const opened = projects.openSource('v1', save(from), 1);
+    if (!opened.ok) throw new Error(opened.problem);
+    const settings = projects.openSettings('v2', save(chosen), 1);
+    if (!settings.ok) throw new Error(settings.problem);
+    const parts = opened.value.parts.map((_, part) => part);
+    const placements = parts.map((item) => ({ item, x: 30 + 50 * item, y: 30, angle: 0 }));
+    const [file] = projects.write([
+      {
+        file: 'Bracket.3mf',
+        versionId: 'v2',
+        parts,
+        as,
+        offset: [0, 0],
+        beds: [{ name: 'Bracket ×1', placements }],
+      },
+    ]);
+    const project = openProject(file?.bytes as Uint8Array);
+    return {
+      project,
+      parts: settings.value.parts,
+      objects: project.plates[0]?.parts.map(({ settings: own }) => own),
+      text: (name: string) => new TextDecoder().decode(project.files[name]),
+    };
+  }
+  const tuned = {
+    wall_loops: '6',
+    fuzzy_skin: 'none',
+    top_shell_thickness: '0.8',
+    different_settings_to_system: ['wall_loops;outer_wall_speed', '', ''],
+  };
+  const plain = {
+    wall_loops: '2',
+    fuzzy_skin: 'disabled_fuzzy',
+    top_shell_thickness: '0',
+    layer_height: '0.3',
+  };
+
+  it('come whole from the chosen plate when that has the same part', () => {
+    const own = { extruder: '1', sparse_infill_density: '40%' };
+    const { project, objects } = written(
+      { meshes, objects: [{ id: 7, settings: { brim_width: '9' } }], settings: tuned },
+      { meshes, objects: [{ id: 30, settings: own }], settings: plain },
+    );
+    expect(objects).toEqual([own]);
+    expect(project.settings).toMatchObject(plain);
+  });
+
+  it('know the part by its shape under another name, and by its name in another shape', () => {
+    const renamed = written(
+      { meshes, settings: tuned },
+      { meshes: { shelf: box(40, 20) }, settings: plain },
+    );
+    expect(renamed.objects).toEqual([{ extruder: '1' }]);
+    const object = { id: 100, file: 'bracket' };
+    const changed = written(
+      { meshes, objects: [object], settings: tuned },
+      { meshes: { bracket: box(41, 20) }, objects: [object], settings: plain },
+    );
+    expect(changed.objects).toEqual([{ extruder: '1' }]);
+  });
+
+  it('are those a person changed when the chosen plate has other parts', () => {
+    const { objects } = written(
+      { meshes, objects: [{ id: 7, settings: { brim_width: '9' } }], settings: tuned },
+      { meshes: { mouse: box(30, 30) }, settings: plain },
+    );
+    expect(objects).toEqual([{ extruder: '1', brim_width: '9', wall_loops: '6' }]);
+  });
+
+  it('are told apart for the parts of one set', () => {
+    const two = { bracket: box(40, 20), mouse: box(30, 30) };
+    const { objects } = written(
+      {
+        meshes: two,
+        objects: [
+          { id: 7, file: 'bracket' },
+          { id: 8, file: 'mouse' },
+        ],
+        settings: tuned,
+      },
+      { meshes: { mouse: box(30, 30) }, settings: plain },
+    );
+    expect(objects).toEqual([{ extruder: '1', wall_loops: '6' }, { extruder: '1' }]);
+  });
+
+  it('take the layer heights of the chosen plate along', () => {
+    const heights = 'Metadata/layer_heights_profile.txt';
+    const { text } = written(
+      { meshes, settings: tuned, files: { [heights]: 'object_id=1|0;0.3;5;0.3\n' } },
+      {
+        meshes: { mouse: box(30, 30), ...meshes },
+        objects: [
+          { id: 1, file: 'mouse' },
+          { id: 2, file: 'bracket' },
+        ],
+        settings: plain,
+        files: { [heights]: 'object_id=1|0;0.1;5;0.1\nobject_id=2|0;0.2;5;0.2\n' },
+      },
+    );
+    expect(text(heights).trim()).toBe('object_id=1|0;0.2;5;0.2');
+  });
+
+  it('decide how much room the brim takes', () => {
+    const brim = { brim_type: 'outer_only', brim_width: '8', brim_object_gap: '0' };
+    const none = { brim_type: 'no_brim' };
+    const widthOf = (from: object, chosen: object, mesh = meshes) => {
+      const { parts } = written(
+        { meshes, settings: { ...tuned, ...from } },
+        { meshes: mesh, settings: { ...plain, ...chosen } },
+      );
+      const [left, , right] = boundsOf(parts[0]?.footprint ?? []);
+      return Math.round((right as number) - (left as number));
+    };
+    expect(widthOf(none, brim)).toBe(56);
+    expect(widthOf(brim, none)).toBe(40);
+    const mouse = { mouse: box(30, 30) } as never;
+    expect(widthOf(brim, none, mouse)).toBe(40);
+    const changed = { ...brim, different_settings_to_system: ['brim_type;brim_width', '', ''] };
+    expect(widthOf(changed, { ...none, brim_object_gap: '0' }, mouse)).toBe(56);
+  });
+});
+
+describe('separate copies', () => {
+  const heights = 'Metadata/layer_heights_profile.txt';
+  const wand = {
+    meshes: { handle: box(40, 20), clip: box(10, 10) },
+    objects: [
+      { id: 7, file: 'handle', settings: { wall_loops: '5' } },
+      { id: 9, file: 'clip' },
+    ],
+  };
+  function write(as: ProjectRequest['as'], files = {}) {
+    const projects = new Projects();
+    projects.openSource('v1', save({ ...wand, files }), 1);
+    const at = (item: number, x: number) => ({ item, x, y: 50, angle: 90 });
+    const beds = [
+      { name: 'Wand ×1', placements: [at(0, 40), at(1, 80)] },
+      { name: 'Wand ×2', placements: [at(0, 40), at(1, 80), at(0, 120), at(1, 160)] },
+    ];
+    const request = { file: 'Wand.3mf', versionId: 'v1', parts: [0, 1], as, beds };
+    const [file] = projects.write([{ ...request, offset: [0, 0] }]);
+    const project = openProject(file?.bytes as Uint8Array);
+    const text = (name: string) => new TextDecoder().decode(project.files[name]);
+    const count = (name: string, what: RegExp) => [...text(name).matchAll(what)].length;
+    return { file: file as ProjectFile, project, text, count };
+  }
+
+  it.each(['copies', 'instances'] as const)('hold the same beds as %s', (as) => {
+    const { project } = write(as);
+    expect(
+      project.plates.map(({ name, parts }) => [name, parts.map((part) => part.copies)]),
+    ).toEqual([
+      ['Wand ×1', [1, 1]],
+      ['Wand ×2', [2, 2]],
+    ]);
+    expect(project.plates[1]?.parts.map(({ settings }) => settings.wall_loops)).toEqual([
+      '5',
+      undefined,
+    ]);
+  });
+
+  it('are objects of their own that share the mesh', () => {
+    const copies = write('copies');
+    const instances = write('instances');
+    const model = '3D/3dmodel.model';
+    const config = 'Metadata/model_settings.config';
+    expect(instances.count(model, /<object /g)).toBe(2);
+    expect(copies.count(model, /<object /g)).toBe(6);
+    expect(copies.count(config, /<object /g)).toBe(6);
+    expect(copies.count(config, /key="instance_id" value="0"/g)).toBe(6);
+    const ids = [...copies.text(model).matchAll(/<object id="(\d+)"/g)].map(([, id]) => id);
+    expect(new Set(ids).size).toBe(6);
+    const numbers = [...copies.text(model).matchAll(/p:UUID="([^"]+)"/g)].map(([, id]) => id);
+    expect(new Set(numbers).size).toBe(numbers.length);
+    expect(Object.keys(copies.project.files).filter((name) => name.includes('Objects'))).toEqual(
+      Object.keys(instances.project.files).filter((name) => name.includes('Objects')),
+    );
+  });
+
+  it('keep the layer heights of their part', () => {
+    const { text } = write('copies', { [heights]: 'object_id=2|0;0.2;5;0.2\n' });
+    // The clips come after the three handles.
+    expect(text(heights).match(/object_id=\d+/g)).toEqual([4, 5, 6].map((n) => `object_id=${n}`));
   });
 });

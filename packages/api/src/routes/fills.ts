@@ -14,7 +14,7 @@ import {
   type PrinterModelRepository,
   type SettingsRepository,
 } from '@plastic-barrel/db';
-import type { FarmBed } from '@plastic-barrel/fill';
+import type { FarmBed, PlacedAs } from '@plastic-barrel/fill';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
@@ -467,13 +467,21 @@ export function fillRoutes(
             pattern: '^\\d{1,4}(,\\d{1,4}){0,50}$',
             description: 'The beds it gets, by their counts, such as `1,5,23`.',
           }),
+          as: Type.Optional(
+            Type.Unsafe<PlacedAs>({
+              type: 'string',
+              enum: ['copies', 'instances'] satisfies PlacedAs[],
+              description:
+                'Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it.',
+            }),
+          ),
         }),
         response: { 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
       const { id, project } = request.params;
-      const { name } = request.query;
+      const { name, as = 'copies' } = request.query;
       const counts = [...new Set(request.query.counts.split(',').map(Number))];
       let written: Awaited<ReturnType<FillJobs['write']>>;
       let printer: string;
@@ -482,8 +490,8 @@ export function fillRoutes(
         const profileId = job.projects[project]?.printerProfileId;
         if (profileId === undefined) throw new FillJobNotFoundError(id);
         printer = (await deps.models.getProfile(profileId))?.name ?? '';
-        const names = { name, printer, counts };
-        written = await deps.fillJobs.write(userOf(request), id, project, names);
+        const asked = { name, printer, counts, as };
+        written = await deps.fillJobs.write(userOf(request), id, project, asked);
       } catch (error) {
         if (error instanceof FillJobNotFoundError) return reply.code(404).send(NotFound);
         if (error instanceof NoSuchBedError) {

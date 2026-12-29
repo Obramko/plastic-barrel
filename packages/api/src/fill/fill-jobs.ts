@@ -7,6 +7,7 @@ import { type Clock, fillBedName } from '@plastic-barrel/core';
 import type { FileStore, FillJob, FillJobRepository } from '@plastic-barrel/db';
 import {
   type FarmBed,
+  type PlacedAs,
   type ProjectProblem,
   resumed,
   type SavedSearch,
@@ -136,6 +137,9 @@ const unfinished = ({ problem, search }: Result) =>
   problem === null &&
   (search === null || search.state === 'waiting' || search.state === 'searching');
 
+/** Raised when beds are laid out by other rules, so that those found before are not taken again. */
+const RULES = 2;
+
 /** A project's search by everything that decides its beds, so that a change keeps the others. */
 function entriesOf(sourceVersionId: string, { groups, printers, spacing }: FillRequest) {
   return printers.flatMap(({ printerProfileId, versionId, bed }) =>
@@ -143,6 +147,7 @@ function entriesOf(sourceVersionId: string, { groups, printers, spacing }: FillR
       const what: ServerSearch = { versionId, farmBed: bed, items, spacing };
       // Values alone: the database gives the fields of an object back in another order.
       const all = JSON.stringify([
+        RULES,
         sourceVersionId,
         printerProfileId,
         versionId,
@@ -340,8 +345,9 @@ export class FillJobs {
     userId: string,
     id: string,
     project: number,
-    { name, printer, counts }: { name: string; printer: string; counts: readonly number[] },
+    asked: { name: string; printer: string; counts: readonly number[]; as: PlacedAs },
   ): Promise<{ path: string; done: () => Promise<void> }> {
+    const { name, printer, counts, as } = asked;
     const job = await this.#view(await this.#own(userId, id));
     const found = job.projects[project];
     const group = job.request.groups[found?.group ?? -1];
@@ -366,7 +372,7 @@ export class FillJobs {
         await this.#open(child, dir, job.versionId);
         if (found.versionId !== job.versionId) await this.#settings(child, dir, found.versionId);
         const path = join(dir, 'filled.3mf');
-        await child.write({ file: '', versionId: found.versionId, parts, beds, offset }, path);
+        await child.write({ file: '', versionId: found.versionId, parts, as, beds, offset }, path);
         return { path, done };
       } catch (error) {
         await done();
@@ -685,8 +691,8 @@ export class FillJobs {
   }
 
   async #settings(child: FillChild, dir: string, versionId: string): Promise<void> {
-    const { path } = await this.#copy(dir, versionId);
-    const opened = await child.openSettings(versionId, path);
+    const { path, plate } = await this.#copy(dir, versionId);
+    const opened = await child.openSettings(versionId, path, plate);
     if (!opened.ok) throw new ProblemError(opened.problem);
   }
 

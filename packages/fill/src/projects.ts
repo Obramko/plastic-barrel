@@ -9,29 +9,42 @@ import {
   type Point,
   type Project,
   ProjectError,
+  type ProjectPart,
   type ProjectPlate,
   type Settings,
   writeProject,
 } from 'platenest';
 import { grow } from './grow.ts';
+import { carriedSettings, platesOf, type SamePart, samePart } from './part-settings.ts';
+import { type PlacedAs, prepare, withPausesOf } from './prepare.ts';
 
-/** What the page knows of a part of the source plate; its mesh stays where the project was opened. */
-export interface SourcePart {
-  name: string;
-  /** Copies on the source plate. */
-  copies: number;
-  outline: Outline;
+/** What the settings of a version make of a part. */
+export interface PartRoom {
   /** The outline with its brim around it, which is what must not touch another part. */
   footprint: Outline;
   /** Whether the slicer decides on the brim, so the footprint is without one. */
   automaticBrim: boolean;
-  height: number;
   filaments: number[];
+}
+
+/** What the page knows of a part of the source plate; its mesh stays where the project was opened. */
+export interface SourcePart extends PartRoom {
+  name: string;
+  /** Copies on the source plate. */
+  copies: number;
+  outline: Outline;
+  height: number;
 }
 
 export interface Source {
   parts: SourcePart[];
   settings: Settings;
+}
+
+/** The settings of a version, and what they make of the parts of the source plate, in their order. */
+export interface VersionSettings {
+  settings: Settings;
+  parts: PartRoom[];
 }
 
 /** Why a project cannot be used. `plate`: the version's plate is not in it. */
@@ -46,6 +59,7 @@ export interface ProjectRequest {
   versionId: string;
   /** Indexes of the parts of the source plate; a placement's item is an index into them. */
   parts: number[];
+  as: PlacedAs;
   beds: Array<{ name: string; placements: readonly Placement[] }>;
   /** Where the corner of the laid out bed is on the slicer's bed. */
   offset: Point;
@@ -61,8 +75,13 @@ export interface ProjectFile {
  * Reading and writing them takes seconds for a large mesh, so it belongs in a worker.
  */
 export class Projects {
-  #source: { project: Project; plate: ProjectPlate } | null = null;
-  readonly #settings = new Map<string, Project>();
+  #source: {
+    versionId: string;
+    project: Project;
+    plate: ProjectPlate;
+    outlines: Outline[];
+  } | null = null;
+  readonly #settings = new Map<string, { project: Project; plates: ProjectPlate[] }>();
 
   /** Opens the source; `plate` is the number of the plate its version was sliced from. */
   openSource(versionId: string, file: Uint8Array, plate: number): Opened<Source> {
@@ -70,51 +89,104 @@ export class Projects {
       const project = openProject(file);
       const found = project.plates.find((candidate) => candidate.number === plate);
       if (found === undefined || found.parts.length === 0) return null;
-      this.#source = { project, plate: found };
-      this.#settings.set(versionId, project);
-      const parts = found.parts.map((part) => {
-        const outline = outlineOf(part.mesh);
-        const brim = brimOf(project.settings, part);
+      const outlines = found.parts.map(({ mesh }) => outlineOf(mesh));
+      this.#source = { versionId, project, plate: found, outlines };
+      const parts = found.parts.map((part, index) => {
+        const outline = outlines[index] as Outline;
         return {
           name: part.name,
           copies: part.copies,
           outline,
-          footprint: grow(outline, brim ?? 0),
-          automaticBrim: brim === null,
           height: heightOf(part.mesh),
-          filaments: part.filaments,
+          ...roomOf(outline, project.settings, part),
         };
       });
       return { parts, settings: project.settings };
     });
   }
 
-  /** Opens another version's project for its settings. */
-  openSettings(versionId: string, file: Uint8Array): Opened<Settings> {
+  /** Opens another version's project for its settings, once the source is open. */
+  openSettings(versionId: string, file: Uint8Array, plate: number | null): Opened<VersionSettings> {
+    const source = this.#open();
     return opened(() => {
       const project = openProject(file);
-      this.#settings.set(versionId, project);
-      return project.settings;
+      const plates = platesOf(project, plate);
+      this.#settings.set(versionId, { project, plates });
+      const { settings } = project;
+      const carried = { ...settings, ...carriedSettings(source.project.settings, settings) };
+      const parts = source.plate.parts.map((part, index) => {
+        const outline = source.outlines[index] as Outline;
+        const same = samePart(part, plates)?.part;
+        if (same === undefined) return roomOf(outline, carried, part);
+        // A part painted in every colour stays so.
+        const colours = source.project.settings.filament_type;
+        const painted =
+          Array.isArray(colours) && colours.length > 1 && part.filaments.length === colours.length;
+        const { filaments } = painted ? part : same;
+        return roomOf(outline, settings, { ...part, settings: same.settings, filaments });
+      });
+      return { settings, parts };
     });
   }
 
   write(requests: readonly ProjectRequest[]): ProjectFile[] {
-    const source = this.#source;
-    if (source === null) throw new Error('the source project is not open');
-    return requests.map(({ file, versionId, parts, beds, offset: [dx, dy] }) => {
-      const bytes = writeProject(
-        source.project,
-        source.plate,
-        parts.map((index) => source.plate.parts[index] as ProjectPlate['parts'][number]),
-        beds.map(({ name, placements }) => ({
+    const source = this.#open();
+    return requests.map(({ file, versionId, parts, as, beds, offset: [dx, dy] }) => {
+      const other = versionId === source.versionId ? undefined : this.#settings.get(versionId);
+      if (other === undefined && versionId !== source.versionId) {
+        throw new Error(`the settings of version ${versionId} are not open`);
+      }
+      const asked = {
+        parts: parts.map((index) => source.plate.parts[index] as ProjectPart),
+        as,
+        beds: beds.map(({ name, placements }) => ({
           name,
           placements: placements.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })),
         })),
-        this.#settings.get(versionId),
+      };
+      if (other === undefined) {
+        const { source: project, ...own } = prepare(source.project, asked, null);
+        const bytes = writeProject(project, source.plate, own.parts, own.beds);
+        return { name: file, bytes: bytes as Uint8Array<ArrayBuffer> };
+      }
+      const same = new Map(asked.parts.map((part) => [part, samePart(part, other.plates)]));
+      const { source: project, ...own } = prepare(source.project, asked, {
+        project: other.project,
+        sameAs: (part) => same.get(part) ?? null,
+      });
+      const plate = plateWithAll([...same.values()], other.plates);
+      const bytes = writeProject(
+        plate === undefined
+          ? project
+          : withPausesOf(project, source.plate, { project: other.project, plate }),
+        source.plate,
+        own.parts,
+        own.beds,
+        other.project,
       );
       return { name: file, bytes: bytes as Uint8Array<ArrayBuffer> };
     });
   }
+
+  #open() {
+    if (this.#source === null) throw new Error('the source project is not open');
+    return this.#source;
+  }
+}
+
+/** The plate that has every one of the parts in the same shape. */
+const plateWithAll = (same: ReadonlyArray<SamePart | null>, plates: readonly ProjectPlate[]) =>
+  plates.find((plate) =>
+    same.every((each) => each?.shape === true && plate.parts.includes(each.part)),
+  );
+
+function roomOf(outline: Outline, settings: Settings, part: ProjectPart): PartRoom {
+  const brim = brimOf(settings, part);
+  return {
+    footprint: grow(outline, brim ?? 0),
+    automaticBrim: brim === null,
+    filaments: part.filaments,
+  };
 }
 
 /** One archive of several projects. They are compressed already, so it only stores them. */

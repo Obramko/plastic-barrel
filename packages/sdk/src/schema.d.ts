@@ -14792,6 +14792,8 @@ export interface paths {
                     name: string;
                     /** @description The beds it gets, by their counts, such as `1,5,23`. */
                     counts: string;
+                    /** @description Whether every part on a bed is an object of its own, `copies`, or an instance of one object. `copies` without it. */
+                    as?: "copies" | "instances";
                 };
                 header?: never;
                 path: {

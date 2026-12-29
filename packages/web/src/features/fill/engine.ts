@@ -5,8 +5,8 @@ import type {
   SearchEvent,
   SearchTask,
   Source,
+  VersionSettings,
 } from '@plastic-barrel/fill';
-import type { Settings } from 'platenest';
 import type { ProjectCall } from './project.worker.ts';
 
 export interface Written {
@@ -18,7 +18,11 @@ export interface Written {
 /** The heavy work of the page, kept off its thread. */
 export interface Engine {
   openSource(versionId: string, file: Uint8Array, plate: number): Promise<Opened<Source>>;
-  openSettings(versionId: string, file: Uint8Array): Promise<Opened<Settings>>;
+  openSettings(
+    versionId: string,
+    file: Uint8Array,
+    plate: number | null,
+  ): Promise<Opened<VersionSettings>>;
   write(requests: ProjectRequest[]): Promise<Written>;
   /** Puts files that the server wrote in one archive. */
   archive(files: ProjectFile[]): Promise<Uint8Array<ArrayBuffer>>;
@@ -53,7 +57,7 @@ export function createEngine(): Engine {
     });
   return {
     openSource: (versionId, file, plate) => ask({ kind: 'source', versionId, file, plate }),
-    openSettings: (versionId, file) => ask({ kind: 'settings', versionId, file }),
+    openSettings: (versionId, file, plate) => ask({ kind: 'settings', versionId, file, plate }),
     write: (requests) => ask({ kind: 'write', requests }),
     archive: (files) => ask({ kind: 'archive', files }),
     search(task, on, failed) {

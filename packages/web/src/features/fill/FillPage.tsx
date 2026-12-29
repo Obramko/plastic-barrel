@@ -7,6 +7,8 @@ import {
   bedsOf,
   MOST,
   NOTHING,
+  type PartRoom,
+  type PlacedAs,
   type ProjectFile,
   type ProjectProblem,
   type ProjectRequest,
@@ -14,6 +16,7 @@ import {
   type SearchFor,
   type SearchView,
   type SourcePart,
+  type VersionSettings,
   type Wanted,
 } from '@plastic-barrel/fill';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -47,6 +50,7 @@ import type { Engine, Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
 import { askOf, choicesOf, type FillJob, foundOf, isRunning, keyOf, savedOf } from './job.ts';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
+import { storedPlacedAs, storePlacedAs } from './placedAsMemory.ts';
 import {
   fillRefusal,
   groupsOf,
@@ -251,7 +255,7 @@ function FillPlate({
           profiles={profiles}
           parts={parts}
           names={namedParts(parts, farmParts, confirmed)}
-          settings={source.data.value.settings}
+          source={source.data.value}
           tools={tools}
           computeAt={server.data?.computeAt ?? 'browser'}
           job={server.data?.job ?? null}
@@ -301,7 +305,7 @@ function Fill({
   profiles,
   parts,
   names,
-  settings,
+  source,
   tools,
   computeAt,
   job,
@@ -316,7 +320,8 @@ function Fill({
   parts: readonly SourcePart[];
   /** The same parts as the farm knows them, which the beds are named after. */
   names: readonly NamedPart[];
-  settings: SearchFor['settings'];
+  /** The settings of the source's own project. */
+  source: VersionSettings;
   tools: FillTools;
   /** Where the farm lets this person compute. */
   computeAt: FillComputeAt;
@@ -366,6 +371,7 @@ function Fill({
     before?.wanted ?? { counts: FIRST_COUNTS, most: true },
   );
   const [spacing, setSpacing] = useState(before?.spacing ?? SPACING);
+  const [placedAs, setPlacedAs] = useState(storedPlacedAs);
   /** The printers the person has ticked or changed; the others are as `rowOf` makes them. */
   const [touched, setTouched] = useState<Row[]>(() => {
     const own = { profileId: plate.printerProfileId, versionId };
@@ -399,16 +405,20 @@ function Fill({
     queries: others.map((id) => ({
       queryKey: ['fill-settings', session, id],
       staleTime: Number.POSITIVE_INFINITY,
-      queryFn: async () => engine.openSettings(id, await readProject(api, id)),
+      queryFn: async () => {
+        const version = [...versionsOf.values()].flat().find((own) => own.version.id === id);
+        const number = version?.version.project?.plate ?? null;
+        return engine.openSettings(id, await readProject(api, id), number);
+      },
     })),
   });
   /** The settings a version gives, or what became of its project. */
-  function settingsOf(id: string): { state: SettingsState; settings?: SearchFor['settings'] } {
-    if (id === versionId) return { state: 'ready', settings };
+  function settingsOf(id: string): { state: SettingsState; own?: VersionSettings } {
+    if (id === versionId) return { state: 'ready', own: source };
     const query = opened[others.indexOf(id)];
     if (query?.data !== undefined) {
       return query.data.ok
-        ? { state: 'ready', settings: query.data.value }
+        ? { state: 'ready', own: query.data.value }
         : { state: query.data.problem };
     }
     if (query?.error instanceof ApiError && query.error.status === 404) return { state: 'gone' };
@@ -440,18 +450,19 @@ function Fill({
   const knownOf = (key: string) => brought.get(key) ?? server.searches.get(key)?.view;
   const wants = new Map<string, { for: SearchFor; wanted: Wanted; saved?: SavedSearch }>();
   for (const row of onServer ? [] : chosen) {
-    const own = settingsOf(row.versionId).settings;
+    const own = settingsOf(row.versionId).own;
     if (own === undefined || models.isPending) continue;
     for (const group of groups) {
       const items = group.items.map(({ part, count }) => {
-        const { footprint, height, filaments } = parts[part] as SourcePart;
+        const { height } = parts[part] as SourcePart;
+        const { footprint, filaments } = own.parts[part] as PartRoom;
         return { outline: footprint, height, filaments, count };
       });
       const farmBed = bedOf(profileOf(row.profileId)) ?? null;
       const key = keyOf(row, group.items, spacing);
       const found = knownOf(key);
       wants.set(key, {
-        for: { settings: own, farmBed, items, spacing },
+        for: { settings: own.settings, farmBed, items, spacing },
         wanted,
         ...(found === undefined ? {} : { saved: savedOf(found, wanted) }),
       });
@@ -497,6 +508,7 @@ function Fill({
           file: `${fillFileName([group.name, printer])}.3mf`,
           versionId: row.versionId,
           parts: group.items.map(({ part }) => part),
+          as: placedAs,
           offset: view.bed.offset,
           beds: counts.map((count) => ({
             name: fillBedName(group.name, count, printer),
@@ -518,9 +530,10 @@ function Fill({
       { ...row, ...change },
     ]);
 
-  const automatic = parts.some(
-    ({ automaticBrim }, part) =>
-      automaticBrim && groups.some((group) => group.items.some((item) => item.part === part)),
+  // What the settings on the server make of the parts is not known here.
+  const rooms = onServer ? [source] : chosen.flatMap((row) => settingsOf(row.versionId).own ?? []);
+  const automatic = rooms.some((own) =>
+    groups.some(({ items }) => items.some(({ part }) => own.parts[part]?.automaticBrim === true)),
   );
   const [group] = groups;
   const alone = groups.length === 1 && group?.items.length === 1 && group.items[0]?.count === 1;
@@ -668,6 +681,11 @@ function Fill({
           searching={searching}
           write={write}
           keepsBeds={onServer}
+          placedAs={placedAs}
+          onPlacedAs={(as) => {
+            setPlacedAs(as);
+            storePlacedAs(as);
+          }}
         />
       </div>
     </InGroupContext>
@@ -704,7 +722,7 @@ async function writeOnServer(
     const { data, error, response } = await api.GET('/api/fills/{id}/projects/{project}', {
       params: {
         path: { id: server.job.id, project },
-        query: { name, counts: counts.join(',') },
+        query: { name, counts: counts.join(','), as: request.as },
       },
       parseAs: 'arrayBuffer',
     });
@@ -867,6 +885,8 @@ function DownloadSection({
   searching,
   write,
   keepsBeds,
+  placedAs,
+  onPlacedAs,
 }: {
   versionId: string;
   projects: FilledProject[];
@@ -874,6 +894,8 @@ function DownloadSection({
   write: (projects: readonly FilledProject[]) => Promise<Written>;
   /** The beds stay on the server when the page closes. */
   keepsBeds: boolean;
+  placedAs: PlacedAs;
+  onPlacedAs: (as: PlacedAs) => void;
 }) {
   const { t } = useLingui();
   const api = useApi();
@@ -966,6 +988,30 @@ function DownloadSection({
           />
         </div>
       )}
+      <div className="flex flex-col gap-2">
+        <SegmentedControl
+          layout="stacked"
+          label={t`Parts in the project`}
+          options={[
+            { id: 'copies', label: t`Separate copies` },
+            { id: 'instances', label: t`Instances` },
+          ]}
+          value={placedAs}
+          onChange={onPlacedAs}
+        />
+        <p className="m-0 max-w-prose text-meta text-muted">
+          {placedAs === 'copies' ? (
+            <Trans>
+              Every part is an object of its own, so one can be changed without the rest.
+            </Trans>
+          ) : (
+            <Trans>
+              The parts are instances of one object in OrcaSlicer, so a change to one is a change to
+              all.
+            </Trans>
+          )}
+        </p>
+      </div>
       <div className="flex flex-col items-start gap-2">
         <Button
           variant="brass"
