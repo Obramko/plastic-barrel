@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { rectangleBed } from '@plastic-barrel/core';
 import { FillJobRepository } from '@plastic-barrel/db';
-import { type BarePrinter, bareId, type SearchEvent } from '@plastic-barrel/fill';
+import {
+  type BarePrinter,
+  bareId,
+  MOST,
+  type SavedSearch,
+  type SearchEvent,
+} from '@plastic-barrel/fill';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -258,6 +264,56 @@ describe('FillJobs', () => {
     expect(more.state).toBe('waiting');
     await searching(whiskers, id);
     expect(child().last.task).toMatchObject({ counts: [7], upTo: 0, known: { sets: 9 } });
+  });
+
+  it('a part that is left out for a while is not searched for anew', async () => {
+    const [handle, clip] = [0, 1].map((part) => ({ items: [{ part, count: 1 }] }));
+    const of = (groups: unknown[], counts = [1, 5]) =>
+      asks({ groups: groups as FillRequest['groups'], counts });
+    const { id } = await ask(whiskers, wand, of([handle, clip]));
+    await searching(whiskers, id);
+    child().finds(1, 5, 9);
+    child().ends();
+    child().finds(1, 5, 7);
+
+    // While the job runs.
+    const without = await ask(whiskers, wand, of([clip]));
+    expect(without.projects).toHaveLength(1);
+    expect(beds(without)).toEqual([1, 5, 7]);
+    const both = await ask(whiskers, wand, of([handle, clip]));
+    expect([beds(both, 0), beds(both, 1)]).toEqual([
+      [1, 5, 9],
+      [1, 5, 7],
+    ]);
+    expect(states(both)[0]).toBe('ended');
+    child().ends();
+    await until(whiskers, id, ({ state }) => state === 'ended');
+
+    // Once it has ended, and with nothing asked for in between.
+    expect(await ask(whiskers, wand, of([]))).toMatchObject({ state: 'ended', projects: [] });
+    const again = await ask(whiskers, wand, of([handle, clip]));
+    expect(again.state).toBe('ended');
+    expect(beds(again)).toEqual([1, 5, 9]);
+
+    // A count that was added meanwhile is still looked for.
+    await ask(whiskers, wand, of([], [1, 6]));
+    expect((await ask(whiskers, wand, of([clip], [1, 6]))).state).toBe('waiting');
+    await searching(whiskers, id);
+    expect(child().last.task).toMatchObject({ counts: [6], upTo: 0, known: { sets: 7 } });
+  });
+
+  it('of what is left out it forgets the oldest first', async () => {
+    const search: SavedSearch = {
+      ...{ state: 'ended', bed: null, refusal: null, dense: true, runs: 1 },
+      ...{ beds: [{ count: 1, placements: [] }], most: 1, aimed: MOST, tried: MOST },
+    };
+    const own = { printerProfileId: tower, versionId: wand.version, group: 0, search };
+    const spaced = (spacing: number) => asks({ counts: [1], spacing });
+    for (let spacing = 1; spacing <= 32; spacing += 1) {
+      await jobs.ask(whiskers, wand.id, wand.version, spaced(spacing), [own]);
+    }
+    expect((await ask(whiskers, wand, spaced(31))).state).toBe('ended');
+    expect((await ask(whiskers, wand, spaced(1))).state).toBe('waiting');
   });
 
   it('a job for another plate ends the unfinished one', async () => {

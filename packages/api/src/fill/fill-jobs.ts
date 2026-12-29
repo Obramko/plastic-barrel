@@ -59,6 +59,8 @@ interface Result {
   key: string;
   problem: SettingsProblem | null;
   search: SavedSearch | null;
+  /** The request has no such project any more. It stays after the others, for when it has again. */
+  left?: true;
 }
 
 /** One project of a job: a group on a printer. */
@@ -137,9 +139,13 @@ export interface FillJobsDeps {
 }
 
 const never: StartSearch<ServerSearch> = () => () => {};
-const unfinished = ({ problem, search }: Result) =>
+const unfinished = ({ problem, search, left }: Result) =>
+  !left &&
   problem === null &&
   (search === null || search.state === 'waiting' || search.state === 'searching');
+
+/** How many results a job keeps of projects that were taken out of its request. */
+const LEFT_MAX = 30;
 
 /** Raised when beds are laid out by other rules, so that those found before are not taken again. */
 const RULES = 2;
@@ -447,27 +453,43 @@ export class FillJobs {
     };
   }
 
-  /** What was found so far, in the order of the request. */
+  /** What was found so far, in the order of the request, and then of projects it had before. */
   #results(active: Active): Result[] {
     const before = new Map(active.results.map((result) => [result.key, result]));
-    return entriesOf(active.job.sourceVersionId, active.request).map(({ key, for: what }) => {
+    const asked = entriesOf(active.job.sourceVersionId, active.request);
+    const results = asked.map(({ key, for: what }): Result => {
       const state = active.settings.get(what.versionId);
       const problem =
         state === undefined || state === 'loading' || state === 'ready' ? null : state;
       const search = active.searches?.saved(key) ?? before.get(key)?.search ?? null;
       return { key, problem, search };
     });
+    return [...results, ...active.results.filter(({ left }) => left)];
   }
 
-  /** The results of a changed request: what was found for the same search stays. */
+  /**
+   * The results of a changed request: what was found for the same search stays, also while the
+   * request goes without it.
+   */
   #carried(
     sourceVersionId: string,
     results: readonly Result[],
     request: FillRequest,
     before: FillRequest | undefined,
   ): Result[] {
-    const known = new Map(results.map((result) => [result.key, result]));
+    const now = wantedOf(request);
+    const known = new Map(
+      results.map(({ key, problem, search, left }) => [
+        key,
+        // Other beds may have been wanted since.
+        { key, problem, search: left && search !== null ? resumed(search, now) : search },
+      ]),
+    );
     const entries = entriesOf(sourceVersionId, request);
+    const asked = new Set(entries.map(({ key }) => key));
+    const left = [...known.values()].filter(
+      ({ key, search }) => !asked.has(key) && search !== null && search.most > 0,
+    );
     const searches = new Searches<ServerSearch>(never, 0);
     const wants = (wanted: Wanted) =>
       new Map(
@@ -481,12 +503,16 @@ export class FillJobs {
       const old = [...wants(wantedOf(before))].filter(([, { saved }]) => saved !== undefined);
       searches.update(new Map(old));
     }
-    searches.update(wants(wantedOf(request)));
-    return entries.map(({ key }) => ({
-      key,
-      problem: known.get(key)?.problem ?? null,
-      search: searches.saved(key) ?? null,
-    }));
+    searches.update(wants(now));
+    return [
+      ...entries.map(({ key }) => ({
+        key,
+        problem: known.get(key)?.problem ?? null,
+        search: searches.saved(key) ?? null,
+      })),
+      // The latest come first.
+      ...left.slice(0, LEFT_MAX).map((result) => ({ ...result, left: true as const })),
+    ];
   }
 
   /** Changes the searches of a job, whether it runs or not, and queues it when that leaves work. */
@@ -498,6 +524,7 @@ export class FillJobs {
     const active = this.#activeOf(job);
     if (active?.searches != null) {
       for (const result of this.#results(active)) {
+        if (result.left) continue;
         if (result.problem !== null && again(result)) {
           const entry = entriesOf(job.sourceVersionId, active.request).find(
             ({ key }) => key === result.key,
@@ -521,7 +548,7 @@ export class FillJobs {
       ),
     );
     const next = results.map((result): Result => {
-      if (result.problem !== null && !again(result)) return result;
+      if (result.left || (result.problem !== null && !again(result))) return result;
       change(searches, result.key, result);
       return { key: result.key, problem: null, search: searches.saved(result.key) ?? null };
     });

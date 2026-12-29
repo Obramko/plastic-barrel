@@ -88,6 +88,12 @@ describe('groupsOf', () => {
       [{ part: 2, count: 1 }],
     ]);
   });
+
+  it('each on its own leaves out a part with 0, and the names stay', () => {
+    const groups = groupsOf(parts, 'each', [0, 0, 4]);
+    expect(groups).toEqual([{ id: 'part-2', name: 'Clip 2', items: [{ part: 2, count: 1 }] }]);
+    expect(groupsOf(parts, 'each', [0, 0, 0])).toEqual([]);
+  });
 });
 
 describe('platesToFill', () => {

@@ -6,6 +6,7 @@ import { groupsOf, type How } from './plan.ts';
 const PARTS = [
   { name: 'Handle', copies: 1 },
   { name: 'Clip', copies: 3 },
+  { name: 'Bell', copies: 2 },
 ] as unknown as SourcePart[];
 const printers = [{ profileId: 'tower', versionId: 'v1' }];
 const wanted = { counts: [1, 5], most: true };
@@ -19,10 +20,11 @@ function jobOf(how: How, perSet: number[]): FillJob {
 
 describe('the choices of a job', () => {
   it.each([
-    ['sets', [2, 5]],
-    ['sets', [1, 0]],
-    ['sets', [0, 0]],
-    ['each', [1, 3]],
+    ['sets', [2, 5, 1]],
+    ['sets', [1, 0, 0]],
+    ['sets', [0, 0, 0]],
+    ['each', [1, 3, 2]],
+    ['each', [1, 0, 2]],
   ] as const)('come back for %s of %j', (how, perSet) => {
     expect(choicesOf(jobOf(how, [...perSet]), PARTS)).toEqual({
       how,

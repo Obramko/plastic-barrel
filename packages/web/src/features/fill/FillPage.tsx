@@ -31,6 +31,7 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
@@ -366,9 +367,13 @@ function Fill({
   const [brought, setBrought] = useState<ReadonlyMap<string, SearchView>>(new Map());
   const onServer = (computeAt === 'choose' ? chosenPlace : computeAt) === 'server';
   const [how, setHow] = useState<How>(before?.how ?? 'sets');
-  const [perSet, setPerSet] = useState(
-    () => before?.perSet ?? only ?? parts.map(({ copies }) => copies),
-  );
+  const [laidOut, setLaidOut] = useState<LaidOut[]>(() => {
+    const first = before?.perSet ?? only;
+    return parts.map(({ copies }, part) => ({
+      isTicked: first?.[part] !== 0,
+      perSet: first?.[part] || copies,
+    }));
+  });
   const [offered, setOffered] = useState(() =>
     sorted([...FIRST_COUNTS, ...(before?.wanted.counts ?? [])]),
   );
@@ -455,7 +460,8 @@ function Fill({
   }
 
   const products = useQuery(productsQuery(api)).data ?? [];
-  const groups = groupsOf(names, how, perSet, products);
+  const counts = laidOut.map(({ isTicked, perSet }) => (isTicked ? perSet : 0));
+  const groups = groupsOf(names, how, counts, products);
   const server = useServerFill(
     plate.id,
     askOf(versionId, groups, { wanted, spacing, printers: chosen }),
@@ -579,9 +585,9 @@ function Fill({
               setHow(next);
               onParts();
             }}
-            perSet={perSet}
-            onPerSet={(next) => {
-              setPerSet(next);
+            laidOut={laidOut}
+            onLaidOut={(next) => {
+              setLaidOut(next);
               onParts();
             }}
             unknown={only === null ? wantedPart : null}
@@ -708,6 +714,7 @@ function Fill({
           versionId={versionId}
           projects={filled}
           searching={searching}
+          isEmpty={groups.length === 0}
           write={write}
           keepsBeds={onServer}
           placedAs={placedAs}
@@ -719,6 +726,13 @@ function Fill({
       </div>
     </InGroupContext>
   );
+}
+
+/** What a person chose for one part of the source. */
+interface LaidOut {
+  isTicked: boolean;
+  /** Copies in one set, also while it is not ticked. */
+  perSet: number;
 }
 
 /** Whether a set holds the parts that `only` counts, and no others. */
@@ -765,31 +779,31 @@ function PartsSection({
   parts,
   how,
   onHow,
-  perSet,
-  onPerSet,
+  laidOut,
+  onLaidOut,
   unknown,
 }: {
   parts: readonly SourcePart[];
   how: How;
   onHow: (how: How) => void;
-  perSet: readonly number[];
-  onPerSet: (perSet: number[]) => void;
+  laidOut: readonly LaidOut[];
+  onLaidOut: (laidOut: LaidOut[]) => void;
   /** The part the person came for, when the farm cannot tell which of these it is. */
   unknown: string | null;
 }) {
   const { t } = useLingui();
-  const empty = perSet.every((count) => count === 0);
+  const isEmpty = laidOut.every(({ isTicked }) => !isTicked);
   return (
     <Section title={t`Parts on the bed`} divider={false}>
       {unknown !== null && (
         <Alert tone="info">
           <Trans>
-            The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay
-            out only it.
+            The farm does not know which of these parts is “{unknown}”. Untick the others to lay out
+            only it.
           </Trans>
         </Alert>
       )}
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
         <SegmentedControl
           layout="stacked"
           label={t`How to fill`}
@@ -800,33 +814,46 @@ function PartsSection({
           value={how}
           onChange={onHow}
         />
-        {how === 'sets' &&
-          parts.map(({ name }, part) => {
-            const label = partName(name);
-            return (
-              <NumberField
-                // biome-ignore lint/suspicious/noArrayIndexKey: two parts may have one name
-                key={part}
-                label={label}
-                value={perSet[part] ?? 0}
-                onChange={(count) =>
-                  onPerSet(perSet.map((other, index) => (index === part ? count : other)))
-                }
-                minValue={0}
-                maxValue={MOST}
-                incrementLabel={t`One more ${label}`}
-                decrementLabel={t`One less ${label}`}
-              />
-            );
-          })}
+        {laidOut.map((own, part) => {
+          const label = partName(parts[part]?.name ?? '');
+          const change = (next: Partial<LaidOut>) =>
+            onLaidOut(laidOut.map((other, at) => (at === part ? { ...other, ...next } : other)));
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: two parts may have one name
+            <div key={part} className="flex min-w-0 flex-col">
+              <Checkbox
+                isSelected={own.isTicked}
+                onChange={(isTicked) => change({ isTicked })}
+                className="font-medium"
+              >
+                <span className="min-w-0 break-words">{label}</span>
+              </Checkbox>
+              {how === 'sets' && (
+                <div className={own.isTicked ? '' : 'opacity-60'}>
+                  <NumberField
+                    label={label}
+                    labelHidden
+                    value={own.perSet}
+                    onChange={(perSet) => change({ perSet })}
+                    isDisabled={!own.isTicked}
+                    minValue={1}
+                    maxValue={MOST}
+                    incrementLabel={t`One more ${label}`}
+                    decrementLabel={t`One less ${label}`}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
       <p className="m-0 max-w-prose text-meta text-muted">
-        {how === 'each' ? (
-          <Trans>Every part gets projects of its own.</Trans>
-        ) : empty ? (
-          <Trans>Every part has 0, so there is nothing to lay out.</Trans>
+        {isEmpty ? (
+          <Trans>No part is ticked, so there is nothing to lay out.</Trans>
+        ) : how === 'each' ? (
+          <Trans>Every ticked part gets projects of its own.</Trans>
         ) : (
-          <Trans>This many of each part make one set. With 0 a part stays off the bed.</Trans>
+          <Trans>This many of each ticked part make one set.</Trans>
         )}
       </p>
     </Section>
@@ -920,6 +947,7 @@ function DownloadSection({
   versionId,
   projects,
   searching,
+  isEmpty,
   write,
   keepsBeds,
   placedAs,
@@ -928,6 +956,8 @@ function DownloadSection({
   versionId: string;
   projects: FilledProject[];
   searching: boolean;
+  /** No part is chosen. */
+  isEmpty: boolean;
   write: (projects: readonly FilledProject[]) => Promise<Written>;
   /** The beds stay on the server when the page closes. */
   keepsBeds: boolean;
@@ -1118,7 +1148,9 @@ function DownloadSection({
                 })}
         </Button>
         <p className="m-0 max-w-prose text-meta text-muted">
-          {requests.length === 0 ? (
+          {isEmpty ? (
+            <Trans>Tick at least one part.</Trans>
+          ) : requests.length === 0 ? (
             <Trans>There is no bed to put into a project yet.</Trans>
           ) : searching ? (
             <Trans>A search is still running. The project gets the beds found so far.</Trans>

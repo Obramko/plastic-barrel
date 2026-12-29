@@ -21,6 +21,7 @@ type JobProject = FillJob['projects'][number];
 /** What a person set on the page. */
 export interface Choices {
   how: How;
+  /** 0 for a part that is left out. */
   perSet: number[];
   wanted: Wanted;
   spacing: number;
@@ -70,11 +71,13 @@ export const askKey = ({ printers, ...ask }: FillAsk): string =>
 /** The page's choices that lead to a job; null for a job this page cannot have made. */
 export function choicesOf(job: FillJob, parts: readonly SourcePart[]): Choices | null {
   const { groups, counts, most, spacing, printers } = job.request;
-  const how: How = parts.length > 1 && groups.length === parts.length ? 'each' : 'sets';
-  const perSet =
-    how === 'each'
-      ? parts.map(({ copies }) => copies)
-      : parts.map((_, part) => groups[0]?.items.find((item) => item.part === part)?.count ?? 0);
+  // One part on its own is a set of one as well, and has the same beds.
+  const how: How = groups.length > 1 ? 'each' : 'sets';
+  const items = groups.flatMap((group) => group.items);
+  const perSet = parts.map(({ copies }, part) => {
+    const count = items.find((item) => item.part === part)?.count ?? 0;
+    return how === 'each' && count > 0 ? copies : count;
+  });
   const profiles = printers.map(({ printerProfileId }) => printerProfileId);
   const same =
     JSON.stringify(groupsOf(parts, how, perSet).map(({ items }) => items)) ===

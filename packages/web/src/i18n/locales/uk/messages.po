@@ -8859,14 +8859,6 @@ msgid "Every page and the chat bot show a spool the same way: its colour, a firs
 msgstr "Кожна сторінка і чат-бот показують котушку однаково: її колір, перший рядок і другий рядок із подробицями."
 
 #: src/features/fill/FillPage.tsx
-msgid "Every part gets projects of its own."
-msgstr "Кожна деталь отримає власні проєкти."
-
-#: src/features/fill/FillPage.tsx
-msgid "Every part has 0, so there is nothing to lay out."
-msgstr "Для всіх деталей стоїть 0, тож розкладати нічого."
-
-#: src/features/fill/FillPage.tsx
 msgid "Every part is an object of its own, so one can be changed without the rest."
 msgstr "Кожна деталь є власним об’єктом, тож одну можна змінити, не чіпаючи решти."
 
@@ -8901,6 +8893,10 @@ msgstr "Зупиняється кожен рядок, що робить {part}, 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Every start of the scheduler, a start that waits or was dropped, and why a printer stood idle. 30 days."
 msgstr "Кожен старт планувальника, старт, що чекає чи відкинутий, і чому принтер стояв. 30 днів."
+
+#: src/features/fill/FillPage.tsx
+msgid "Every ticked part gets projects of its own."
+msgstr "Кожна позначена деталь отримає власні проєкти."
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/notification-settings/QuietSettings.tsx
@@ -14581,6 +14577,10 @@ msgstr "жодна деталь не піде далі"
 #: src/features/production/PartsView.tsx
 msgid "No part is archived."
 msgstr "Архівних деталей нема."
+
+#: src/features/fill/FillPage.tsx
+msgid "No part is ticked, so there is nothing to lay out."
+msgstr "Жодної деталі не позначено, тож розкладати нічого."
 
 #: src/features/production/MergePartsDialog.tsx
 #: src/features/production/PartsView.tsx
@@ -22389,8 +22389,8 @@ msgid "The farm does not know which filaments suit this profile. No plate prints
 msgstr "Ферма не знає, які філаменти підходять до цього профілю. Зараз ним не друкує жодна плита."
 
 #: src/features/fill/FillPage.tsx
-msgid "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
-msgstr "Ферма не знає, яка з цих деталей є «{unknown}». Щоб розкласти лише її, поставте іншим 0."
+msgid "The farm does not know which of these parts is “{unknown}”. Untick the others to lay out only it."
+msgstr "Ферма не знає, яка з цих деталей є «{unknown}». Щоб розкласти лише її, зніміть позначки з інших."
 
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."
@@ -25550,8 +25550,8 @@ msgid "This macro is not allowed on this printer."
 msgstr "Цей макрос не дозволений на цьому принтері."
 
 #: src/features/fill/FillPage.tsx
-msgid "This many of each part make one set. With 0 a part stays off the bed."
-msgstr "Стільки деталей в одному наборі. З 0 деталь не потрапить на стіл."
+msgid "This many of each ticked part make one set."
+msgstr "Стільки кожної позначеної деталі в одному наборі."
 
 #: src/app/api.ts
 msgid "This named colour holds filaments of another colour combination. A named colour holds either single colours or one combination."
@@ -25856,6 +25856,10 @@ msgstr "Розміри й формати мініатюр"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Thumbnails"
 msgstr "Мініатюри"
+
+#: src/features/fill/FillPage.tsx
+msgid "Tick at least one part."
+msgstr "Позначте хоча б одну деталь."
 
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "Tick at least one plate."

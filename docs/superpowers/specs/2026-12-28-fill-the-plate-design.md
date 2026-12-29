@@ -39,12 +39,18 @@ Pictures: `docs/design/fill-the-plate/`.
 
 ### 2.1 Parts and sets
 
-With one kind of part on the bed there is nothing to ask. With several the page shows **How to fill** (owner):
+With one kind of part on the bed there is nothing to ask. With several each has a checkbox, all ticked at first
+(owner, after the first release: one of two parts could not be had without a plate for the other). A part that is not
+ticked is not searched for and gets no bed, project or plate. The checkbox is the only way to leave a part out. With
+none ticked the page says so and the download is off. Ticking a part again brings back what was found for it.
+
+**How to fill** (owner):
 
 - **Together, in sets** (default). The bed is one set: a wand handle and three clips. ×5 is five handles and fifteen
-  clips. The number of each part in a set starts as it is on the bed and can be changed; 0 leaves the part out. A set
-  is never placed in part, even when a few more clips would fit.
-- **Each on its own.** Every kind of part gets projects of its own: four parts and two printers give eight projects.
+  clips. The number of each part in a set starts as it is on the bed and can be changed, from 1. A set is never placed
+  in part, even when a few more clips would fit.
+- **Each on its own.** Every ticked kind of part gets projects of its own: four parts and two printers give eight
+  projects.
 
 Two copies are the same kind when they are instances of one object, or objects with equal meshes, transforms and
 settings.
@@ -111,7 +117,7 @@ the right to make plates only the second choice is there.
 - **Which plate.** Active plates whose shown version gives the part and has a project to take it from. Those with only
   this part come first, then the newest version. With more than one, **Take the part from** at the top of the page
   lists them.
-- **What is laid out.** One of the part and none of the others, in "Together, in sets". The parts of the objects are
+- **What is laid out.** Only the part is ticked, one in a set, in "Together, in sets". The parts of the objects are
   those confirmed on the version. When none of them is the part, the page says so and begins with the plate as it is.
 - **A search on the server.** One that lays out the part by itself is shown as it was left. Any other gives way to the
   part.
@@ -137,6 +143,9 @@ with **Enough** stays ended.
   cannot stop or slow the process that runs printers. Other jobs wait, and the page says "2 before yours".
 - The page can be closed. Opening it again for the same plate shows the person's latest job. A finished job stays for
   seven days.
+- The job holds the ticked parts only. The layouts of up to 30 projects that were taken out of it stay with it, for
+  when they are asked for again. One part on its own is stored like a set of one, so the page opens with it in
+  "Together, in sets".
 - The job keeps layouts, not files. A project is assembled from its layout when it is downloaded.
 - A job that was running when the server stopped is shown as interrupted, with a button to start it again.
 

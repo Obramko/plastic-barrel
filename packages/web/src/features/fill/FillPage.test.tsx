@@ -636,6 +636,45 @@ describe('filling a bed', () => {
     expect(screen.getByRole('button', { name: 'Download 2 projects' })).toBeEnabled();
   });
 
+  it('lays out only the ticked parts', async () => {
+    const user = userEvent.setup();
+    open(serve({ [versionOf(BRACKET)]: wand }));
+    const row = await rowOf('Cat Tower');
+    const part = (name: RegExp) => screen.getByRole('checkbox', { name });
+    expect(part(/^Handle/)).toBeChecked();
+    expect(part(/^Clip/)).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Each on its own' }));
+    await waitFor(() => expect(within(row).getAllByText(/^At most \d+ fit$/)).toHaveLength(2));
+
+    await user.click(part(/^Handle/));
+    expect(within(row).getAllByText(/^At most \d+ fit$/)).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Download the project' }));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(downloads[0]?.name).toBe('Clip & 101 Cat Tower 0.4.3mf');
+
+    // The beds of the handle are there at once.
+    await user.click(part(/^Handle/));
+    expect(within(row).getAllByText(/^At most \d+ fit$/)).toHaveLength(2);
+
+    // In sets a part is left out the same way, and its count waits for it.
+    await user.click(part(/^Clip/));
+    await user.click(screen.getByRole('radio', { name: 'Together, in sets' }));
+    expect(screen.getByRole('textbox', { name: /^Clip/ })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: /^Clip/ })).toHaveValue('3');
+    expect(screen.getByRole('button', { name: /^One less Handle/ })).toBeDisabled();
+
+    await user.click(part(/^Handle/));
+    expect(screen.getByText('No part is ticked, so there is nothing to lay out.')).toBeVisible();
+    expect(screen.getByText('Tick at least one part.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Download the project' })).toBeDisabled();
+  });
+
+  it('shows no checkbox for the only part', async () => {
+    open(serve({ [versionOf(BRACKET)]: bracket }));
+    await rowOf('Cat Tower');
+    expect(screen.queryByRole('checkbox', { name: /^Bracket/ })).not.toBeInTheDocument();
+  });
+
   it('says why a printer cannot take the part and offers nothing to download', async () => {
     open(
       serve({ [versionOf(BRACKET)]: save({ meshes: { rail: box(60, 60) }, settings: bed(50) }) }),
@@ -862,6 +901,24 @@ describe('filling a bed', () => {
       await within(row).findByText('At most 9 fit');
       expect(within(row).getByText(/^No settings in this project/)).toBeInTheDocument();
       expect(screen.getByText(/The slicer decides on the brim here/)).toBeInTheDocument();
+      expect(farm.calls).toHaveLength(calls);
+    });
+
+    it('asks for the ticked parts only, and opens with them again', async () => {
+      const user = userEvent.setup();
+      open(serve({ [versionOf(BRACKET)]: wand }));
+      await user.click(await place('On the server'));
+      await user.click(screen.getByRole('radio', { name: 'Each on its own' }));
+      await user.click(screen.getByRole('checkbox', { name: /^Handle/ }));
+      const groups = [{ items: [{ count: 1 }] }];
+      await waitFor(() => expect(farm.calls.at(-1)?.[1]).toMatchObject({ groups }), SLOW);
+      cleanup();
+      const calls = farm.calls.length;
+      const body = farm.calls.at(-1)?.[1] as typeof ask & { printers: [] };
+      farm.job = { ...jobOf(body, ENDED), state: 'ended' };
+      open(serve({ [versionOf(BRACKET)]: wand }));
+      expect(await screen.findByRole('checkbox', { name: /^Handle/ })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: /^Clip/ })).toBeChecked();
       expect(farm.calls).toHaveLength(calls);
     });
 
@@ -1115,7 +1172,8 @@ describe('filling a bed', () => {
       const history = openPart([WAND]);
       await user.click(await screen.findByRole('button', { name: 'Fill the bed' }));
       expect(await screen.findByRole('textbox', { name: /^Clip/ })).toHaveValue('1');
-      expect(screen.getByRole('textbox', { name: /^Handle/ })).toHaveValue('0');
+      expect(screen.getByRole('checkbox', { name: /^Clip/ })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: /^Handle/ })).not.toBeChecked();
       expect(history.location.pathname).toBe(`/plates/${WAND.id}/fill`);
       expect(screen.getByText('From the plate “Cat wand”, version 3')).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'How many parts on the bed' })).toBeVisible();
@@ -1142,7 +1200,7 @@ describe('filling a bed', () => {
       await user.click(from);
       await user.click(await screen.findByRole('option', { name: /^Cat wand, version 3/ }));
       await waitFor(() => expect(history.location.pathname).toBe(`/plates/${WAND.id}/fill`));
-      expect(await screen.findByRole('textbox', { name: /^Handle/ })).toHaveValue('0');
+      expect(await screen.findByRole('checkbox', { name: /^Handle/ })).not.toBeChecked();
       history.back();
       await waitFor(() => expect(history.location.pathname).toBe(`/parts/${CLIP.id}`));
     });
@@ -1159,7 +1217,7 @@ describe('filling a bed', () => {
       const user = userEvent.setup();
       confirmed = named();
       const history = openPart([WAND], `/plates/${WAND.id}/fill?part=${CLIP.id}`);
-      await user.click(await screen.findByRole('button', { name: /^One more Handle/ }));
+      await user.click(await screen.findByRole('checkbox', { name: /^Handle/ }));
       await waitFor(() => expect(history.location.search).toBe(''));
       expect(screen.getByRole('textbox', { name: /^Handle/ })).toHaveValue('1');
       expect(screen.getByRole('link', { name: 'Feather clip' })).toBeInTheDocument();
@@ -1181,7 +1239,7 @@ describe('filling a bed', () => {
       const both = { ...ask, groups: [{ items: [0, 1].map((part) => ({ part, count: 1 })) }] };
       farm.job = { ...jobOf(both, ENDED), state: 'ended' };
       openPart([WAND], page);
-      expect(await screen.findByRole('textbox', { name: /^Handle/ })).toHaveValue('0');
+      expect(await screen.findByRole('checkbox', { name: /^Handle/ })).not.toBeChecked();
       expect(screen.queryByRole('checkbox', { name: '7' })).not.toBeInTheDocument();
     });
 

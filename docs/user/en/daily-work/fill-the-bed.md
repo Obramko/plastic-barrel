@@ -62,11 +62,11 @@ part, and the farm picks the plate to take it from: one with only this part if t
 those. When more than one plate has the part and a slicer project, choose another under **Take the part
 from**.
 
-If other parts lie on that plate too, they start at 0 and only your part is laid out. Raise their numbers to
-print them along; [Several different parts](#several-different-parts) says how sets work. When the plate does
-not say which object is your part, the page tells you, and you set the others to 0 yourself.
+If other parts lie on that plate too, only your part is ticked and laid out. Tick the others to print them
+along; [Several different parts](#several-different-parts) says how. When the plate does not say which object
+is your part, the page tells you, and you untick the others yourself.
 
-![Fill the bed opened from the page of a feather clip: the plate it is taken from, and the wand handle at 0](../../screenshots/en/fill-the-bed-part.png)
+![Fill the bed opened from the page of a feather clip: the plate it is taken from, and the wand handle not ticked](../../screenshots/en/fill-the-bed-part.png)
 
 ## In the browser or on the server
 
@@ -98,11 +98,14 @@ server. When it is decided, or when you do not have the right, the page has no c
 
 ## Several different parts
 
-When the bed of the project holds different parts, **How to fill** offers two ways:
+When the bed of the project holds different parts, each has a checkbox. Untick a part you do not need: it gets
+no beds, no project and no plate. Tick it again and the beds found for it are back.
+
+**How to fill** offers two ways:
 
 - **Together, in sets**: a set is what one toy needs, such as a wand handle and three clips. ×5 is then five
-  handles and fifteen clips. Change how many of each part a set has; with 0 a part stays off the bed.
-- **Each on its own**: every part gets projects of its own.
+  handles and fifteen clips. Change how many of each part a set has under its name.
+- **Each on its own**: every ticked part gets projects of its own.
 
 A set that is exactly one of your products is named after it, such as "Cat wand ×5 – Cat Tower 0.4". Any
 other set is named after its parts: "Wand handle + 2 Feather clip ×5 – Cat Tower 0.4".

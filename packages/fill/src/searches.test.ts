@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type Found, leftOut, MOST, type Wanted } from './found.ts';
 import type { SearchEvent, SearchTask } from './layouts.ts';
-import { Searches, type SearchFor } from './searches.ts';
+import { type SavedSearch, Searches, type SearchFor } from './searches.ts';
 
 const FOR: SearchFor = { settings: {}, farmBed: null, items: [], spacing: 2 };
 
@@ -76,12 +76,40 @@ describe('Searches', () => {
     expect(tasks).toHaveLength(2);
   });
 
-  it('a search nobody wants any more is ended and forgotten', () => {
-    const { searches, tasks } = start();
+  it('a search nobody wants any more is ended, and goes on once it is wanted again', () => {
+    const { searches, tasks, last, finds } = start();
     searches.update(wants([1]));
+    finds(1, 9);
     searches.update(new Map());
     expect(tasks[0]?.ended).toBe(true);
     expect(searches.view().size).toBe(0);
+    searches.update(wants([1]));
+    expect(last().task).toMatchObject({ counts: [], upTo: MOST, known: { sets: 9 } });
+    last().on({ kind: 'end', dense: true });
+
+    searches.update(new Map());
+    searches.update(wants([1]));
+    expect(tasks).toHaveLength(2);
+    expect(searches.view().get('tower')).toMatchObject({ state: 'ended', found: { most: 9 } });
+    searches.update(new Map());
+    searches.update(wants([1, 7]));
+    expect(last().task).toMatchObject({ counts: [7], upTo: 0 });
+  });
+
+  it('takes the further of what it had and what was saved elsewhere', () => {
+    const { searches, finds } = start();
+    searches.update(wants([1]));
+    finds(1, 9);
+    const saved = searches.saved('tower') as SavedSearch;
+    searches.update(new Map());
+    const from = (most: number) => {
+      const want = { for: FOR, wanted: { counts: [1], most: true }, saved: { ...saved, most } };
+      searches.update(new Map([['tower', want]]));
+      const found = searches.view().get('tower')?.found.most;
+      searches.update(new Map());
+      return found;
+    };
+    expect([from(5), from(12)]).toEqual([9, 12]);
   });
 
   it('"Enough" keeps the layouts and "Search more" tries others from there', () => {

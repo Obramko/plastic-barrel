@@ -68,8 +68,8 @@ export interface NameProduct {
 }
 
 /**
- * The projects a printer gets: one of all parts together, or one for every part. They are named
- * after what is on their beds, never after the source plate, whose name may hold its own printer
+ * The projects a printer gets: one of all parts together, or one for every part. A part with 0 in
+ * `perSet` is left out; each on its own, any other number is as good as 1. They are named after what is on their beds, never after the source plate, whose name may hold its own printer
  * and count: the product of a set that makes one, or the parts.
  */
 export function groupsOf(
@@ -85,7 +85,9 @@ export function groupsOf(
     return times === 1 ? name : `${name} ${times}`;
   });
   if (parts.length > 1 && how === 'each') {
-    return names.map((name, part) => ({ id: `part-${part}`, name, items: [{ part, count: 1 }] }));
+    return names
+      .map((name, part) => ({ id: `part-${part}`, name, items: [{ part, count: 1 }] }))
+      .filter((_, part) => (perSet[part] ?? 0) > 0);
   }
   const items = (parts.length === 1 ? [1] : perSet)
     .map((count, part) => ({ part, count }))
