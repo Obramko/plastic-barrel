@@ -193,16 +193,16 @@ describe('POST /api/plates/fill', () => {
           beds: [
             {
               count: 1,
-              name: 'Cat wand ×1',
+              name: 'Cat wand ×1 – Cat Tower 0.4',
               plateId: source.plateId,
               plateName: 'Cat wand',
               made: false,
             },
             {
               count: 5,
-              name: 'Cat wand ×5',
+              name: 'Cat wand ×5 – Cat Tower 0.4',
               plateId: expect.any(String),
-              plateName: 'Cat wand ×5',
+              plateName: 'Cat wand ×5 – Cat Tower 0.4',
               made: true,
             },
           ],
@@ -277,7 +277,7 @@ describe('a file sent from a filled bed', () => {
     return {
       ...source,
       plateId: projects[0].beds[0].plateId as string,
-      from: slicerPlate(`${name} Cat Tower 0.4`, `${name} ×5`),
+      from: slicerPlate(`${name} Cat Tower 0.4`, `${name} ×5 – Cat Tower 0.4`),
     };
   }
   const FIVE = { Wand_handle: 5, 'Clip.stl': 10 };
@@ -291,11 +291,11 @@ describe('a file sent from a filled bed', () => {
     });
     expect(lookup.json()).toMatchObject({
       linked: null,
-      proposed: { plateId: bed.plateId, plateName: 'Feather wand ×5' },
+      proposed: { plateId: bed.plateId, plateName: 'Feather wand ×5 – Cat Tower 0.4' },
     });
     expect(await send(gcode(FIVE), bed.from)).toMatchObject({
       kind: 'version_added',
-      plateName: 'Feather wand ×5',
+      plateName: 'Feather wand ×5 – Cat Tower 0.4',
       versionNumber: 1,
     });
     const plate = await plateOf(bed.plateId);
@@ -323,6 +323,13 @@ describe('a file sent from a filled bed', () => {
     const choice = { target: { plateId: bed.plateId }, autoVersion: true, remember: false };
     expect(await send(gcode(FIVE), { ...bed.from, ...choice })).toMatchObject({ versionNumber: 1 });
     expect((await call('GET', `/api/plates/${bed.plateId}/slicer-links`)).json()).toEqual([]);
+  });
+
+  it('knows a project made before beds named their printer', async () => {
+    const bed = await five('Older wand');
+    const from = slicerPlate('Older wand Cat Tower 0.4', 'Older wand ×5');
+    expect(await send(gcode(FIVE), from)).toMatchObject({ versionNumber: 1 });
+    expect((await plateOf(bed.plateId)).waitsForFile).toBe(false);
   });
 
   it('waits when the person unticked the version in the window', async () => {
@@ -370,7 +377,7 @@ describe('a file sent from a filled bed', () => {
       kind: 'waiting',
     });
     await fill(bed.versionId, 'Strict wand', [3], { printerProfileId: kitten });
-    const from = slicerPlate('Strict wand Kitten 0.4', 'Strict wand ×3');
+    const from = slicerPlate('Strict wand Kitten 0.4', 'Strict wand ×3 – Kitten 0.4');
     expect(await send(gcode({ Wand_handle: 3, 'Clip.stl': 6 }), from)).toMatchObject({
       kind: 'waiting',
     });

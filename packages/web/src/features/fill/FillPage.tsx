@@ -34,7 +34,13 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { BackLink, LoadState } from '../production/bits.tsx';
 import { shownVersion } from '../production/currentVersion.ts';
-import { PLATES_KEY, type Plate, partsQuery, platesQuery } from '../production/queries.ts';
+import {
+  PLATES_KEY,
+  type Plate,
+  partsQuery,
+  platesQuery,
+  productsQuery,
+} from '../production/queries.ts';
 import { CountChoice } from './CountChoice.tsx';
 import { type Compute, storeCompute, storedCompute } from './computeMemory.ts';
 import type { Engine, Written } from './engine.ts';
@@ -42,10 +48,12 @@ import { FillRefusal } from './FillRefusal.tsx';
 import { askOf, choicesOf, type FillJob, foundOf, isRunning, keyOf, savedOf } from './job.ts';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
 import {
-  baseName,
   fillRefusal,
   groupsOf,
   type How,
+  joined,
+  type NamedPart,
+  namedParts,
   partName,
   partSet,
   platesToFill,
@@ -127,9 +135,8 @@ function FillPlate({
   const navigate = useNavigate();
   // The way back stays when the person goes on to choose the parts themselves.
   const [cameFor] = useState(partId);
-  const wantedPart = useQuery({ ...partsQuery(api), enabled: cameFor !== undefined }).data?.find(
-    (part) => part.id === cameFor,
-  );
+  const farmParts = useQuery(partsQuery(api)).data ?? [];
+  const wantedPart = farmParts.find((part) => part.id === cameFor);
   const tools = useFillTools();
   // The version the page began with: a newer one that arrives meanwhile must not throw work away.
   const [version] = useState(() => shownVersion(plate));
@@ -156,7 +163,7 @@ function FillPlate({
   const choosing = partId !== undefined && parts.length > 1;
   const objects = useQuery({
     queryKey: ['version-objects', version?.id],
-    enabled: choosing,
+    enabled: source.data?.ok === true,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/plate-versions/{id}/objects', {
         params: { path: { id: version?.id as string } },
@@ -167,10 +174,9 @@ function FillPlate({
       return data;
     },
   });
+  const confirmed = { objects: objects.data ?? [], yields: version?.yields ?? {} };
   /** How many of each part to lay out for the person's part; null when it is not known which it is. */
-  const only = choosing
-    ? partSet(parts, partId, { objects: objects.data ?? [], yields: version?.yields ?? {} })
-    : undefined;
+  const only = choosing ? partSet(parts, partId, confirmed) : undefined;
   const sources = cameFor === undefined ? [] : platesToFill(plates, cameFor).plates;
   const plateName = plate.name;
   const backLink =
@@ -237,13 +243,14 @@ function FillPlate({
         tools !== null &&
         version !== undefined &&
         known &&
-        !(choosing && objects.isPending) ? (
+        !objects.isPending ? (
         <Fill
           plate={plate}
           versionId={version.id}
           plates={plates}
           profiles={profiles}
           parts={parts}
+          names={namedParts(parts, farmParts, confirmed)}
           settings={source.data.value.settings}
           tools={tools}
           computeAt={server.data?.computeAt ?? 'browser'}
@@ -293,6 +300,7 @@ function Fill({
   plates,
   profiles,
   parts,
+  names,
   settings,
   tools,
   computeAt,
@@ -306,6 +314,8 @@ function Fill({
   plates: readonly Plate[];
   profiles: readonly PrinterProfile[];
   parts: readonly SourcePart[];
+  /** The same parts as the farm knows them, which the beds are named after. */
+  names: readonly NamedPart[];
   settings: SearchFor['settings'];
   tools: FillTools;
   /** Where the farm lets this person compute. */
@@ -405,7 +415,8 @@ function Fill({
     return { state: query?.isError === true ? 'failed' : 'loading' };
   }
 
-  const groups = groupsOf(baseName(plate.name), parts, how, perSet);
+  const products = useQuery(productsQuery(api)).data ?? [];
+  const groups = groupsOf(names, how, perSet, products);
   const profileOf = (id: string) => profiles.find((profile) => profile.id === id);
   /** The bed as the farm knows it: the profile's own one, such as a copy mode's half, or its model's. */
   const bedOf = (profile: PrinterProfile | undefined) =>
@@ -472,21 +483,23 @@ function Fill({
   const widest = Math.max(1, ...results.map(({ view }) => view.bed?.bed.width ?? 0));
   const filled = results.flatMap(({ row, key, group, view }): FilledProject[] => {
     const counts = bedsOf(view.found, wanted);
+    const printer = profileOf(row.profileId)?.name ?? '';
     if (view.bed === null || counts.length === 0) return [];
     return [
       {
         key,
         name: group.name,
+        printer,
         printerProfileId: row.profileId,
         objects: group.items.map(({ part, count }) => ({ name: parts[part]?.name ?? '', count })),
         counts,
         request: {
-          file: `${fillFileName([group.name, profileOf(row.profileId)?.name ?? ''])}.3mf`,
+          file: `${fillFileName([group.name, printer])}.3mf`,
           versionId: row.versionId,
           parts: group.items.map(({ part }) => part),
           offset: view.bed.offset,
           beds: counts.map((count) => ({
-            name: fillBedName(group.name, count),
+            name: fillBedName(group.name, count, printer),
             placements: view.found.beds.get(count) ?? [],
           })),
         },
@@ -650,7 +663,6 @@ function Fill({
           )}
         </Section>
         <DownloadSection
-          archive={`${fillFileName([baseName(plate.name)])}.zip`}
           versionId={versionId}
           projects={filled}
           searching={searching}
@@ -779,6 +791,8 @@ interface FilledProject {
   /** The search it comes from. */
   key: string;
   name: string;
+  /** The name of the printer profile. */
+  printer: string;
   printerProfileId: string;
   /** The objects of one set, by their names in the source project. */
   objects: Array<{ name: string; count: number }>;
@@ -809,7 +823,15 @@ async function givePlates(
   projects: readonly FilledProject[],
 ): Promise<Array<{ project: FilledProject; plates: PlateOfBed[] }>> {
   const { data, error, response } = await api.POST('/api/plates/fill', {
-    body: { versionId, projects: projects.map(({ request: _, key: __, ...project }) => project) },
+    body: {
+      versionId,
+      projects: projects.map(({ name, printerProfileId, objects, counts }) => ({
+        name,
+        printerProfileId,
+        objects,
+        counts,
+      })),
+    },
   });
   if (data === undefined) {
     throw new NoPlates(errorMessage(error) ?? `POST /api/plates/fill ${response.status}`);
@@ -840,14 +862,12 @@ class Refused extends Error {}
 
 /** Makes the projects of the beds found so far and downloads them; asks before they are lost. */
 function DownloadSection({
-  archive,
   versionId,
   projects,
   searching,
   write,
   keepsBeds,
 }: {
-  archive: string;
   versionId: string;
   projects: FilledProject[];
   searching: boolean;
@@ -907,7 +927,7 @@ function DownloadSection({
       urls.current = [...next.map(({ url }) => url), ...(zip === null ? [] : [whole as string])];
       const link = document.createElement('a');
       link.href = whole as string;
-      link.download = zip === null ? (next[0]?.name as string) : archive;
+      link.download = zip === null ? (next[0]?.name as string) : archiveName(projects);
       link.click();
       setMade(next);
       setTaken(beds);
@@ -1019,6 +1039,16 @@ function DownloadSection({
       </ConfirmDialog>
     </Section>
   );
+}
+
+/** An archive is named after what its projects hold and the printers they are for. */
+function archiveName(projects: readonly FilledProject[]): string {
+  const several = (names: string[]) => joined([...new Set(names)]);
+  const words = [
+    several(projects.map(({ name }) => name)),
+    several(projects.map(({ printer }) => printer)),
+  ];
+  return `${fillFileName(words)}.zip`;
 }
 
 /** What was made: every project with a download of its own and the plates its beds go to. */

@@ -126,20 +126,26 @@ export class FillBedRepository {
       for (const count of project.counts) {
         const held = times(project.objects, count);
         const before = own.find((bed) => bed.count === count);
-        const plate = named.find((each) => same(each.name, fillBedName(name, count)));
+        const bedName = fillBedName(name, count, project.profile.name);
+        const plate = named.find((each) => same(each.name, bedName));
+        // A plate of this printer that a person named without it.
+        const short = named.find((each) => same(each.name, `${name} ×${count}`));
         if (project.profile.id === source.printerProfileId && sameSet(held, source.objects)) {
           found.set(count, named.find((each) => each.id === source.plateId) ?? null);
         } else if (before !== undefined) {
           found.set(count, { id: before.plate_id, name: before.plate_name });
-        } else if (plate === undefined) found.set(count, null);
-        else if (await this.#yields(plate.id, held)) found.set(count, plate);
-        else taken = true;
+        } else if (plate !== undefined && (await this.#yields(plate.id, held))) {
+          found.set(count, plate);
+        } else if (plate !== undefined) taken = true;
+        else if (short !== undefined && (await this.#yields(short.id, held))) {
+          found.set(count, short);
+        } else found.set(count, null);
       }
       if (taken) continue;
       const fileName = fillFileName([name, project.profile.name]);
       const beds: FilledBed[] = [];
       for (const count of project.counts) {
-        const bedName = fillBedName(name, count);
+        const bedName = fillBedName(name, count, project.profile.name);
         const known = found.get(count) ?? null;
         const plate =
           known ??

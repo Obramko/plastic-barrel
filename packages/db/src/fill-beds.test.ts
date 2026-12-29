@@ -93,8 +93,19 @@ describe('FillBedRepository', () => {
     const [project] = await beds.fill(input());
     expect(project).toMatchObject({ name: 'Cat wand', fileName: 'Cat wand Cat Tower 0.4' });
     expect(project?.beds).toMatchObject([
-      { count: 1, name: 'Cat wand ×1', plateId: source.id, plateName: 'Cat wand', made: false },
-      { count: 5, name: 'Cat wand ×5', plateName: 'Cat wand ×5', made: true },
+      {
+        count: 1,
+        name: 'Cat wand ×1 – Cat Tower 0.4',
+        plateId: source.id,
+        plateName: 'Cat wand',
+        made: false,
+      },
+      {
+        count: 5,
+        name: 'Cat wand ×5 – Cat Tower 0.4',
+        plateName: 'Cat wand ×5 – Cat Tower 0.4',
+        made: true,
+      },
     ]);
     const five = await plates.get(project?.beds[1]?.plateId as string);
     expect(five).toMatchObject({ requiredTags: ['small'], versions: [], waitsForFile: true });
@@ -103,7 +114,7 @@ describe('FillBedRepository', () => {
 
   it('makes a plate for the same bed on another printer', async () => {
     const [project] = await beds.fill(input({ profile: mittens, counts: [1] }));
-    expect(project?.beds).toMatchObject([{ made: true, plateName: 'Cat wand ×1' }]);
+    expect(project?.beds).toMatchObject([{ made: true, plateName: 'Cat wand ×1 – Mittens 180' }]);
   });
 
   it('finds the plates of the same beds when they are filled again', async () => {
@@ -113,7 +124,7 @@ describe('FillBedRepository', () => {
     const [again] = await beds.fill(input({ counts: [1, 5, 10] }));
     expect(again?.beds).toMatchObject([
       { made: false },
-      { made: false, plateId: five, plateName: 'Five wands', name: 'Cat wand ×5' },
+      { made: false, plateId: five, plateName: 'Five wands' },
       { made: true },
     ]);
   });
@@ -122,7 +133,7 @@ describe('FillBedRepository', () => {
     const [first] = await beds.fill(input({ counts: [5] }));
     await plates.update(first?.beds[0]?.plateId as string, { archived: true });
     const [again] = await beds.fill(input({ counts: [5] }));
-    expect(again?.beds).toMatchObject([{ made: true, name: 'Cat wand ×5' }]);
+    expect(again?.beds).toMatchObject([{ made: true, name: 'Cat wand ×5 – Cat Tower 0.4' }]);
   });
 
   it('numbers a project with another set, and finds it by the set again', async () => {
@@ -130,7 +141,7 @@ describe('FillBedRepository', () => {
     // No ×1 of the first set is there; the project still gets a number, so its beds stay together.
     const [other] = await beds.fill(input({ objects: set(2), counts: [1] }));
     expect(other).toMatchObject({ name: 'Cat wand 2', fileName: 'Cat wand 2 Cat Tower 0.4' });
-    expect(other?.beds).toMatchObject([{ name: 'Cat wand 2 ×1', made: true }]);
+    expect(other?.beds).toMatchObject([{ name: 'Cat wand 2 ×1 – Cat Tower 0.4', made: true }]);
     const [again] = await beds.fill(input({ objects: set(2), counts: [1, 5] }));
     expect(again?.name).toBe('Cat wand 2');
     expect(again?.beds).toMatchObject([{ made: false }, { made: true }]);
@@ -142,7 +153,10 @@ describe('FillBedRepository', () => {
     expect(project?.beds).toMatchObject([{ plateId: five.id, made: false }]);
     await plate('Cat wand ×10', { [handle]: 10 });
     const [other] = await beds.fill(input({ counts: [10] }));
-    expect(other?.beds).toMatchObject([{ name: 'Cat wand 2 ×10', made: true }]);
+    expect(other?.beds).toMatchObject([{ name: 'Cat wand ×10 – Cat Tower 0.4', made: true }]);
+    await plate('Cat wand ×12 – Cat Tower 0.4', { [handle]: 12 });
+    const [next] = await beds.fill(input({ counts: [12] }));
+    expect(next?.beds).toMatchObject([{ name: 'Cat wand 2 ×12 – Cat Tower 0.4', made: true }]);
   });
 
   it('makes nothing when one project cannot be filled', async () => {

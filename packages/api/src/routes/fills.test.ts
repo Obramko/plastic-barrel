@@ -135,6 +135,7 @@ describe('fills API', { timeout: 60_000 }, () => {
     );
     const { plates } = openProject(file.rawPayload);
     expect(plates.map(({ parts }) => parts.map(({ copies }) => copies))).toEqual([[1], [5]]);
+    expect(plates[1]?.name).toBe('Bracket 2 ×5 – Cat Tower 0.4');
 
     const missing = await call('GET', `/api/fills/${id}/projects/0?name=Bracket&counts=6`);
     expect([missing.statusCode, missing.json().code]).toEqual([404, 'fill_bed_not_found']);

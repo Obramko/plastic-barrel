@@ -460,7 +460,8 @@ export function fillRoutes(
           name: Type.String({
             minLength: 1,
             maxLength: 200,
-            description: 'What its beds are named after: `Bracket` gives `Bracket ×5`.',
+            description:
+              'What its beds are named after: `Bracket` gives `Bracket ×5 – Cat Tower 0.4` with the name of the printer profile.',
           }),
           counts: Type.String({
             pattern: '^\\d{1,4}(,\\d{1,4}){0,50}$',
@@ -475,8 +476,14 @@ export function fillRoutes(
       const { name } = request.query;
       const counts = [...new Set(request.query.counts.split(',').map(Number))];
       let written: Awaited<ReturnType<FillJobs['write']>>;
+      let printer: string;
       try {
-        written = await deps.fillJobs.write(userOf(request), id, project, { name, counts });
+        const job = await deps.fillJobs.get(userOf(request), id);
+        const profileId = job.projects[project]?.printerProfileId;
+        if (profileId === undefined) throw new FillJobNotFoundError(id);
+        printer = (await deps.models.getProfile(profileId))?.name ?? '';
+        const names = { name, printer, counts };
+        written = await deps.fillJobs.write(userOf(request), id, project, names);
       } catch (error) {
         if (error instanceof FillJobNotFoundError) return reply.code(404).send(NotFound);
         if (error instanceof NoSuchBedError) {
@@ -492,9 +499,8 @@ export function fillRoutes(
         }
         throw error;
       }
-      const { path, printerProfileId, done } = written;
-      const profile = await deps.models.getProfile(printerProfileId);
-      const file = encodeName(`${fillFileName([name, profile?.name ?? ''])}.3mf`);
+      const { path, done } = written;
+      const file = encodeName(`${fillFileName([name, printer])}.3mf`);
       const { size } = await stat(path);
       const stream = createReadStream(path);
       stream.on('close', () => void done());

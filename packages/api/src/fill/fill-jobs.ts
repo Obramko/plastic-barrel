@@ -333,15 +333,15 @@ export class FillJobs {
   }
 
   /**
-   * Writes a project with the beds of these counts; `name` is what they are named after. The caller
+   * Writes a project with the beds of these counts, named after `name` and `printer`. The caller
    * removes it with `done`.
    */
   async write(
     userId: string,
     id: string,
     project: number,
-    { name, counts }: { name: string; counts: readonly number[] },
-  ): Promise<{ path: string; printerProfileId: string; done: () => Promise<void> }> {
+    { name, printer, counts }: { name: string; printer: string; counts: readonly number[] },
+  ): Promise<{ path: string; done: () => Promise<void> }> {
     const job = await this.#view(await this.#own(userId, id));
     const found = job.projects[project];
     const group = job.request.groups[found?.group ?? -1];
@@ -354,7 +354,7 @@ export class FillJobs {
         live?.found.beds.get(count) ??
         found.search.beds.find((each) => each.count === count)?.placements;
       if (placements === undefined) throw new NoSuchBedError(`There is no bed with ${count}`);
-      return { name: fillBedName(name, count), placements };
+      return { name: fillBedName(name, count, printer), placements };
     });
     const offset = found.search.bed?.offset ?? [0, 0];
     const parts = group.items.map(({ part }) => part);
@@ -367,7 +367,7 @@ export class FillJobs {
         if (found.versionId !== job.versionId) await this.#settings(child, dir, found.versionId);
         const path = join(dir, 'filled.3mf');
         await child.write({ file: '', versionId: found.versionId, parts, beds, offset }, path);
-        return { path, printerProfileId: found.printerProfileId, done };
+        return { path, done };
       } catch (error) {
         await done();
         throw error;

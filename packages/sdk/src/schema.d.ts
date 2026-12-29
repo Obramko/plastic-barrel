@@ -14788,7 +14788,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    /** @description What its beds are named after: `Bracket` gives `Bracket ×5`. */
+                    /** @description What its beds are named after: `Bracket` gives `Bracket ×5 – Cat Tower 0.4` with the name of the printer profile. */
                     name: string;
                     /** @description The beds it gets, by their counts, such as `1,5,23`. */
                     counts: string;

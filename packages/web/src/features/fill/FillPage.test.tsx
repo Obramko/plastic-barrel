@@ -107,7 +107,10 @@ function plate(
   };
 }
 
-const BRACKET = plate('0001', 'Bracket ×4', TOWER.id);
+const BRACKET_ID = id('000a3');
+/** Named by hand, with its own printer and count. */
+const BRACKET = plate('0001', 'Bracket x1 – Cat Tower 0.4, PLA', TOWER.id);
+Object.assign(BRACKET.versions[0] as object, { yields: { [BRACKET_ID]: 1 } });
 const MOUSE = plate('0002', 'Laser mouse', MITTENS.id);
 const bed = (size: number) => ({
   printable_area: ['0x0', `${size}x0`, `${size}x${size}`, `0x${size}`],
@@ -138,6 +141,7 @@ const catalogPart = (end: string, name: string) => ({
 });
 const CLIP = catalogPart('000a1', 'Feather clip');
 const HANDLE = catalogPart('000a2', 'Wand handle');
+const PARTS = [CLIP, HANDLE, { ...CLIP, id: BRACKET_ID, name: 'Bracket' }];
 /** The parts the objects of a version were confirmed as. */
 let confirmed: Array<{ name: string; partId: string | null }>;
 /** A plate whose version gives these parts. */
@@ -257,7 +261,14 @@ function serve(files: Record<string, Uint8Array>, plates = [BRACKET, MOUSE]) {
       };
     }
     if (path === '/api/plates') return { status: 200, body: plates };
-    if (path === '/api/parts') return { status: 200, body: [CLIP, HANDLE] };
+    if (path === '/api/products') {
+      const lines = [
+        { partId: HANDLE.id, quantity: 1 },
+        { partId: CLIP.id, quantity: 3 },
+      ];
+      return { status: 200, body: [{ id: id('000d1'), name: 'Cat wand', lines }] };
+    }
+    if (path === '/api/parts') return { status: 200, body: PARTS };
     if (/^\/api\/plate-versions\/.+\/objects$/.test(path)) return { status: 200, body: confirmed };
     if (path === '/api/printer-profiles') {
       return { status: 200, body: profiles };
@@ -349,9 +360,9 @@ const numbered = ({ projects }: FillBody) => ({
     fileName: `${name} 2 Cat Tower 0.4`,
     beds: counts.map((count) => ({
       count,
-      name: `${name} 2 ×${count}`,
+      name: `${name} 2 ×${count} – Cat Tower 0.4`,
       plateId: id(`d${String(count).padStart(4, '0')}`),
-      plateName: `${name} 2 ×${count}`,
+      plateName: `${name} 2 ×${count} – Cat Tower 0.4`,
       made: count > 1,
     })),
   })),
@@ -379,9 +390,9 @@ describe('filling a bed', () => {
     expect(downloads[0]?.name).toBe('Bracket Cat Tower 0.4.3mf');
     const project = openProject(await bytesOf(0));
     expect(project.plates.map(({ name, parts }) => [name, parts[0]?.copies])).toEqual([
-      ['Bracket ×1', 1],
-      ['Bracket ×5', 5],
-      ['Bracket ×9', 9],
+      ['Bracket ×1 – Cat Tower 0.4', 1],
+      ['Bracket ×5 – Cat Tower 0.4', 5],
+      ['Bracket ×9 – Cat Tower 0.4', 9],
     ]);
     expect(
       screen.getByRole('link', { name: 'Download Bracket Cat Tower 0.4.3mf' }),
@@ -417,12 +428,12 @@ describe('filling a bed', () => {
 
     await user.click(screen.getByRole('button', { name: 'Download 2 projects' }));
     await waitFor(() => expect(downloads).toHaveLength(1));
-    expect(downloads[0]?.name).toBe('Bracket.zip');
+    expect(downloads[0]?.name).toBe('Bracket Cat Tower 0.4 + Mittens 180.zip');
     const files = unzipSync(await bytesOf(0));
     expect(Object.keys(files)).toEqual(['Bracket Cat Tower 0.4.3mf', 'Bracket Mittens 180.3mf']);
-    expect(openProject(files['Bracket Mittens 180.3mf'] as Uint8Array).settings.layer_height).toBe(
-      '0.3',
-    );
+    const mittens = openProject(files['Bracket Mittens 180.3mf'] as Uint8Array);
+    expect(mittens.settings.layer_height).toBe('0.3');
+    expect(mittens.plates[0]?.name).toBe('Bracket ×1 – Mittens 180');
   });
 
   it('shows every printer profile, and computes for the ticked ones only', async () => {
@@ -479,8 +490,8 @@ describe('filling a bed', () => {
     await user.click(screen.getByRole('radio', { name: 'Each on its own' }));
     expect(screen.queryByRole('textbox', { name: /^Clip/ })).not.toBeInTheDocument();
     await waitFor(() => expect(within(row).getAllByText(/^At most \d+ fit$/)).toHaveLength(2));
-    expect(within(row).getByRole('heading', { name: /^Bracket Handle/ })).toBeInTheDocument();
-    expect(within(row).getByRole('heading', { name: /^Bracket Clip/ })).toBeInTheDocument();
+    expect(within(row).getByRole('heading', { name: /^Handle/ })).toBeInTheDocument();
+    expect(within(row).getByRole('heading', { name: /^Clip/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download 2 projects' })).toBeEnabled();
   });
 
@@ -537,19 +548,26 @@ describe('filling a bed', () => {
     const user = userEvent.setup();
     const history = open(serve({ [versionOf(BRACKET)]: bracket }));
     await within(await rowOf('Cat Tower')).findByText('At most 9 fit');
-    await user.click(screen.getByRole('link', { name: 'Bracket ×4' }));
+    await user.click(screen.getByRole('link', { name: BRACKET.name }));
     const dialog = await screen.findByRole('dialog', { name: 'Leave without the projects?' });
     await user.click(within(dialog).getByRole('button', { name: 'Stay' }));
     expect(history.location.pathname).toMatch(/fill$/);
 
     await user.click(screen.getByRole('button', { name: 'Download the project' }));
     await waitFor(() => expect(downloads).toHaveLength(1));
-    await user.click(screen.getByRole('link', { name: 'Bracket ×4' }));
+    await user.click(screen.getByRole('link', { name: BRACKET.name }));
     await waitFor(() => expect(history.location.pathname).not.toMatch(/fill$/));
   });
 
   describe('for someone who may make plates', () => {
     it('creates the plates first and names the project as the farm says', async () => {
+      confirmed = [
+        { name: 'Handle_100_id_0_copy_0', partId: HANDLE.id },
+        ...[101, 102, 103].map((object) => ({
+          name: `Clip_${object}_id_1_copy_0`,
+          partId: CLIP.id,
+        })),
+      ];
       const user = userEvent.setup();
       rights = MAKER;
       answer = numbered;
@@ -570,7 +588,7 @@ describe('filling a bed', () => {
           versionId: versionOf(BRACKET),
           projects: [
             {
-              name: 'Bracket',
+              name: 'Cat wand',
               printerProfileId: TOWER.id,
               objects: [
                 { name: 'Handle & 100', count: 1 },
@@ -582,18 +600,17 @@ describe('filling a bed', () => {
         },
       ]);
       const most = asked[0]?.projects[0]?.counts[1];
-      expect(downloads[0]?.name).toBe('Bracket 2 Cat Tower 0.4.3mf');
+      expect(downloads[0]?.name).toBe('Cat wand 2 Cat Tower 0.4.3mf');
       expect(openProject(await bytesOf(0)).plates.map(({ name }) => name)).toEqual([
-        'Bracket 2 ×1',
-        `Bracket 2 ×${most}`,
+        'Cat wand 2 ×1 – Cat Tower 0.4',
+        `Cat wand 2 ×${most} – Cat Tower 0.4`,
       ]);
       expect(
         screen.getByText('1 plate was created on the farm. 1 bed goes to a plate that was there.'),
       ).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: `Bracket 2 ×${most}` })).toHaveAttribute(
-        'href',
-        expect.stringMatching(/^\/plates\//),
-      );
+      expect(
+        screen.getByRole('link', { name: `Cat wand 2 ×${most} – Cat Tower 0.4` }),
+      ).toHaveAttribute('href', expect.stringMatching(/^\/plates\//));
     });
 
     it('only downloads when asked to', async () => {
@@ -658,7 +675,7 @@ describe('filling a bed', () => {
       );
       expect(downloads[0]?.name).toBe('Bracket Cat Tower 0.4.3mf');
       await user.click(screen.getByRole('checkbox', { name: '5' }));
-      await user.click(screen.getByRole('link', { name: 'Bracket ×4' }));
+      await user.click(screen.getByRole('link', { name: BRACKET.name }));
       await waitFor(() => expect(history.location.pathname).not.toMatch(/fill$/));
     });
 
@@ -920,7 +937,7 @@ describe('filling a bed', () => {
       await within(row).findByText(/^At most \d+ fit$/);
       await user.click(screen.getByRole('button', { name: 'Download the project' }));
       await waitFor(() => expect(downloads).toHaveLength(1));
-      expect(downloads[0]?.name).toMatch(/^Cat wand Clip.* Cat Tower 0\.4\.3mf$/);
+      expect(downloads[0]?.name).toBe('Feather clip Cat Tower 0.4.3mf');
       expect(screen.queryByRole('button', { name: /^Take the part from/ })).not.toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Feather clip' })).toHaveAttribute(
         'href',

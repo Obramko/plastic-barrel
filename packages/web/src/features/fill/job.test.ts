@@ -12,7 +12,7 @@ const wanted = { counts: [1, 5], most: true };
 
 /** A job for what the page asks with these choices. */
 function jobOf(how: How, perSet: number[]): FillJob {
-  const groups = groupsOf('Cat wand', PARTS, how, perSet);
+  const groups = groupsOf(PARTS, how, perSet);
   const { versionId, ...request } = askOf('v1', groups, { wanted, spacing: 2, printers });
   return { versionId, request } as unknown as FillJob;
 }
@@ -47,7 +47,7 @@ describe('the choices of a job', () => {
     job.request.groups = job.request.groups.map(({ items }) => ({
       items: items.map(({ part, count }) => ({ count, part })),
     }));
-    const asked = askOf('v1', groupsOf('', PARTS, 'sets', [2, 5]), {
+    const asked = askOf('v1', groupsOf(PARTS, 'sets', [2, 5]), {
       wanted,
       spacing: 2,
       printers,

@@ -25,11 +25,13 @@ const copies = (name: string, count: number) =>
 
 describe('the names of a filled bed', () => {
   it('counts the copies on the bed', () => {
-    expect(fillBedName('Bracket', 5)).toBe('Bracket ×5');
+    expect(fillBedName('Bracket', 5, 'Cat Tower 0.4')).toBe('Bracket ×5 – Cat Tower 0.4');
   });
 
   it('leaves out a slash, after which OrcaSlicer forgets the project', () => {
-    expect(fillBedName('Bracket left/right', 5)).toBe('Bracket left right ×5');
+    expect(fillBedName('Bracket left/right', 5, 'Tom / Tim')).toBe(
+      'Bracket left right ×5 – Tom Tim',
+    );
   });
 
   it('names a file without what file systems refuse', () => {
@@ -48,6 +50,14 @@ describe('matchFillBed', () => {
   it('knows a bed by the job, the bed and the objects', () => {
     const wanted = bed();
     expect(matchFillBed(sent(), [bed({ count: 5 }), wanted])).toBe(wanted);
+  });
+
+  it('knows a bed by its printer too, also after the profile was renamed', () => {
+    const projectName = 'Bracket Cat Tower 0.4_Bracket ×3 – Cat Tower 0.4';
+    const plateKey = 'Bracket ×3 – Cat Tower 0.4';
+    expect(matchFillBed(sent({ projectName, plateKey }), [bed()])).not.toBeNull();
+    const other = 'Bracket ×3 – Mittens 180';
+    expect(matchFillBed(sent({ projectName, plateKey: other }), [bed()])).toBeNull();
   });
 
   it('knows a second download of the project', () => {

@@ -76,7 +76,7 @@ export function choicesOf(job: FillJob, parts: readonly SourcePart[]): Choices |
       : parts.map((_, part) => groups[0]?.items.find((item) => item.part === part)?.count ?? 0);
   const profiles = printers.map(({ printerProfileId }) => printerProfileId);
   const same =
-    JSON.stringify(groupsOf('', parts, how, perSet).map(({ items }) => items)) ===
+    JSON.stringify(groupsOf(parts, how, perSet).map(({ items }) => items)) ===
     JSON.stringify(groups.map(({ items }) => items.map(({ part, count }) => ({ part, count }))));
   if (!same || new Set(profiles).size !== profiles.length) return null;
   return {
