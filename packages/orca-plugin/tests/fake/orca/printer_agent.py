@@ -1,15 +1,25 @@
 """The parts of `orca.printer_agent` the plugin uses."""
 
+import json
+import re
 from dataclasses import dataclass
+
+import orca
 
 
 class PrinterAgentBase:
-    """The capability base: its stored config as OrcaSlicer's Config tab keeps it."""
+    """The capability base: its stored config as OrcaSlicer's Config tab keeps it, unless the printer
+    profile has one of its own. OrcaSlicer finds that one by the capability's exact name."""
 
     def __init__(self):
         self._config = "{}"
 
     def get_config(self):
+        values = {} if orca.host.bundle is None else orca.host.bundle.values
+        overrides = values.get("printer_plugin_config_overrides", "")
+        for entry in json.loads(re.sub(r"\\(.)", r"\1", overrides) or "[]"):
+            if (entry["plugin_key"], entry["capability"]) == ("plastic_barrel_orca", self.get_name()):
+                return json.dumps(entry["cap_config"])
         return self._config
 
     def save_config(self, config):

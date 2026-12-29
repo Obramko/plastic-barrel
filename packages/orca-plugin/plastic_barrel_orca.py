@@ -5,7 +5,7 @@
 # name = "plastic-barrel"
 # description = "Sends sliced plates to a Plastic Barrel farm through your slicer address, compressed and in parts."
 # author = "Plastic Barrel contributors"
-# version = "1.4.2"
+# version = "1.4.3"
 # type = "printer-connection"
 #
 # [tool.plastic-barrel]
@@ -48,9 +48,17 @@ from typing import Callable
 
 import orca
 
-VERSION = "1.4.2"
+VERSION = "1.4.3"
 AGENT_ID = "plastic-barrel"
 AGENT_NAME = "Plastic Barrel"
+# OrcaSlicer files the agent's settings under the capability's name, finds them by that exact name, and
+# drops those whose name is not the agent's ID when a profile's printer agent changes. So it stays the
+# ID and never follows the product's name.
+CAPABILITY_NAME = AGENT_ID
+# What plugins 1.4.1 and 1.4.2 called the capability; settings saved with them are still under it.
+LATER_CAPABILITY_NAME = "Plastic Barrel"
+# OrcaSlicer's key of a plugin installed from a file: the file's name.
+PLUGIN_KEY = os.path.splitext(os.path.basename(__file__))[0]
 
 # Status codes OrcaSlicer understands (bambu_networking.hpp).
 SUCCESS = 0
@@ -112,9 +120,15 @@ STRINGS: dict[str, dict[str, str]] = {
             "The address in the printer profile is not a farm slicer address. "
             "Copy it from the farm's slicer address dialog."
         ),
+        "host_not_a_farm_address": (
+            "The plugin has no farm address of its own in this printer profile, and the profile's "
+            "printer host is not one. In the profile, press Configure… next to Capabilities and paste "
+            "the settings from the farm's slicer address dialog."
+        ),
         "no_address": "Paste the farm address and key into the Plastic Barrel settings of the printer profile.",
         "no_key": "The farm key is missing. Paste it into the Plastic Barrel settings of the printer profile.",
         "device_no_address": "Plastic Barrel: farm address not set",
+        "device_host_not_a_farm_address": "Plastic Barrel: farm address not set",
         "device_no_key": "Plastic Barrel: farm key not set",
         "device_not_a_farm_address": "Plastic Barrel: not a farm slicer address",
         "device_refused": "Plastic Barrel: the farm refused the key",
@@ -196,9 +210,15 @@ STRINGS: dict[str, dict[str, str]] = {
             "Адреса в профілі принтера не є адресою ферми для слайсера. "
             "Скопіюйте її з вікна адреси для слайсера на фермі."
         ),
+        "host_not_a_farm_address": (
+            "У цьому профілі принтера плагін не має власної адреси ферми, а хост принтера в профілі "
+            "не є нею. У профілі натисніть «Configure…» біля «Capabilities» і вставте налаштування "
+            "з вікна адреси для слайсера на фермі."
+        ),
         "no_address": "Вставте адресу ферми й ключ у налаштування Plastic Barrel профілю принтера.",
         "no_key": "Немає ключа ферми. Вставте його в налаштування Plastic Barrel профілю принтера.",
         "device_no_address": "Plastic Barrel: адресу ферми не задано",
+        "device_host_not_a_farm_address": "Plastic Barrel: адресу ферми не задано",
         "device_no_key": "Plastic Barrel: ключ ферми не задано",
         "device_not_a_farm_address": "Plastic Barrel: це не адреса ферми для слайсера",
         "device_refused": "Plastic Barrel: ферма не прийняла ключ",
@@ -1179,6 +1199,7 @@ button:disabled{opacity:.5;cursor:default;}
   key.addEventListener('input', function () { status.textContent = ''; });
   window.orca.onConfig(function (config) {
     stored = config || {};
+    if (!stored.address && s.later) stored = s.later;
     address.value = typeof stored.address === 'string' ? stored.address : '';
     key.value = typeof stored.apiKey === 'string' ? stored.apiKey : '';
     sendProject.checked = stored.send_project_with_each_plate !== false;
@@ -1202,11 +1223,13 @@ button:disabled{opacity:.5;cursor:default;}
 """
 
 
-def settings_html(language: str, last_check: str | None = None) -> str:
+def settings_html(language: str, last_check: str | None = None, later: dict | None = None) -> str:
     """The form that edits the agent's settings in a printer profile, in OrcaSlicer's theme, with
-    how the last look at the farm went."""
+    how the last look at the farm went. It starts from `later`, the settings kept under the later
+    name, when OrcaSlicer has no address under the capability's own."""
     strings = STRINGS.get(language, STRINGS["en"])
-    data = {k: strings.get(k, STRINGS["en"][k]) for k in STRINGS["en"] if k.startswith("settings_")}
+    data: dict = {k: strings.get(k, STRINGS["en"][k]) for k in STRINGS["en"] if k.startswith("settings_")}
+    data["later"] = later
     data["last_check"] = (
         "" if last_check is None else text(language, "last_check", result=last_check)
     )
@@ -1291,6 +1314,41 @@ def preset_print_host() -> tuple[str, str, str]:
     return host, port, key
 
 
+def later_settings(entries: object) -> dict | None:
+    """The settings plugins 1.4.1 and 1.4.2 left among OrcaSlicer's stored `entries`. Those without an
+    address do not count: OrcaSlicer stores `get_default_config` itself when it loads a plugin."""
+    for entry in entries if isinstance(entries, list) else []:
+        if (
+            isinstance(entry, dict)
+            and entry.get("plugin_key") == PLUGIN_KEY
+            and entry.get("capability") == LATER_CAPABILITY_NAME
+            and isinstance(entry.get("cap_config"), dict)
+            and entry["cap_config"].get(ADDRESS)
+        ):
+            return entry["cap_config"]
+    return None
+
+
+def preset_later_settings() -> dict | None:
+    """`later_settings` of the printer profile being edited."""
+    try:
+        preset = orca.host.preset_bundle().current_printer_preset()
+        # OrcaSlicer answers a text setting escaped, as it writes one into a file.
+        escaped = preset.config_value("printer_plugin_config_overrides") or ""
+        plain = re.sub(r"\\(.)", lambda m: {"n": "\n", "r": "\r"}.get(m[1], m[1]), escaped)
+        return later_settings(json.loads(plain))
+    except Exception:  # noqa: BLE001 - no GUI yet, the API changed, or nothing stored
+        return None
+
+
+def file_later_settings(path: str) -> dict | None:
+    """`later_settings` for every printer profile, which OrcaSlicer keeps in a file of its own."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            return later_settings(json.load(file).get("config"))
+    except Exception:  # noqa: BLE001 - no such file, or OrcaSlicer changed or refuses it
+        return None
+
 
 def orca_temp_folder(
     environment: dict | None = None, uid: int | None = None, windows: bool | None = None
@@ -1339,6 +1397,12 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         self.work_dir = os.path.join(
             os.path.dirname(os.path.abspath(__file__)), "plastic-barrel-outgoing"
         )
+        # OrcaSlicer's settings for every printer profile, beside the plugins' folders.
+        self.config_file = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config.json"
+        )
+        # What the file has under the later name; nothing writes there any more, so read once.
+        self.later_settings: dict | None = None
         self.read_print_host: Callable[[], tuple[str, str, str]] = preset_print_host
         self.make_farm: Callable[[Address], Farm] = Farm
         self.sleep: Callable[[float], None] = time.sleep
@@ -1347,7 +1411,7 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
     # ---- identity ------------------------------------------------------------------------------
 
     def get_name(self) -> str:
-        return AGENT_NAME
+        return CAPABILITY_NAME
 
     def get_default_config(self):
         return {ADDRESS: "", API_KEY: "", SEND_PROJECT: True}
@@ -1357,15 +1421,25 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
 
     def get_config_ui(self):
         self._read_app_language()
-        return settings_html(self.language(), self.last_check)
+        return settings_html(self.language(), self.last_check, self._later_settings())
 
     def settings(self) -> dict:
-        """The agent's settings in the printer profile being edited; empty when it has none."""
+        """The agent's settings in the printer profile being edited; empty when it has none. Without
+        an address in them, those kept under the later name count."""
         try:
             config = json.loads(self.get_config())
         except Exception:  # noqa: BLE001 - no stored config, or a host without the call
-            return {}
-        return config if isinstance(config, dict) else {}
+            config = None
+        own = config if isinstance(config, dict) else {}
+        return own if own.get(ADDRESS) else self._later_settings() or own
+
+    def _later_settings(self) -> dict | None:
+        in_profile = preset_later_settings()
+        if in_profile is not None:
+            return in_profile
+        if self.later_settings is None:
+            self.later_settings = file_later_settings(self.config_file) or {}
+        return self.later_settings or None
 
     def send_project_enabled(self) -> bool:
         """The setting **Send the project with each plate**, on unless the person turned it off."""
@@ -1388,7 +1462,7 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         else:
             return None, "no_address"
         if address is None:
-            return None, "not_a_farm_address"
+            return None, "not_a_farm_address" if configured != "" else "host_not_a_farm_address"
         if address.key == "":
             return None, "no_key"
         return address, None
@@ -1801,7 +1875,7 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         stop: threading.Event,
     ) -> dict:
         if self.address is None:
-            raise FarmError(-1, None, text(self.language(), "not_a_farm_address"))
+            raise FarmError(-1, None, text(self.language(), self.address_problem or "not_a_farm_address"))
         if self.info is None and not self.old_farm:
             problem = self.refresh_info()
             if problem is not None:

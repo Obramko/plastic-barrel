@@ -129,7 +129,7 @@ class AgentTest(unittest.TestCase):
         self.connect()
         [(status, _, message)] = self.record.calls["local_connect"]
         self.assertEqual(status, 1)
-        self.assertIn("not a farm slicer address", message)
+        self.assertIn("no farm address of its own", message)
 
     def test_the_connection_check_asks_the_farm_and_sends_nothing(self):
         self.connect()
