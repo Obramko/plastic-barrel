@@ -8853,6 +8853,10 @@ msgstr "Every part gets projects of its own."
 msgid "Every part has 0, so there is nothing to lay out."
 msgstr "Every part has 0, so there is nothing to lay out."
 
+#: src/features/fill/FillPage.tsx
+msgid "Every part is an object of its own, so one can be changed without the rest."
+msgstr "Every part is an object of its own, so one can be changed without the rest."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "every part is good"
 msgstr "every part is good"
@@ -11181,6 +11185,10 @@ msgstr "Inherited: yes"
 #: src/features/notification-settings/QuietSettings.tsx
 msgid "Inside quiet hours"
 msgstr "Inside quiet hours"
+
+#: src/features/fill/FillPage.tsx
+msgid "Instances"
+msgstr "Instances"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgctxt "bed measurement run"
@@ -16798,6 +16806,10 @@ msgstr "Parts"
 msgid "Parts in one kit"
 msgstr "Parts in one kit"
 
+#: src/features/fill/FillPage.tsx
+msgid "Parts in the project"
+msgstr "Parts in the project"
+
 #: src/features/production/OrderDatesFields.tsx
 msgid "Parts in total"
 msgstr "Parts in total"
@@ -20095,6 +20107,10 @@ msgstr "Sent to repair"
 msgid "sent with “Upload and print”"
 msgstr "sent with “Upload and print”"
 
+#: src/features/fill/FillPage.tsx
+msgid "Separate copies"
+msgstr "Separate copies"
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Separate tags with commas, such as big-bed, 0.6-nozzle."
@@ -23306,6 +23322,10 @@ msgstr "The part is printed in one colour. Plates and orders treat it as a singl
 msgid "The part loses the colour “{removedName}”. A colour that an order or a plate version uses cannot be removed."
 msgstr "The part loses the colour “{removedName}”. A colour that an order or a plate version uses cannot be removed."
 
+#: src/features/fill/FillPage.tsx
+msgid "The parts are instances of one object in OrcaSlicer, so a change to one is a change to all."
+msgstr "The parts are instances of one object in OrcaSlicer, so a change to one is a change to all."
+
 #: src/features/queues/SplitDialog.tsx
 msgid "The parts go into a new row of the same order, last in the queue you choose. This row keeps what it has made."
 msgstr "The parts go into a new row of the same order, last in the queue you choose. This row keeps what it has made."
@@ -24203,6 +24223,10 @@ msgstr "The search broke off"
 msgid "The search ended with an error on the server. “Search more” starts it again."
 msgstr "The search ended with an error on the server. “Search more” starts it again."
 
+#: src/features/fill/ServerState.tsx
+msgid "The search on the server stopped before its end. The beds found so far are here."
+msgstr "The search on the server stopped before its end. The beds found so far are here."
+
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
 msgid "The server cannot reach this camera."
@@ -24649,10 +24673,6 @@ msgstr "The server refused it."
 #: src/features/farm/states.tsx
 msgid "The server restarted"
 msgstr "The server restarted"
-
-#: src/features/fill/ServerState.tsx
-msgid "The server restarted during the search. The beds found so far are here."
-msgstr "The server restarted during the search. The beds found so far are here."
 
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "The server restarted meanwhile, so it is not known whether this was finished."

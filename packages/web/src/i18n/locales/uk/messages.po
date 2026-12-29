@@ -8853,6 +8853,10 @@ msgstr "Кожна деталь отримає власні проєкти."
 msgid "Every part has 0, so there is nothing to lay out."
 msgstr "Для всіх деталей стоїть 0, тож розкладати нічого."
 
+#: src/features/fill/FillPage.tsx
+msgid "Every part is an object of its own, so one can be changed without the rest."
+msgstr "Кожна деталь є власним об’єктом, тож одну можна змінити, не чіпаючи решти."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "every part is good"
 msgstr "усі деталі придатні"
@@ -11181,6 +11185,10 @@ msgstr "Успадковано: так"
 #: src/features/notification-settings/QuietSettings.tsx
 msgid "Inside quiet hours"
 msgstr "У тихі години"
+
+#: src/features/fill/FillPage.tsx
+msgid "Instances"
+msgstr "Екземпляри (instances)"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgctxt "bed measurement run"
@@ -16798,6 +16806,10 @@ msgstr "Деталі"
 msgid "Parts in one kit"
 msgstr "Деталі в одному комплекті"
 
+#: src/features/fill/FillPage.tsx
+msgid "Parts in the project"
+msgstr "Деталі в проєкті"
+
 #: src/features/production/OrderDatesFields.tsx
 msgid "Parts in total"
 msgstr "Деталей усього"
@@ -20095,6 +20107,10 @@ msgstr "Відправлено на ремонт"
 msgid "sent with “Upload and print”"
 msgstr "надіслано з «Завантажити й друкувати»"
 
+#: src/features/fill/FillPage.tsx
+msgid "Separate copies"
+msgstr "Окремі копії"
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Separate tags with commas, such as big-bed, 0.6-nozzle."
@@ -23306,6 +23322,10 @@ msgstr "Деталь друкується одним кольором. Плит�
 msgid "The part loses the colour “{removedName}”. A colour that an order or a plate version uses cannot be removed."
 msgstr "Деталь втратить колір «{removedName}». Колір, який використовує замовлення або версія плити, вилучити не можна."
 
+#: src/features/fill/FillPage.tsx
+msgid "The parts are instances of one object in OrcaSlicer, so a change to one is a change to all."
+msgstr "Деталі є екземплярами одного об’єкта в OrcaSlicer, тож зміна однієї змінює всі."
+
 #: src/features/queues/SplitDialog.tsx
 msgid "The parts go into a new row of the same order, last in the queue you choose. This row keeps what it has made."
 msgstr "Деталі підуть у новий рядок того самого замовлення, останнім у вибраній черзі. Надруковане лишається в цьому рядку."
@@ -24203,6 +24223,10 @@ msgstr "Пошук обірвався"
 msgid "The search ended with an error on the server. “Search more” starts it again."
 msgstr "Пошук на сервері обірвався через помилку. «Шукати ще» почне його знову."
 
+#: src/features/fill/ServerState.tsx
+msgid "The search on the server stopped before its end. The beds found so far are here."
+msgstr "Пошук на сервері зупинився, не закінчивши. Уже знайдені столи тут."
+
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
 msgid "The server cannot reach this camera."
@@ -24649,10 +24673,6 @@ msgstr "Сервер відмовив."
 #: src/features/farm/states.tsx
 msgid "The server restarted"
 msgstr "Сервер перезапустився"
-
-#: src/features/fill/ServerState.tsx
-msgid "The server restarted during the search. The beds found so far are here."
-msgstr "Сервер перезапустився під час пошуку. Уже знайдені столи збереглися."
 
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "The server restarted meanwhile, so it is not known whether this was finished."

@@ -22,8 +22,8 @@ Goals:
 
 Not goals: slicing on the farm, choosing print settings for a person, filling several beds with one large order.
 
-It fails if a project loses something the person set on the part (painted supports, a modifier, four walls), or if
-parts on a bed touch.
+It fails if a project loses something the person set on the part (painted supports, a modifier, four walls), brings
+along settings nobody chose, or if parts on a bed touch.
 
 ## 2. The way through
 
@@ -53,13 +53,20 @@ settings.
 
 The counts are shared by all printers (owner). The page offers 1, 5, 10, 20 and **As many as fit**, all ticked, and
 **Add a count** for any other number. A count that does not fit a printer is left out for it, and the page says so. A
-count equal to the largest one gives one bed, not two. Each count is a bed of the project, named "Bracket ×5".
+count equal to the largest one gives one bed, not two. Each count is a bed of the project, named "Bracket ×5 – Cat
+Tower 0.4".
+
+**Names** (owner, after the first release: beds made from a plate named by hand carried its printer and count). A name
+is put together from what is on the bed: the parts, the count and the printer profile. The name of the source plate is
+not used and not parsed. A part goes by its name on the farm, or by its object's when the farm does not know it. A set
+that is exactly one product takes the product's name, any other the names of its parts: "Handle + 3 Clip". Two groups
+with one name are told apart by a number. The archive of several projects has the names and the printers.
 
 ### 2.3 Printers
 
 All profiles of the farm are listed with a checkbox, grouped by printer model (owner, after the first release: a
-button that added a printer went unnoticed). The profile of the source is ticked, or those of the search on the server.
-Only ticked profiles are searched for. A profile that is not ticked takes one line: its name and bed.
+button that added a printer went unnoticed). The profile of the source is ticked, or those of the search on the
+server. Only ticked profiles are searched for. A profile that is not ticked takes one line: its name and bed.
 
 The model of the source comes first, then models with a profile that has a project, then the others, by name; the same
 order holds within a model. Ticking a profile does not move it. A model with one profile has no heading, since the
@@ -74,9 +81,9 @@ A ticked profile has:
 - **Search more** once the search has ended, since a longer one may find another copy.
 
 A profile without any project is listed but cannot be ticked: "No project for this profile yet. Send any plate for it
-from OrcaSlicer." A version with fewer filaments than the part uses can be chosen and is then refused with that reason:
-the list does not know a project's filaments before it is read. Versions of archived plates are left out, except the
-source.
+from OrcaSlicer." A version with fewer filaments than the part uses can be chosen and is then refused with that
+reason: the list does not know a project's filaments before it is read. Versions of archived plates are left out,
+except the source.
 
 A copy or mirror profile has its own narrower bed. Counts are parts on that bed, and a line says that two heads print,
 so one print gives twice as many.
@@ -92,17 +99,20 @@ Two choices (owner):
 One project downloads as a 3MF, several as one zip. The page then lists the projects with a download for each. Without
 the right to make plates only the second choice is there.
 
+**Parts in the project** (owner: instances misbehave in OrcaSlicer's window) is **Separate copies** by default, or
+**Instances**. The device remembers it.
+
 ### 2.4 From a part
 
 `/plates/<id>/fill?part=<id>` is the page for a person who came for one part.
 
-- **Which plate.** Active plates whose shown version gives the part and has a project to take it from. Those with
-  only this part come first, then the newest version. With more than one, **Take the part from** at the top of the page
+- **Which plate.** Active plates whose shown version gives the part and has a project to take it from. Those with only
+  this part come first, then the newest version. With more than one, **Take the part from** at the top of the page
   lists them.
 - **What is laid out.** One of the part and none of the others, in "Together, in sets". The parts of the objects are
   those confirmed on the version. When none of them is the part, the page says so and begins with the plate as it is.
-- **A search on the server.** One that lays out the part by itself is shown as it was left. Any other gives way to
-  the part.
+- **A search on the server.** One that lays out the part by itself is shown as it was left. Any other gives way to the
+  part.
 - Once the person changes the parts, the address loses `part`, so that a reload keeps their choice.
 - Without such a plate the button is off with the reason: no plate gives the part, none has a project, or the farm
   cannot use the projects they have.
@@ -112,6 +122,10 @@ the right to make plates only the second choice is there.
 A farm setting, `fillComputeAt` (owner): **Let people choose** (default), **Always in the browser**, **Always on the
 server**. It is in Farm settings, Files. With the default the page shows **Compute: In the browser | On the server**,
 starting with the browser; the device remembers the last choice.
+
+Moving a search that has begun goes on with it in the new place at once, with the layouts found so far (owner). The
+page sends the server what the browser found, and pauses the server's job when the browser takes over. A search ended
+with **Enough** stays ended.
 
 **In the browser** a worker does everything. Closing the tab loses the search; leaving the page asks first.
 
@@ -129,8 +143,8 @@ Both ways run the same code, and a layout looks the same whichever made it.
 ## 4. The library
 
 The npm package [`platenest`](https://github.com/kainpl/platenest), which depends on nothing from plastic-barrel. The
-TypeScript part and the module were written for this feature and went to its author; until version 0.4.0 the farm kept a
-copy of them in `packages/nest`. What only the farm needs is in `packages/fill`, such as the brim around an outline.
+TypeScript part and the module were written for this feature and went to its author; until version 0.4.0 the farm kept
+a copy of them in `packages/nest`. What only the farm needs is in `packages/fill`, such as the brim around an outline.
 
 | Part | What it does |
 |---|---|
@@ -149,7 +163,10 @@ For each printer: the grid first, then the bitmap packer, then, on a rectangular
 starting at one more than the best so far. It stops as soon as a count fits and tries the next. The search ends 30
 seconds after the last better result, or after two minutes. **Search more** gives it another such run. For a fixed
 count the first method that fits wins, in that order, because a grid is easier to clear than a puzzle. The finished
-group is moved to the middle of the free area.
+group is moved to the middle of the bed in the project, or as near to it as the excluded areas allow. That holds for a
+count taken out of a larger layout too. The farm's bed can be a little smaller than the one in the project: from nine
+tenths of it in both directions the farm's bed lies in the middle of the project's. A smaller one, such as half a bed
+of a copy mode, is where the farm says.
 
 Every layout is checked on the exact outlines before it is shown: spacing, overlap, bed and excluded areas. One that
 fails is dropped, whichever method made it.
@@ -182,18 +199,24 @@ Sparrow, jagua-rs and the other crates in the module with theirs. Both files are
 ## 5. The project it writes
 
 - The objects of the source are copied as they are: mesh, modifiers, painted supports and seams, colours, and the
-  settings changed on the object. A bed only adds instances of them, turned and moved, on top of the transform the
-  part already had.
+  settings changed on the object. A bed adds copies of them, turned and moved, on top of the transform the part
+  already had: objects of their own that show the same mesh file, or instances of one object. A mesh is in the file
+  once either way: a project of 59 balls of yarn with 190,000 triangles each took 2.5 MB both ways.
 - `project_settings.config` is the one of the chosen version, with two keys set: `print_order` to `best_of` (owner),
   so that each layer ends near where it began, and `print_sequence` to `by layer`, since by-object printing needs far
   more room.
-- When the settings come from another version than the source, everything that describes the part itself comes from
-  the source: walls, top and bottom layers, infill, supports and brim. Where the source's value differs from the
-  chosen version's, it is written as a setting of the object, whether the person changed it or not. So a bracket with
-  20 % infill and no supports stays that way when the chosen file is a scratching post with supports. A setting
-  already on the object wins. Speeds, temperatures, line widths and layer height come from the chosen version.
-- The beds are named as in 2.2, and the file "Bracket Cat Tower 0.4.3mf", after the source plate and the profile. In
-  **Each on its own**, and in a set of one of several parts, the part's name is added.
+- When the settings come from another version than the source and **its plate has the same part**, everything comes
+  from there, with the settings, volumes' settings and layer heights of its object, and nothing from the source
+  (owner, after the first release). The same part has the same mesh, by the number of triangles and the volume, or an
+  object of the same name. When only the name is the same, the layer heights and the settings of volumes stay the
+  source's, since they belong to a shape.
+- When **that plate does not have the part**, the object keeps its own settings, and of the settings that describe a
+  part (walls, top and bottom layers, infill, supports and brim) it brings those that a person changed in the source.
+  They are the ones OrcaSlicer lists in `different_settings_to_system`. What only the presets of two printers differ
+  in stays behind: the first release put ten such settings on a part, one of them about fuzzy skin. Speeds,
+  temperatures, line widths and layer height come from the chosen version.
+- The room a brim takes follows the settings the part gets.
+- The beds are named as in 2.2, and the file "Bracket Cat Tower 0.4.3mf", after the parts and the profile.
 
 A bed that would print a prime tower, so several filaments with `enable_prime_tower` on, is refused with that reason:
 the tower's size is known only after slicing. So is a spiral vase, which prints one object at a time.
@@ -213,14 +236,15 @@ sent. It says "Waiting for its file from OrcaSlicer" and does not print.
 that plate: ×1 of a one-bracket plate makes nothing new. A bed with the same name, profile and contents as an earlier
 one keeps that plate while it is active, so filling the same part twice makes no copies. An active plate made by hand
 with the bed's name and the same parts is taken as well. When only the contents differ, such as ×5 of sets with two
-clips instead of three, the project and its beds get the next number: "Cat wand 2 ×5".
+clips instead of three, the project and its beds get the next number: "Cat wand 2 ×5 – Cat Tower 0.4".
 
 **How a sent bed finds its plate.** OrcaSlicer names a job after the project's file and the bed, "Bracket Cat Tower
-0.4_Bracket ×5", so an ordinary slicer plate link cannot be made ahead: its name would never match. The plugin's
-lookup and the receiving of a file look among the waiting beds of the profile instead. A bed fits when its name is the
-slicer plate's name, the job's name starts with the project's (compared without the characters OrcaSlicer drops), and
-the objects and their counts are the same. A second download, "Bracket Cat Tower 0.4 (1).3mf", still fits. An existing
-link is looked up first, and what a person picks in the plugin's window wins over both.
+0.4_Bracket ×5 – Cat Tower 0.4", so an ordinary slicer plate link cannot be made ahead: its name would never match.
+The plugin's lookup and the receiving of a file look among the waiting beds of the profile instead. A bed fits when
+its name is the slicer plate's name, the job's name starts with the project's (compared without the characters
+OrcaSlicer drops), and the objects and their counts are the same. A second download, "Bracket Cat Tower 0.4 (1).3mf",
+still fits. An existing link is looked up first, and what a person picks in the plugin's window wins over both.
+Separate copies and instances count alike. Beds named before the printer was part of the name still fit.
 
 **The first version.** The person who made the plates has already said what goes there, so a bed that fits becomes
 version 1 by itself, whatever the automatic versions setting says. The parts of its objects are those confirmed on the
@@ -235,11 +259,12 @@ today.
 
 | Route | Does | Needs |
 |---|---|---|
-| `POST /api/fills` | starts a server job: source version, parts, counts, spacing, printers | `files.upload` |
+| `POST /api/fills` | starts a server job: source version, parts, counts, spacing, printers, and layouts found elsewhere | `files.upload` |
+| `POST /api/fills/{id}/pause` | ends the search but not as enough, for another place to go on | its maker |
 | `GET /api/fills?plateId=` | the person's latest job for a plate | `files.upload` |
 | `GET /api/fills/{id}` | state, place in the queue, layouts so far | its maker |
 | `POST /api/fills/{id}/stop`, `/more` | stops the search or runs it again, for one printer or all | its maker |
-| `GET /api/fills/{id}/projects/{n}` | the assembled 3MF | its maker |
+| `GET /api/fills/{id}/projects/{n}` | the assembled 3MF, `as` separate `copies` or `instances` | its maker |
 | `GET /api/plate-versions/{id}/objects` | which part each object of the version's file is | `catalog.view` |
 | `POST /api/plates/fill` | makes the plates and remembers their beds | `catalog.manage`, `files.confirm` |
 
@@ -312,21 +337,23 @@ slicing them once in OrcaSlicer by hand. Search tests stop at a given count, not
 ## 12. Order of work
 
 Stacked pull requests in stages (owner), in the order of the plan: the shared cases, the module and the TypeScript
-library first, then the page, the plates and the server jobs. The stage with the plates starts with one real send of a named bed from OrcaSlicer's window
-through the plugin to a test farm, since the names in section 6 come from the plugin's code. User documentation in
-both languages and its screenshots go with the page they describe.
+library first, then the page, the plates and the server jobs. The stage with the plates starts with one real send of a
+named bed from OrcaSlicer's window through the plugin to a test farm, since the names in section 6 come from the
+plugin's code. User documentation in both languages and its screenshots go with the page they describe.
 
 ## 13. Decided alone
 
 - The settings list holds only versions with a project. Rebuilding a project from the settings in a gcode is left out.
 - Search limits: 30 seconds without a better result, two minutes in all, one server job at a time, seven days kept.
 - An existing plate is reused when the same bed with the same contents is made again.
-- Walls, infill, supports and brim always follow the source part, never the file chosen for its settings.
+- A bed made from two source plates of the same part is one plate: its name no longer tells them apart.
+- Plates made with a wrong name before keep it.
 - A bed that fits a waiting plate becomes its first version without a question.
 - Beds with a prime tower or a spiral vase are refused.
 - Parts turn by quarter turns only.
 - Counts 1, 5, 10, 20 and "As many as fit" are ticked at first.
-- `files.upload` is enough to compute on the server. Without it the page computes in the browser, whatever the setting.
+- `files.upload` is enough to compute on the server. Without it the page computes in the browser, whatever the
+  setting.
 - A person has one job for a plate, and asking again changes it: beds for the same printer, file, parts and spacing
   stay. A job for another plate ends the unfinished one and leaves its beds.
 - The page sends a change to the server by itself, about a second after the last one. Opening the page with a job only
