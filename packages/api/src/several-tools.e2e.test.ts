@@ -10,6 +10,8 @@ let operator: string;
 let twins: { id: string; sim: MoonrakerSim };
 let luna: { id: string; sim: MoonrakerSim };
 let versionId: string;
+/** The same plate for a bed the farm heats before the print. */
+let heatedVersionId: string;
 let firstId: number;
 let secondId: number;
 let thirdId: number;
@@ -96,6 +98,7 @@ beforeAll(async () => {
         'gcode_macro T0',
         'gcode_macro T1',
         'save_variables',
+        'heater_bed',
         'toolhead',
         'print_stats',
       ]);
@@ -117,19 +120,24 @@ beforeAll(async () => {
   });
   const stored = await t.files.put(Readable.from([Buffer.from('G1 X1\n')]), GCODE_KIND);
   const handle = await t.parts.get(farm.handle);
-  const version = await t.plates.addVersion(plate.id, {
-    yields: { [farm.handle]: 4 },
-    slots: [
-      { slot: 0, filamentProfileId: filament.id, grams: 30 },
-      { slot: 1, filamentProfileId: filament.id, grams: 12 },
-    ],
-    roles: [{ partId: farm.handle, roleId: handle?.roles[0]?.id ?? '', slot: 0 }],
-    durationS: 600,
-  });
-  await t.database.db.transaction().execute(async (trx) => {
-    await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
-  });
-  versionId = version.id;
+  const addVersion = async (bedTempC?: number) => {
+    const version = await t.plates.addVersion(plate.id, {
+      yields: { [farm.handle]: 4 },
+      slots: [
+        { slot: 0, filamentProfileId: filament.id, grams: 30 },
+        { slot: 1, filamentProfileId: filament.id, grams: 12 },
+      ],
+      roles: [{ partId: farm.handle, roleId: handle?.roles[0]?.id ?? '', slot: 0 }],
+      durationS: 600,
+      ...(bedTempC === undefined ? {} : { bedTempC }),
+    });
+    await t.database.db.transaction().execute(async (trx) => {
+      await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
+    });
+    return version.id;
+  };
+  heatedVersionId = await addVersion(60);
+  versionId = await addVersion();
 });
 
 afterEach(async () => {
@@ -275,6 +283,31 @@ describe('a start on several tools', () => {
       expect.objectContaining({ slot: 1, spoolId: String(thirdId) }),
     ]);
     twins.sim.setActiveSpool(firstId);
+  });
+
+  it('a spool changed while the bed heats is a change once the print runs', async () => {
+    const started = await send('POST', `/api/printers/${twins.id}/print`, {
+      versionId: heatedVersionId,
+      spool: null,
+      overrideBlock: false,
+      power: 'wait',
+    });
+    expect(started.statusCode, started.body).toBe(202);
+    const { runId } = started.json();
+    const run = () => farm.t.runs.get(runId);
+    const view = () => farm.t.farm.view(twins.id);
+    await until('the pre-heat', async () => (await run())?.state === 'preheating');
+    twins.sim.setActiveSpool(thirdId);
+    await until('the spool on T0', () => view()?.tools?.[0]?.spool?.id === String(thirdId));
+    expect((await run())?.spoolChanges).toEqual([]);
+    await until('a bed target', () => (view()?.snapshot.heaters[0]?.target ?? 0) > 0);
+    twins.sim.heatUp();
+    await until('the change', async () => ((await run())?.spoolChanges ?? []).length > 0);
+    expect(await run()).toMatchObject({
+      state: 'printing',
+      slots: [{ spoolId: String(firstId) }, { spoolId: String(secondId) }],
+      spoolChanges: [{ slot: 0, spoolId: String(thirdId) }],
+    });
   });
 
   it('a spool confirmed for a tool that is not the active one records no change', async () => {

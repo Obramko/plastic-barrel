@@ -138,7 +138,7 @@ export class RunTracker {
   readonly #deps: RunTrackerDeps;
   readonly #chains = new Map<string, Promise<void>>();
   readonly #signals = new Map<string, string>();
-  /** The active spool last seen during a printer's run. */
+  /** The active spool last seen during a printer's run, its start included. */
   readonly #activeSpools = new Map<string, { runId: string; spoolId: string }>();
   /** A version a print announced before the printer showed the print, by printer. */
   readonly #heard = new Map<string, string>();
@@ -410,6 +410,7 @@ export class RunTracker {
       await this.#adopt(view);
       return;
     }
+    if (UNFINISHED_STARTS.has(run.state)) this.#noteFirstSpool(run, view);
     const { connection, klippy, job } = view.snapshot;
     // Until Klipper is ready the job in a snapshot is empty or old, and says nothing.
     let step = followJob(run, job, klippy === 'ready' ? connection : 'connecting');
@@ -874,11 +875,23 @@ export class RunTracker {
   }
 
   /**
+   * Keeps the spool that is active as a start begins, for `#recordSpool` to tell a change from. The
+   * bed may heat for minutes before the print, and the printer may print for a moment before its run
+   * is followed: a spool changed by then is a change, not the spool the print began with.
+   */
+  #noteFirstSpool(run: PrintRun, { id, spool }: PrinterView): void {
+    if (this.#activeSpools.get(id)?.runId === run.id) return;
+    if (spool === null || spool.source !== 'spoolman' || spool.id === null) return;
+    this.#activeSpools.set(id, { runId: run.id, spoolId: spool.id });
+  }
+
+  /**
    * The active spool changing during the print is a change of the slot printing (spec 4.2). A spool
    * some slot has already is a tool change, which a macro may follow with the active spool. On
    * several tools the spools a person confirmed need not include the active one, so only a change
-   * from the spool first seen counts. The spool of a head the print does not use is none either, nor
-   * is one that no head of the printer has (untracked filament per head design 2.5a).
+   * from the spool first seen, as the start began, counts. The spool of a head the print does not use
+   * is none either, nor is one that no head of the printer has (untracked filament per head design
+   * 2.5a).
    */
   async #recordSpool(run: PrintRun, view: PrinterView): Promise<void> {
     const { spool } = view;
