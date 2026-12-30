@@ -82,6 +82,7 @@ import {
   profileOf,
   type StartCheckDeps,
   spoolsBySlot,
+  spoolsToPut,
   startChecks,
   startsPerTool,
   type ToolSpool,
@@ -293,7 +294,7 @@ const Preview = Type.Object({
     }),
     {
       description:
-        'For a version fed by several tools, or of one slot on a printer that keeps a spool per tool, the spool of each tool it uses (M2b spec 6.2): what `spools` of the query names, else what the printer keeps; empty for any other version. A person confirms them in `spools` of the start; a spool named for an empty tool or one without tracking goes on that tool when the print starts.',
+        'For a version fed by several tools, or of one slot on a printer that keeps a spool per tool, the spool of each tool it uses (M2b spec 6.2): what `spools` of the query names, else what the printer keeps; empty for any other version. A person confirms them in `spools` of the start; a spool named for a tool that holds another one or none goes on that tool when the print starts.',
     },
   ),
   warnings: Type.Array(Warning),
@@ -1341,7 +1342,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `filament_change_open`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save`, `spool.links` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. A spool named in `spools` for a tool that is empty or without tracking goes on the tool first; a refusal of that answers as `PUT /api/printers/{id}/filament` does and starts nothing.',
+          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `filament_change_open`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save`, `spool.links` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. A spool named in `spools` for a tool that holds another one or none goes on the tool first; a refusal of that answers as `PUT /api/printers/{id}/filament` does and starts nothing. A spool named for several tools goes on none of them, and one for a tool whose macro keeps no spool is recorded by the run alone, unless the tool was empty or without tracking.',
         params: IdParams,
         body: StartBody,
         response: {
@@ -1402,14 +1403,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         }
       }
       const asked = 'spools' in body ? body.spools : undefined;
-      // A spool picked for a tool without one goes on the tool before the print starts.
-      const filled = (asked ?? []).flatMap(({ slot: tool, spoolId }) => {
-        const { untracked, empty } =
-          (view.tools ?? []).length > 0 ? loadedOn(view, tool) : { untracked: null, empty: null };
-        return spoolId === null || (untracked === null && empty === null)
-          ? []
-          : [{ tool, spoolId }];
-      });
+      const filled = read === null ? [] : spoolsToPut(view, read, asked ?? []);
       const onTools = viewForSlots(
         view,
         read?.slots ?? [],
@@ -1443,12 +1437,19 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       }
       const tools =
         read !== null && startsPerTool(view, read) ? await toolSlots(view, read, asked) : null;
+      // The macro of a tool that gets the picked spool no longer names the old one.
+      const replaced = (tools?.replaced ?? []).filter(
+        (id) => !filled.some(({ tool }) => loadedOn(view, tool).spool?.id === id),
+      );
       const slots =
         tools?.slots ??
         loadedSlots(read === null ? view.spool : onTools.spool, read?.slots.length ?? 1);
-      for (const { tool, spoolId } of filled) {
+      for (const { tool, spoolId, marked } of filled) {
         const put = await deps.farm.setSpool(view.id, spoolId, undefined, tool);
-        if (put !== null && !put.ok) return sendSpoolPut(reply, put);
+        if (put === null || put.ok) continue;
+        // A macro that keeps no spool has none to be wrong: the run alone names the one picked.
+        if (put.reason === 'tool_keeps_no_spool' && !marked) continue;
+        return sendSpoolPut(reply, put);
       }
       for (const { filamentProfileId, filamentIds } of links) {
         await deps.colours.linkProfile(filamentProfileId, filamentIds);
@@ -1479,9 +1480,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
                 ? { kind: 'upload', uploadId: body.uploadId }
                 : { kind: 'version', versionId: body.versionId },
           slots,
-          ...(tools === null || tools.replaced.length === 0
-            ? {}
-            : { replacedSpools: tools.replaced }),
+          ...(replaced.length === 0 ? {} : { replacedSpools: replaced }),
           by: principal?.userId ?? '',
           via: 'web',
           overrideBlock,

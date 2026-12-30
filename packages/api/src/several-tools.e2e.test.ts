@@ -342,27 +342,6 @@ describe('a start on several tools', () => {
     twins.sim.setActiveSpool(firstId);
   });
 
-  it('a macro going back to the spool a person replaced records no change', async () => {
-    const runId = await start({
-      spools: [
-        { slot: 0, spoolId: String(firstId) },
-        { slot: 1, spoolId: String(thirdId) },
-      ],
-    });
-    await until('printing', () => farm.t.farm.view(twins.id)?.state === 'printing');
-    await farm.t.hooks.runChanged.promise({ runId, printerId: twins.id });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    twins.sim.setStatus({ toolhead: { extruder: 'extruder1' } });
-    twins.sim.setActiveSpool(secondId);
-    await until(
-      'the active spool',
-      () => farm.t.farm.view(twins.id)?.spool?.id === String(secondId),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect((await farm.t.runs.get(runId))?.spoolChanges).toEqual([]);
-    twins.sim.setActiveSpool(firstId);
-  });
-
   it('a macro going back to the spool replaced at the printer records no change', async () => {
     const view = () => farm.t.farm.view(twins.id);
     // Before the print a person makes the third spool active while T1 is; its macro names the second.
@@ -603,5 +582,141 @@ describe('a printer whose macros make the spool of each head active', () => {
       await switchTo(0, firstId);
     }
     expect(await changesOf(runId)).toEqual([]);
+  });
+});
+
+describe('a spool picked in the start dialog for a head that holds another', () => {
+  const view = (id = twins.id) => farm.t.farm.view(id);
+  const onHeads = () => view()?.tools?.map(({ spool }) => Number(spool?.id));
+  const named = (tool: number) => twins.sim.status()[`gcode_macro T${tool}`]?.spool_id;
+  const picks = (...spools: number[]) => ({
+    spools: spools.map((spool, slot) => ({ slot, spoolId: String(spool) })),
+  });
+  const followed = () => farm.t.tracker.enqueue(twins.id, async () => {});
+
+  async function switchTo(tool: number, spool: number): Promise<void> {
+    twins.sim.setStatus({ toolhead: { extruder: tool === 0 ? 'extruder' : 'extruder1' } });
+    await until(`T${tool}`, () => view()?.snapshot.activeTool === tool);
+    twins.sim.setActiveSpool(spool);
+    await until('the active spool', () => view()?.spool?.id === String(spool));
+    await followed();
+  }
+
+  const recorded = async (runId: string) => {
+    const run = await farm.t.runs.get(runId);
+    return {
+      slots: run?.slots.map(({ spoolId }) => Number(spoolId)),
+      changes: run?.spoolChanges.map(({ slot, spoolId }) => [slot, Number(spoolId)]),
+    };
+  };
+
+  it('goes on the head before the print', async () => {
+    const runId = await start(picks(firstId, thirdId));
+    expect(onHeads()).toEqual([firstId, thirdId]);
+    expect(named(1)).toBe(thirdId);
+    expect(view()?.spool?.id).toBe(String(firstId));
+    await switchTo(1, thirdId);
+    await switchTo(0, firstId);
+    expect(await recorded(runId)).toEqual({ slots: [firstId, thirdId], changes: [] });
+  });
+
+  it('becomes the active spool when the head is the active one', async () => {
+    const runId = await start(picks(thirdId, secondId));
+    expect(onHeads()).toEqual([thirdId, secondId]);
+    expect(named(0)).toBe(thirdId);
+    expect(view()?.spool?.id).toBe(String(thirdId));
+    await switchTo(1, secondId);
+    await switchTo(0, thirdId);
+    expect(await recorded(runId)).toEqual({ slots: [thirdId, secondId], changes: [] });
+  });
+
+  it('two heads swap their spools', async () => {
+    const runId = await start(picks(secondId, firstId));
+    expect(onHeads()).toEqual([secondId, firstId]);
+    expect([named(0), named(1)]).toEqual([secondId, firstId]);
+    expect(view()?.tools?.map(({ empty }) => empty)).toEqual([null, null]);
+    expect(await recorded(runId)).toEqual({ slots: [secondId, firstId], changes: [] });
+  });
+
+  it('put back on the head during the print, the old spool is one change', async () => {
+    const runId = await start(picks(firstId, thirdId));
+    twins.sim.setStatus({ 'gcode_macro T1': { spool_id: secondId } });
+    await until('T1 with the old spool', () => onHeads()?.[1] === secondId);
+    await switchTo(1, secondId);
+    await switchTo(0, firstId);
+    await switchTo(1, secondId);
+    expect(await recorded(runId)).toEqual({
+      slots: [firstId, thirdId],
+      changes: [[1, secondId]],
+    });
+  });
+
+  it('a spool named for both heads leaves them as they are', async () => {
+    const runId = await start(picks(firstId, firstId));
+    expect(onHeads()).toEqual([firstId, secondId]);
+    expect(await recorded(runId)).toEqual({ slots: [firstId, firstId], changes: [] });
+  });
+
+  it('the spools the heads hold already are not written again', async () => {
+    const put: unknown[] = [];
+    const tap = 'several-tools-test';
+    farm.t.hooks.spoolReplaced.tapPromise(tap, async (replaced) => {
+      put.push(replaced);
+    });
+    await start(picks(firstId, secondId));
+    expect(put).toEqual([]);
+  });
+
+  it('a spool another printer holds starts nothing', async () => {
+    expect(await farm.t.farm.setSpool(luna.id, String(thirdId))).toMatchObject({ ok: true });
+    const answer = await send('POST', `/api/printers/${twins.id}/print`, {
+      versionId,
+      spool: null,
+      overrideBlock: false,
+      power: 'wait',
+      ...picks(firstId, thirdId),
+    });
+    luna.sim.setActiveSpool(null);
+    await until('Luna without a spool', () => view(luna.id)?.spool === null);
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json()).toMatchObject({ code: 'spool_on_other_printer' });
+    expect(await farm.t.runs.open(twins.id)).toBeNull();
+    expect(onHeads()).toEqual([firstId, secondId]);
+  });
+
+  it('a macro that keeps no spool leaves the pick on the run alone', async () => {
+    const socks = await farm.addPrinter(
+      'Socks',
+      { profileId: twinProfileId },
+      undefined,
+      (sim) => {
+        sim.setObjects([
+          'gcode_macro T0',
+          'gcode_macro T1',
+          'heater_bed',
+          'toolhead',
+          'print_stats',
+        ]);
+        sim.setStatus({
+          'gcode_macro T0': {},
+          'gcode_macro T1': {},
+          toolhead: { extruder: 'extruder' },
+        });
+      },
+      { spoolman: spoolman.asPrinterSpoolman(null) },
+    );
+    await until('the heads', () => view(socks.id)?.tools?.length === 2);
+    const answer = await send('POST', `/api/printers/${socks.id}/print`, {
+      versionId,
+      spool: null,
+      overrideBlock: false,
+      power: 'wait',
+      spools: [
+        { slot: 0, spoolId: null },
+        { slot: 1, spoolId: String(thirdId) },
+      ],
+    });
+    expect(answer.statusCode, answer.body).toBe(202);
+    expect((await recorded(answer.json().runId)).slots).toEqual([0, thirdId]);
   });
 });

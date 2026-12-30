@@ -200,7 +200,9 @@ one filament for the whole printer.
   show the tool without one. In the dialog, **T1 is empty** takes the place of **Printer is empty**.
 - An empty tool stops only the plates that print with it.
 - The start dialog shows each tool the plate prints with: its spool, **Not tracked** with the list, or
-  **Empty**. A spool you pick there goes on that tool when the print starts.
+  **Empty**. A spool you pick there goes on that tool when the print starts, also in place of another one.
+  For example, T1 has orange and you pick green for it: the tool's macro then names green, and the grams
+  come off green. If the printer does not take the spool, nothing starts and the dialog says why.
 - A plate that prints with several tools starts by itself, and repeats, when every tool it uses suits
   it: the spool's colour, or for an untracked tool the plate's profile on its list. The print records
   the spool of each tool. The farm does the same for a print of a plate it knows that you start at the
@@ -217,6 +219,9 @@ one filament for the whole printer.
   start a print there. The farm puts that spool on the tool that is active, unless it is already on another
   one. The tool's macro on the printer keeps the old spool, so after a tool change Moonraker may count
   against the old one again. Choose the spool here to change the macro too.
+- The printer's macros may switch the active spool at every tool change. The print does not count that as a
+  new spool. When you change the spool of T1 while T0 prints, the print records it once T1 takes over. For a
+  file the farm does not know, it records only the changes on the tool that was active when the print began.
 
 Moonraker counts filament against one active spool per printer. If the printer's macros do not switch it
 at a tool change, what the untracked tool uses may be counted against the other tool's spool.
