@@ -113,7 +113,7 @@ describe('the words of a push', () => {
   });
 
   it('calls to a visit by its printers, with the location when there are several', () => {
-    const visit = { tag: 'visit', printers: ['Mittens', 'Socks'], location: null };
+    const visit = { tag: 'visit', printers: ['Mittens', 'Socks'], location: null, silent: false };
     expect(timeToGo('en', visit)).toMatchObject({ title: 'Time to go', body: 'Mittens, Socks' });
     expect(timeToGo('uk', { ...visit, location: 'Котячий дім' })).toMatchObject({
       title: 'Час іти',

@@ -129,10 +129,10 @@ export function turnedOn(language: Language): ShowMessage {
   };
 }
 
-/** A visit's call; `location` is given on a farm with several. */
+/** A visit's call; `location` is given on a farm with several, `silent` to a person who knows. */
 export function timeToGo(
   language: Language,
-  visit: { tag: string; printers: string[]; location: string | null },
+  visit: { tag: string; printers: string[]; location: string | null; silent: boolean },
 ): ShowMessage {
   const printers = visit.printers.join(', ');
   return {
@@ -141,8 +141,8 @@ export function timeToGo(
     title: TEXTS[language].timeToGo,
     body: visit.location === null ? printers : `${visit.location}: ${printers}`,
     path: '/',
-    silent: false,
-    renotify: true,
+    silent: visit.silent,
+    renotify: !visit.silent,
     lang: language,
   };
 }

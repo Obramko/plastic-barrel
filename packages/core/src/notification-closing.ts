@@ -10,6 +10,8 @@ export const CLOSE_REASONS = [
   'hold_ended',
   'block_ended',
   'resumed',
+  /** The paused print runs again on a spool that was replaced during the pause or right after it. */
+  'spool_replaced_resumed',
   'print_ended',
   'printer_removed',
   'printer_archived',
@@ -107,6 +109,8 @@ export interface PrinterState {
   warningConditions: readonly string[];
   /** The printer is in manual because a person acted on it from the farm (printer control 3.2). */
   manualByControl: boolean;
+  /** When a spool was last recorded as replaced on it since the farm started; null for never. */
+  spoolReplacedAt: Date | null;
 }
 
 export interface Closing {
@@ -232,7 +236,10 @@ function ended(
     case 'print_paused':
     case 'filament_change_needed':
       if (printer.paused) return null;
-      return printer.printing ? 'resumed' : 'print_ended';
+      if (!printer.printing) return 'print_ended';
+      return printer.spoolReplacedAt !== null && printer.spoolReplacedAt >= notification.createdAt
+        ? 'spool_replaced_resumed'
+        : 'resumed';
     case 'repeats_go_on':
       return printer.printing ? null : 'print_ended';
     case 'needs_check':

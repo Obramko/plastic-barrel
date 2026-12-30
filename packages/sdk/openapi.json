@@ -310081,6 +310081,7 @@
                               "hold_ended",
                               "block_ended",
                               "resumed",
+                              "spool_replaced_resumed",
                               "print_ended",
                               "printer_removed",
                               "printer_archived",
@@ -388411,6 +388412,7 @@
                       "state",
                       "at",
                       "ring",
+                      "alreadyRang",
                       "noNeedToGo",
                       "you",
                       "printers",
@@ -388544,6 +388546,10 @@
                       "ring": {
                         "type": "boolean",
                         "description": "The chat is called now: a new message with a sound. False: the chat shows the visit without a sound, by editing what it holds."
+                      },
+                      "alreadyRang": {
+                        "type": "boolean",
+                        "description": "The visit is only about paused prints, and the message of a pause already rang this chat or its person: a channel that can send without a sound sends the call so."
                       },
                       "noNeedToGo": {
                         "type": "boolean",

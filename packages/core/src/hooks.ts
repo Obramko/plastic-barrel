@@ -674,7 +674,10 @@ export interface FarmHooks {
   /** A printer the farm ran is gone from storage; no `printerUpdated` follows for it. */
   printerRemoved: AsyncParallelHook<[RemovedPrinter]>;
   notification: AsyncParallelHook<[FarmNotification]>;
-  /** A notification closed because its state ended; it carries `closedAt` and `closedReason`. */
+  /**
+   * A notification closed because its state ended; it carries `closedAt` and `closedReason`. Called
+   * once more when the reason is corrected, as for a spool replacement recorded after the resume.
+   */
   notificationClosed: AsyncParallelHook<[FarmNotification]>;
   /** A `now` notification is sent once more (plan R17). */
   notificationRepeat: AsyncParallelHook<[NotificationRepeat]>;

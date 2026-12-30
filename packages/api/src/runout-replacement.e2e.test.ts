@@ -104,6 +104,17 @@ async function actions(printerId: string) {
     .execute()) as Array<{ kind: string; user_id: string | null; via: string }>;
 }
 
+/** Why the pause notification of a printer closed; null while it is open. */
+async function pauseClosing(printerId: string): Promise<string | null> {
+  const row = await farm.t.database.db
+    .selectFrom('notifications')
+    .select('closed_reason')
+    .where('printer_id', '=', printerId)
+    .where('kind', '=', 'print_paused')
+    .executeTakeFirstOrThrow();
+  return row.closed_reason;
+}
+
 describe('a spool replaced at a runout', () => {
   it('records the replacement by itself when the spool had 0 g left', async () => {
     const tom = await printing('Tom', 1);
@@ -114,6 +125,10 @@ describe('a spool replaced at a runout', () => {
     ]);
     expect(farm.t.farm.view(tom.id)?.spool?.id).toBe('4');
     expect(farm.t.farm.view(tom.id)?.spoolQuestion ?? null).toBeNull();
+    await until(
+      'the pause to say so',
+      async () => (await pauseClosing(tom.id)) === 'spool_replaced_resumed',
+    );
   });
 
   it('records it too when what was left is within the spool’s measurement error', async () => {

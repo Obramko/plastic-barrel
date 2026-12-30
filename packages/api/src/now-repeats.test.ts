@@ -29,7 +29,7 @@ function notification(overrides: Partial<FarmNotification> = {}): FarmNotificati
   };
 }
 
-function setup(open: FarmNotification[], onSite: string[] = ['u-ann']) {
+function setup(open: FarmNotification[], onSite: string[] = ['u-ann'], answered: string[] = []) {
   const clock = new FakeClock(RAISED);
   const repeats: NotificationRepeat[] = [];
   const repeater = new NowRepeats({
@@ -37,6 +37,7 @@ function setup(open: FarmNotification[], onSite: string[] = ['u-ann']) {
     open: async () => open,
     locationOf: (printerId) => (printerId === 'tiger' ? 'farm' : null),
     onSite: async () => onSite,
+    answered: () => answered,
     repeat: async (repeat) => {
       repeats.push(repeat);
     },
@@ -88,5 +89,28 @@ describe('NowRepeats', () => {
     clock.advance(15 * MIN);
     await repeater.tick();
     expect(repeats).toEqual([]);
+  });
+
+  it('a person who answered the visit is not told again, and the others on site are', async () => {
+    const open = [notification()];
+    const { clock, repeater, repeats } = setup(open, ['u-ann', 'u-bob'], ['u-ann']);
+    clock.advance(15 * MIN);
+    await repeater.tick();
+    expect(repeats).toEqual([{ notification: notification(), privateChatIds: ['u-bob'] }]);
+  });
+
+  it('nothing is repeated when everyone on site answered the visit', async () => {
+    const { clock, repeater, repeats } = setup([notification()], ['u-ann'], ['u-ann']);
+    clock.advance(15 * MIN);
+    await repeater.tick();
+    expect(repeats).toEqual([]);
+  });
+
+  it('danger is repeated to a person who answered the visit too', async () => {
+    const danger = notification({ kind: 'printer_warning', reason: 'paused_hot_nozzle' });
+    const { clock, repeater, repeats } = setup([danger], ['u-ann'], ['u-ann']);
+    clock.advance(15 * MIN);
+    await repeater.tick();
+    expect(repeats).toEqual([{ notification: danger, privateChatIds: ['u-ann'] }]);
   });
 });

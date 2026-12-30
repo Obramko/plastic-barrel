@@ -113,6 +113,9 @@ waits for the visit's last printer.
 - The call is never earlier than the minimum interval after the last visit, and the idle allowance
   applies to it, as they apply to the should-go time today. **[default]**
 - A printer that becomes ready after the call joins the message by an edit.
+- A paused print rings by itself (7.2). A call about nothing but paused prints makes no sound for a
+  person or a group their message already rang for. **[owner]** The call a person asked for by putting the
+  visit off (5.3) rings, and so does one in a channel that cannot send silently. **[default]**
 
 Example. Mittens, Socks and Tiger are ready at 10:40 and nothing else ends before 10:50. The call goes
 out at 10:40, where today it waits for Luna.
@@ -340,8 +343,11 @@ warning. **[owner]**
   also at night: the heat can be switched off from the app. **[owner]**
 - The same cause on several printers within one minute is one message. **[default]**
 - When someone is on site and nothing has changed after 15 minutes, the message is sent once more.
+  **[default]** A person who answered the visit the printer is in, by going, putting it off or
+  declining, does not get it again. **[owner]** Danger to the hardware is repeated to them all the same.
   **[default]**
-- The message is edited when the state ends: "resumed at 21:07".
+- The message is edited when the state ends: "resumed at 21:07", or "spool replaced, print resumed at
+  21:07" when the farm recorded a replacement during the pause or within two minutes of the resume.
 - "Spool replaced" stays under a runout, as today.
 
 ### 7.3 Checks that are nobody's news

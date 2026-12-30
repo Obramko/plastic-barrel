@@ -231,8 +231,10 @@ The same cause on several printers within a minute is one message, and so is a f
 check it caused. When the state ends, the bot edits the message, for example "Tiger: print paused, out of
 filament ✓ print resumed at 21:07", or deletes it where
 [messages already sent](notification-settings.md#messages-already-sent) are set to **Remove**. When the
-print still stands 15 minutes later and someone is at the
-farm, the bot sends the message once more to the people there.
+farm knows that the spool was replaced, the line says that too: "✓ spool replaced, print resumed at
+21:07". When the print still stands 15 minutes later and someone is at the farm, the bot sends the
+message once more to the people there. If you already answered the visit to that printer, with **I'm
+going**, **I'll go on the next one** or **Not going**, you do not get it again.
 
 **At night**, when nobody is on shift, these wait for the morning and wake nobody. If you want them at
 any hour, turn on **Wake me when a print stops at night** under **Notification settings**, **What and when**.
@@ -320,6 +322,10 @@ First the planned visit, without a sound. When a first group of the visit's prin
 other printer of it is ready within five minutes, the bot calls: the planned message goes and a new one
 rings.
 
+A paused print rings by itself, for example when its filament ran out. When a visit is only about such
+printers and their message already rang for you, "Time to go" comes without a sound. If you chose
+**I'll go on the next one**, the new call rings.
+
 A private chat gets the planned visit only while its person is on shift and will still be on shift at
 the visit's time. With a shift until 22:00, a visit planned for 01:30 reaches the group chat but not your
 private chat.
@@ -375,11 +381,12 @@ at the runout. See [Clear a plate](clear-plates.md#rejects-and-a-repeat).
 
 When no printer of the visit waits any more, the message says what the visit did, such as "Visit done
 at 11:06: 2 printers cleared, 1 spool replaced". It counts only what the farm recorded: plates
-cleared, spools replaced and checks confirmed. A print that went on after a runout with nobody pressing
-**Spool replaced** counts as "1 print resumed".
+cleared, spools replaced and checks confirmed. A print that went on after a runout counts as "1 print
+resumed" when no spool change was recorded. If the farm records one a moment later, the bot corrects the
+message.
 
 Google Chat cannot send a message without a sound, so a Google Chat chat gets no planned visit; it gets
-the message once it is called. The owner sets the three times under **Farm settings**: **Call when no
+the message once it is called, with a sound also after a paused print. The owner sets the three times under **Farm settings**: **Call when no
 other printer follows within**, **Offer "I'll go on the next one" within** and **Call everyone else
 after**.
 

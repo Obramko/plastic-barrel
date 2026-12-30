@@ -360,6 +360,11 @@ class MemoryStore implements FarmStore {
     for (const n of closed) Object.assign(n, { closedAt: at, closedReason: reason });
     return closed.map((n) => n.id);
   }
+  async correctClosing(id: string, reason: CloseReason): Promise<boolean> {
+    const closed = this.notifications.find((n) => n.id === id && n.closedAt !== null);
+    if (closed !== undefined) closed.closedReason = reason;
+    return closed !== undefined;
+  }
   log: Array<OpenWarning & { printerId: string; clearedAt: Date | null }> = [];
   events: Array<{
     printerId: string;
@@ -1965,6 +1970,56 @@ describe('FarmRuntime', () => {
           clearedAt: resumedAt,
         },
       ]);
+    });
+
+    describe('with a spool replaced', () => {
+      const petg = { material: 'PETG', colour: 'black', remainingG: 0, initialG: 1000 };
+      async function pausedByRunout() {
+        const world = await setup([{ ...printer('a', awaitingCheck), manualFilament: petg }]);
+        const reasons: Array<[string | null, string | undefined]> = [];
+        world.hooks.notificationClosed.tap('test', ({ closedReason, closedAt }) => {
+          reasons.push([closedReason, closedAt?.toISOString()]);
+        });
+        const adapter = fakeAdapter(world.adapters, 'a');
+        adapter.push(online('printing'));
+        adapter.push(paused());
+        await world.farm.whenIdle();
+        return { ...world, adapter, reasons };
+      }
+
+      it('closes the pause with the spool when it was replaced during the pause', async () => {
+        const { farm, adapter, reasons } = await pausedByRunout();
+        await farm.replaceSpool('a', 1000, WEB);
+        adapter.push(online('printing'));
+        await farm.whenIdle();
+        expect(reasons.map(([reason]) => reason)).toEqual(['spool_replaced_resumed']);
+      });
+
+      it('corrects the closing when the replacement is recorded just after the resume', async () => {
+        const { store, farm, clock, adapter, reasons } = await pausedByRunout();
+        const resumedAt = new Date('2026-10-26T14:35:00.000Z');
+        clock.set(resumedAt);
+        adapter.push(online('printing'));
+        await farm.whenIdle();
+        clock.set(new Date(resumedAt.getTime() + 1000));
+        await farm.replaceSpool('a', 1000, WEB);
+        expect(reasons).toEqual([
+          ['resumed', resumedAt.toISOString()],
+          ['spool_replaced_resumed', resumedAt.toISOString()],
+        ]);
+        expect(pausedKinds(store)[0]?.closedReason).toBe('spool_replaced_resumed');
+      });
+
+      it('leaves the closing alone when a spool is replaced long after the resume', async () => {
+        const { farm, clock, adapter, reasons } = await pausedByRunout();
+        const resumedAt = new Date('2026-10-26T14:35:00.000Z');
+        clock.set(resumedAt);
+        adapter.push(online('printing'));
+        await farm.whenIdle();
+        clock.set(new Date(resumedAt.getTime() + 10 * 60_000));
+        await farm.replaceSpool('a', 1000, WEB);
+        expect(reasons.map(([reason]) => reason)).toEqual(['resumed']);
+      });
     });
 
     it('keeps why a job paused across a restart', async () => {

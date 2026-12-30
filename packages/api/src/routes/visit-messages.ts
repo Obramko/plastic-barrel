@@ -124,6 +124,11 @@ const VisitMessageSchema = Type.Object({
       'The chat is called now: a new message with a sound. False: the chat shows the visit ' +
       'without a sound, by editing what it holds.',
   }),
+  alreadyRang: Type.Boolean({
+    description:
+      'The visit is only about paused prints, and the message of a pause already rang this chat ' +
+      'or its person: a channel that can send without a sound sends the call so.',
+  }),
   noNeedToGo: Type.Boolean({
     description:
       'The chat’s person was called, did not decline, and someone else answered: one new ' +
@@ -575,6 +580,7 @@ export async function visitMessages(
             state: 'done',
             at: null,
             ring: false,
+            alreadyRang: false,
             noNeedToGo: false,
             buttons: [],
             doneAt: call.doneAt,
@@ -601,6 +607,7 @@ export async function visitMessages(
             state: 'planned',
             at: planned,
             ring: false,
+            alreadyRang: false,
             noNeedToGo: false,
             buttons: [],
             printers: planned === null ? [] : await printersOut(deps, content, false),
@@ -631,6 +638,9 @@ export async function visitMessages(
         state,
         at: state === 'postponed' ? (way?.callAt ?? null) : null,
         ring: state === 'time_to_go' && (group ? true : deps.visitCalls.rings(call, link.userId)),
+        alreadyRang: group
+          ? deps.visitCalls.heardInGroup(call, link.channel, link.address)
+          : deps.visitCalls.heard(call, link.userId),
         noNeedToGo:
           !group &&
           state === 'on_the_way' &&

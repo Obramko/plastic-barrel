@@ -70,6 +70,8 @@ export interface PushNotifierDeps {
 export interface CallsSource {
   current(locationId: string): VisitCall | null;
   rings(call: VisitCall | null, userId: string): boolean;
+  /** A pause the call is about already rang the person: the call comes without a sound. */
+  heard(call: VisitCall | null, userId: string): boolean;
 }
 
 /**
@@ -233,6 +235,7 @@ export class PushNotifier {
           tag,
           printers: call.printerIds.flatMap((id) => this.#deps.farm.view(id)?.name ?? []),
           location: locations.length > 1 ? location.name : null,
+          silent: calls.heard(call, userId),
         });
         await this.#show(
           devices.filter((device) => device.userId === userId),

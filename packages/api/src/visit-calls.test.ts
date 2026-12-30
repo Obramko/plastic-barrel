@@ -12,7 +12,12 @@ import {
 } from '@plastic-barrel/core';
 import type { ChannelMessage, ChannelPress } from '@plastic-barrel/db';
 import { describe, expect, it } from 'vitest';
-import { refreshOnMyWayChanges, VisitCalls, type VisitCallsDeps } from './visit-calls.ts';
+import {
+  type OpenPause,
+  refreshOnMyWayChanges,
+  VisitCalls,
+  type VisitCallsDeps,
+} from './visit-calls.ts';
 
 const at = (hhmm: string) => new Date(`2026-11-17T${hhmm}:00Z`);
 const MIN = 60_000;
@@ -46,6 +51,8 @@ interface World {
   /** The locations whose call had nothing left, in order. */
   visitsDone: string[];
   history: { messages: ChannelMessage[]; presses: ChannelPress[] };
+  /** The open notifications of paused prints. */
+  pauses: OpenPause[];
 }
 
 function world(overrides: Partial<World> = {}): World {
@@ -63,6 +70,7 @@ function world(overrides: Partial<World> = {}): World {
     declinedAll: 0,
     visitsDone: [],
     history: { messages: [], presses: [] },
+    pauses: [],
     ...overrides,
   };
 }
@@ -119,6 +127,7 @@ function calls(w: World, overrides: Partial<VisitCallsDeps> = {}): VisitCalls {
     printing: (printerId) => w.printing.has(printerId),
     quiet: async (userId) => w.quiet.has(userId),
     history: async () => w.history,
+    openPauses: async () => w.pauses,
     cancelPostponed: async (way) => {
       w.cancelled.push(way);
       w.way = null;
@@ -411,6 +420,166 @@ describe('VisitCalls (notifications design 5.2 to 5.5)', () => {
     await c.refresh();
     expect(c.current(FARM)?.declined).toEqual(['u-ann']);
     expect(c.current(FARM)?.waves[1]?.userIds).toEqual(['u-bob']);
+  });
+});
+
+/** A message a channel sent, for the record; the message of Tiger's pause unless said otherwise. */
+function sentMessage(overrides: Partial<ChannelMessage> = {}): ChannelMessage {
+  return {
+    id: 'm-pause',
+    channel: 'telegram',
+    address: '4001',
+    chatKind: 'private',
+    userId: 'u-ann',
+    shelf: 'now',
+    state: null,
+    locationId: null,
+    printerIds: ['Tiger'],
+    notificationIds: ['n-tiger'],
+    proposalId: null,
+    rang: true,
+    ref: '1',
+    sentAt: at('10:39'),
+    editedAt: null,
+    removedAt: null,
+    ...overrides,
+  };
+}
+
+describe('a call about prints whose pause already rang', () => {
+  const tiger = { ...ready('Tiger', '10:34'), action: 'spool_change' as const };
+  const pause: OpenPause = { id: 'n-tiger', printerId: 'Tiger', createdAt: at('10:39') };
+  const paused = (overrides: Partial<World> = {}) =>
+    world({
+      printers: [tiger],
+      pauses: [pause],
+      history: { messages: [sentMessage()], presses: [] },
+      ...overrides,
+    });
+
+  it('was heard by the person and the group the pause rang for, and by nobody else', async () => {
+    const group = sentMessage({ id: 'm-g', chatKind: 'group', address: '-4003', userId: null });
+    const w = paused({ history: { messages: [sentMessage(), group], presses: [] } });
+    const c = calls(w);
+    await advanceTo(w, c, '10:40');
+    const call = c.current(FARM);
+    expect(call?.printerIds).toEqual(['Tiger']);
+    expect(c.heard(call, 'u-ann')).toBe(true);
+    expect(c.heard(call, 'u-bob')).toBe(false);
+    expect(c.heardInGroup(call, 'telegram', '-4003')).toBe(true);
+    expect(c.heardInGroup(call, 'telegram', '-4004')).toBe(false);
+  });
+
+  it('was not heard when the pause came without a sound', async () => {
+    const quiet = sentMessage({ rang: false });
+    const w = paused({ history: { messages: [quiet], presses: [] } });
+    const c = calls(w);
+    await advanceTo(w, c, '10:40');
+    expect(c.heard(c.current(FARM), 'u-ann')).toBe(false);
+  });
+
+  it('was not heard when another printer waits as well', async () => {
+    const w = paused({ printers: [tiger, ready('Socks', '10:36')] });
+    const c = calls(w);
+    await advanceTo(w, c, '10:40');
+    expect(c.current(FARM)?.printerIds).toEqual(['Tiger', 'Socks']);
+    expect(c.heard(c.current(FARM), 'u-ann')).toBe(false);
+  });
+
+  it('waits for the pause just raised to reach the chats first', async () => {
+    const w = paused({ pauses: [{ ...pause, createdAt: at('10:40') }] });
+    const c = calls(w);
+    await advanceTo(w, c, '10:40');
+    expect(c.current(FARM)).toBeNull();
+    w.clock.advance(30_000);
+    await c.refresh();
+    expect(c.heard(c.current(FARM), 'u-ann')).toBe(true);
+  });
+
+  it('rings a person who put the visit off once its time comes', async () => {
+    const w = paused();
+    const c = calls(w);
+    await advanceTo(w, c, '10:40');
+    w.way = going('u-ann', '10:41', 'postponed');
+    await advanceTo(w, c, '10:50');
+    const call = c.current(FARM);
+    expect(call?.calledAt).toEqual(at('10:50'));
+    expect(c.heard(call, 'u-ann')).toBe(false);
+  });
+
+  it('is not called again after a restart', async () => {
+    const called = sentMessage({
+      id: 'm-visit',
+      shelf: 'visit',
+      state: 'time_to_go',
+      locationId: FARM,
+      notificationIds: [],
+      rang: false,
+      sentAt: at('10:40'),
+    });
+    const w = paused({ history: { messages: [sentMessage(), called], presses: [] } });
+    w.clock.set(at('10:42'));
+    const c = calls(w);
+    await c.restore();
+    await c.refresh();
+    const call = c.current(FARM);
+    expect(call?.waves).toEqual([{ at: at('10:40'), userIds: ['u-ann'] }]);
+    expect(c.heard(call, 'u-ann')).toBe(true);
+  });
+});
+
+describe('who answered the visit a printer is in', () => {
+  it('names who declined and who is on the way, for the printers of the call only', async () => {
+    const w = world();
+    const c = calls(w);
+    expect(c.answered(FARM, 'Tiger')).toEqual([]);
+    await advanceTo(w, c, '10:40');
+    expect(c.answered(FARM, 'Tiger')).toEqual([]);
+    await c.decline(FARM, 'u-ann');
+    w.way = going('u-bob', '10:41');
+    expect(c.answered(FARM, 'Tiger')).toEqual(['u-ann', 'u-bob']);
+    expect(c.answered(FARM, 'Ginger')).toEqual(['u-bob']);
+  });
+
+  it('counts a postponed answer until its time comes', async () => {
+    const w = world();
+    const c = calls(w);
+    await advanceTo(w, c, '10:40');
+    w.way = going('u-ann', '10:41', 'postponed');
+    expect(c.answered(FARM, 'Tiger')).toEqual(['u-ann']);
+    await advanceTo(w, c, '10:50');
+    expect(c.answered(FARM, 'Tiger')).toEqual([]);
+  });
+
+  it('a decline of another location’s visit is not restored as one of this', async () => {
+    const visit = sentMessage({
+      id: 'm-farm',
+      shelf: 'visit',
+      state: 'time_to_go',
+      locationId: FARM,
+      notificationIds: [],
+      sentAt: at('10:40'),
+    });
+    const w = world({
+      history: {
+        messages: [visit, { ...visit, id: 'm-workshop', locationId: 'workshop', printerIds: [] }],
+        presses: [
+          {
+            id: 'p1',
+            channel: 'telegram',
+            address: '4001',
+            userId: 'u-ann',
+            messageId: 'm-workshop',
+            action: 'decline',
+            at: at('10:41'),
+          },
+        ],
+      },
+    });
+    w.clock.set(at('10:42'));
+    const c = calls(w);
+    await c.restore();
+    expect(c.current(FARM)?.declined).toEqual([]);
   });
 });
 

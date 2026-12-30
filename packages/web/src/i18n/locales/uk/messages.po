@@ -24904,6 +24904,10 @@ msgstr "Котушку не взято."
 msgid "the spool was replaced"
 msgstr "котушку замінено"
 
+#: src/features/notifications/kinds.tsx
+msgid "the spool was replaced and the print resumed"
+msgstr "котушку замінено, друк продовжено"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "the spool would run out before people come"
 msgstr "котушка закінчиться до приходу людей"

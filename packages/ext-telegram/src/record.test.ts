@@ -277,5 +277,14 @@ describe('the record of presses and replies', () => {
     expect(pressAction('pb:cs:00000000-0000-4000-8000-000000000001:o')).toBe('confirm_start');
     expect(pressAction('pb:ex:00000000-0000-4000-8000-000000000001')).toBe('explain');
     expect(pressAction('pp:2')).toBe('presence_option');
+    const visit = (letter: string) => pressAction(`pb:v:${letter}:${farmId}`);
+    expect(['g', 'n', 'p', 'w', 'd'].map(visit)).toEqual([
+      'going',
+      'not_going',
+      'postpone',
+      'going_now',
+      'decline',
+    ]);
+    expect(visit('z')).toBe('unknown');
   });
 });

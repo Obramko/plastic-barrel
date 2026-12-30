@@ -1,4 +1,5 @@
 import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
+import { VISIT_DATA, visitAnswerOf } from './visit-messages.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
@@ -186,6 +187,8 @@ export function pressAction(data: string): string {
     ask: 'ask_stop',
     do: 'proposal',
   };
+  const visit = VISIT_DATA.exec(data);
+  if (visit !== null) return visitAnswerOf(visit[1] ?? '') ?? 'unknown';
   const parts = data.split(':');
   if (parts[0] === 'pb') return clear[parts[1] ?? ''] ?? 'unknown';
   if (parts[0] === 'pp') return 'presence_option';
