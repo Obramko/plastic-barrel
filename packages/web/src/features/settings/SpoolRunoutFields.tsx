@@ -53,7 +53,7 @@ export function SpoolRunoutFields({
     {
       id: 'at_once',
       label: t`At once, with a sound`,
-      description: t`“Luna: change the spool now” goes to those who are there, while they can still change it.`,
+      description: t`“Luna: change the spool now” goes to those who are there, when the printer would wait longer than “Runout advice for idle printers up to” in the scheduler settings.`,
     },
   ];
   function inherit(farmLabel: string | undefined): ChoiceCard<'inherit'>[] {
@@ -85,7 +85,7 @@ export function SpoolRunoutFields({
       <ChoiceCards<SpoolRunoutAway | 'inherit'>
         label={t`A spool that will run out when nobody is there`}
         labelAside={<SettingLevels setting="spoolRunoutAway" editing={editing} />}
-        description={t`For a printer that would then wait longer than “Runout advice for idle printers up to” in the scheduler settings.`}
+        description={t`How people hear of it before they leave.`}
         value={values.spoolRunoutAway ?? 'inherit'}
         onChange={(next) => onAway(next === 'inherit' ? null : next)}
         options={[

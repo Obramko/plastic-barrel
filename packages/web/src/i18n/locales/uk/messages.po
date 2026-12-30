@@ -40,8 +40,8 @@ msgid "“Into the report” sends nothing at night and puts the event into the 
 msgstr "«У звіт» нічого не надсилає вночі й додає подію до ранкового звіту."
 
 #: src/features/settings/SpoolRunoutFields.tsx
-msgid "“Luna: change the spool now” goes to those who are there, while they can still change it."
-msgstr "«Luna: замініть котушку зараз» приходить тим, хто на місці, поки вони ще можуть її замінити."
+msgid "“Luna: change the spool now” goes to those who are there, when the printer would wait longer than “Runout advice for idle printers up to” in the scheduler settings."
+msgstr "«Luna: замініть котушку зараз» приходить тим, хто на місці, якщо принтер чекав би довше, ніж «Порада про закінчення філаменту для принтерів у простої до» в налаштуваннях планувальника."
 
 #: src/app/api.ts
 msgid "“Maybe until” must come after the end of the hours, within a day of their start."
@@ -9717,10 +9717,6 @@ msgstr "Для користувача <0>{username}</0>. Після збереж
 msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 msgstr "Для друку, що не дає деталей, як-от прохід, який чистить стіл. Плита лишається сервісною назавжди."
 
-#: src/features/settings/SpoolRunoutFields.tsx
-msgid "For a printer that would then wait longer than “Runout advice for idle printers up to” in the scheduler settings."
-msgstr "Для принтера, який потім чекав би довше, ніж «Порада про закінчення філаменту для принтерів у простої до» в налаштуваннях планувальника."
-
 #: src/features/settings/AiConnections.tsx
 msgid "for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim."
 msgstr "для запитання про друк ще й: його плита, як він ішов і чим закінчився, заправлений філамент, браковані деталі й заміни котушок; слайсер і його версія, профілі й налаштування, від яких залежить друк: сопло, шари, стінки, температури, швидкості, потік, ретракт, заповнення, обдув, підтримки й брим."
@@ -10924,6 +10920,10 @@ msgstr "Скільки від свого джерела живлення зай�
 #: src/features/settings/texts.ts
 msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 msgstr "Як часто перевіряти, чи змінилися файли конфігурації кожного принтера. Принтер також перевіряється щоразу, коли підключається."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "How people hear of it before they leave."
+msgstr "Як люди дізнаються про неї, перш ніж підуть."
 
 #: src/features/production/FilamentsView.tsx
 msgid "How swatches draw this colour. Optional."

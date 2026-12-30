@@ -255,7 +255,8 @@ for all of them, the farm shows the one that needs you most.
 
 The printer's filament sensor pauses the print. The printer shows **Paused, no filament**, and the
 **Farm** page lists it under **Needs you**, in the **Load filament** group. The bot says the print
-paused, out of filament.
+paused, out of filament. When the farm sees it coming, the bot
+[tells you ahead](chat-bot.md#a-spool-that-will-run-out), so you can change the spool before the print stops.
 
 1. Go to the printer and load a new spool.
 2. Resume the print on the printer itself, or press **Resume the print** on its page. The manager never

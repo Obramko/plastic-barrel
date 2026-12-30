@@ -1,7 +1,7 @@
 # A warning before a spool runs out: implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by
-> task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** The chats say in advance that the spool on a running print will not last to its end.
 
@@ -47,9 +47,9 @@ is. A small watcher raises one new notification for the people who chose to hear
 - `SpoolRunoutView.likely: { at: Date; tool: number | null } | null`; not held back to now, null at or past the print's
   end.
 
-- [ ] Tests: the median of `-0.03, -0.01, -0.02` is `-0.02`; two checks give 0; a spool that lasts by its weight but not
+- [x] Tests: the median of `-0.03, -0.01, -0.02` is `-0.02`; two checks give 0; a spool that lasts by its weight but not
   less the bias has a `likelyS`; one that lasts less the bias has null; the view's `at` stays put while the print runs.
-- [ ] Implement, run the tests, regenerate the API client, commit.
+- [x] Implement, run the tests, regenerate the API client, commit.
 
 ### Task 2: the settings
 
@@ -59,9 +59,9 @@ is. A small watcher raises one new notification for the people who chose to hear
 **Produces:** `runoutSettings(settings, locationIds)` that resolves to
 `(locationId: string, userId: string | null) => { notice: SpoolRunoutNotice; away: SpoolRunoutAway }`; null is a group chat.
 
-- [ ] Tests: defaults, scopes, refused values; a person's value over the location's, the location's over the farm's, a
+- [x] Tests: defaults, scopes, refused values; a person's value over the location's, the location's over the farm's, a
   group without a person's.
-- [ ] Implement, run, commit.
+- [x] Implement, run, commit.
 
 ### Task 3: the visit message
 
@@ -80,8 +80,8 @@ plates alone; with `line` the other way round. Runouts whose moment has passed a
 "any moment" line. With no visit left and such a line, the message is the line alone. A runout sooner than the notice
 delay sends the message at once; a delay of 0 or a clearing hold sends nothing.
 
-- [ ] Tests of the choice for each case above and of the texts in both languages.
-- [ ] Implement, run, commit.
+- [x] Tests of the choice for each case above and of the texts in both languages.
+- [x] Implement, run, commit.
 
 ### Task 4: the farewell
 
@@ -91,9 +91,9 @@ delay sends the message at once; a delay of 0 or a clearing hold sends nothing.
 
 A likely runout ahead inside the person's shift holds the farewell. One whose moment has passed does not.
 
-- [ ] Tests: the runout takes the place of the printer's end, one after the next arrival does not, the farewell waits,
+- [x] Tests: the runout takes the place of the printer's end, one after the next arrival does not, the farewell waits,
   the texts.
-- [ ] Implement, run, commit.
+- [x] Implement, run, commit.
 
 ### Task 5: "Change the spool now"
 
@@ -109,20 +109,20 @@ Raised once per run when nobody is on site at the likely moment, the next person
 after it or not at all, and someone on site now chose `at_once`. The group chats get it when the location's value says so.
 It closes on `spool_replaced`, `print_paused` and `print_ended`.
 
-- [ ] Tests of each condition, once per run, the closing and the texts.
-- [ ] Implement, run, commit.
+- [x] Tests of each condition, once per run, the closing and the texts.
+- [x] Implement, run, commit.
 
 ### Task 6: the settings pages
 
 **Files:** `packages/web/src/features/settings/texts.ts`, `MySettings.tsx`, a new `SpoolRunoutFields.tsx`,
 `features/notification-settings/FarmSections.tsx`, `sections.ts`, `features/locations/LocationDialog.tsx`, catalogs, tests.
 
-- [ ] Tests: each page saves only the changed value; the location and the person can go back to the level above.
-- [ ] Implement by `docs/design/style-guide.md`, look at it rendered, run its Review section, commit.
+- [x] Tests: each page saves only the changed value; the location and the person can go back to the level above.
+- [x] Implement by `docs/design/style-guide.md`, look at it rendered, run its Review section, commit.
 
 ### Task 7: documentation
 
-- [ ] `docs/user/{en,uk}/daily-work/chat-bot.md`, `notification-settings.md` and `spools.md`, stamps, screenshots of the
+- [x] `docs/user/{en,uk}/daily-work/chat-bot.md`, `notification-settings.md` and `spools.md`, stamps, screenshots of the
   changed settings pages; cross-references in the main and the notifications design; the plan moves to `plans/done/`.
-- [ ] `pnpm docs:user --check`, `pnpm api:generate --check`, `pnpm i18n:check`, `pnpm lint`, typecheck of the changed
+- [x] `pnpm docs:user --check`, `pnpm api:generate --check`, `pnpm i18n:check`, `pnpm lint`, typecheck of the changed
   packages, the private terms check on the commits and the pull request text.

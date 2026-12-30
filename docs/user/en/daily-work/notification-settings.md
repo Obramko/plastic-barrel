@@ -93,6 +93,7 @@ farm's single kinds apply to you until you set the same kind yourself.
   for the morning. Turned on, it comes to your chats and devices at once, with a sound.
 - The grouping window, what happens to messages already sent, the delay of the message about the next
   visit and when the chat asks about your shift end. Each follows the farm until you change it.
+- How you hear of [a spool that will run out](#a-spool-that-will-run-out).
 - **Quiet hours** and **Do not disturb**: see below.
 
 ### Messages already sent
@@ -110,6 +111,35 @@ as a plate that was cleared:
 A message about a stopped print gets its ✓ under **Leave as sent** too. Telegram lets the bot delete its
 messages for two days, so older ones stay. Your private chat follows your choice; a group chat follows
 the farm's. Push notifications always leave the device once they are over.
+
+### A spool that will run out
+
+Two settings say how the bot tells you that the spool of a running print will most likely not last.
+
+**A spool that will run out before its print ends**:
+
+- **Plan a visit for it**: the message about the next visit comes for the spool too, also when no plate
+  waits. This is the default.
+- **Name it with the plates**: the visit stays at the time of the plates, and a line names the spools that
+  run out before it. When no visit to plates is planned while you are there, the spool gets a visit after
+  all.
+
+**A spool that will run out when nobody is there**:
+
+- **Quietly, in the farewell**: the evening message says which printer will wait and until when. This is
+  the default.
+- **At once, with a sound**: "Luna: change the spool now" comes while you are still on site. It is on the
+  **Now** shelf and follows what you chose for it.
+
+![A spool that will run out when nobody is there: As in the location is chosen, then Quietly, in the farewell and At once, with a sound](../../screenshots/en/spool-runout-away.png)
+
+For example, at 21:20 the farm sees that the spool on Luna ends around 00:40, and the next person comes at
+08:00. With **At once, with a sound** you hear of it at 21:20 and change the spool before you leave.
+
+Your own choice comes first, then the location's, then the farm's. **As in the location** follows them. A
+group chat follows its location, else the farm. An admin sets the farm's choice under **General** and a
+location's in **Farm settings**, **Locations**. [A spool that will run out](chat-bot.md#a-spool-that-will-run-out)
+shows the messages.
 
 ### Quiet hours and reports
 
@@ -191,7 +221,7 @@ reaches every person's **From the farm** cells at once, and leaves the cells peo
 ## General
 
 Admins only. When the farm reports a printer offline, the grouping window, what happens to messages
-already sent, how long the delivery log is kept, when the chat asks about the shift end, the visit call
-timings and when dispatchers hear of free printers. These were on **Farm settings**, **General** before.
+already sent, how long the delivery log is kept, when the chat asks about the shift end, how people hear
+of a spool that will run out, the visit call timings and when dispatchers hear of free printers. These were on **Farm settings**, **General** before.
 
 Connecting a bot stays in **Farm settings**, **External services**.

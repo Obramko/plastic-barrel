@@ -390,6 +390,41 @@ the message once it is called, with a sound also after a paused print. The owner
 other printer follows within**, **Offer "I'll go on the next one" within** and **Call everyone else
 after**.
 
+### A spool that will run out
+
+The farm estimates when the spool of a running print runs out. When it will more likely than not run out
+before the print ends, the message about the next visit says so, without a sound:
+
+```
+Visit around 08:55: Mittens, Socks (2 printers)
+Change the spool: Mittens, Socks
+Take: Cat PLA Black · Whisker Works, 2 spools
+```
+
+The time is an estimate, so it reads "around". Some spools last half an hour longer or shorter. Once that
+time has passed and the print still runs, the message says "Mittens: the spool runs out any moment". The
+line goes when you change the spool, when the print ends, or when a new estimate says the spool lasts.
+
+The visit can also stay at the time of the plates, with the spools on a line of their own:
+
+```
+Visit at 10:20: Mittens, Socks, Tiger (3 printers)
+The spool runs out before that: Mittens around 08:55, Socks around 09:00
+```
+
+Neither calls you to a visit. The phone rings when the print has stopped, as for any paused print.
+
+When nobody will be there as the spool runs out, the [farewell](#the-farewell) names the printer. You can
+have it at once instead, with a sound, while you are still on site:
+
+```
+Luna: change the spool now. It runs out around 00:40, and the printer waits until 08:00.
+```
+
+This comes once per print, and only when the printer would wait longer than **Runout advice for idle
+printers up to** in the scheduler settings. Both choices are in
+[Notification settings](notification-settings.md#a-spool-that-will-run-out).
+
 ### The greeting
 
 The bot greets you as your shift begins, in a new message. When a printer already waits, it is the
@@ -426,11 +461,12 @@ leave for a while and come back the same day, it says nothing then.
 That's all for today, thank you. While nobody is here:
 Mittens ends at 01:30 and waits until 08:00
 Luna prints until 09:40
+Socks: the spool runs out around 00:40, then it waits until 08:00
 Next: ann at 08:00
 ```
 
-It names the printers that wait for a person until the next one comes, the prints that go on, and who
-comes next. A colleague who is already at the farm and stays on after you is not "next": the farewell
+It names the printers that wait for a person until the next one comes, the prints that go on, the prints
+whose spool will run out, and who comes next. A colleague who is already at the farm and stays on after you is not "next": the farewell
 names them as "Still on site: whiskers", and then nothing waits for nobody. It comes without a sound, once a shift, and changes in place if more work changes what
 happens overnight. It does not end your shift: if the farm needs you again before you leave, you get
 the message as usual, and the first one opens with "Sorry, something came up after all. Have a look if

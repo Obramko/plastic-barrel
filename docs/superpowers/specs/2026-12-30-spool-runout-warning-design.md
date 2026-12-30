@@ -24,7 +24,8 @@ Forty days of the same farm's records:
   every possible runout gives 64 and leaves 1.
 - The usual miss is the median of the signed misses the runout period already takes its width from: the latest ten
   counted runouts of the filament, else of the material; none with fewer than three. **[default]**
-- The likely time is always given as "around 08:55". Some estimates miss by an hour or more.
+- The likely time is always given as "around 08:55", to the nearest five minutes. Some estimates miss by an hour or
+  more.
 - The app keeps showing the period {4.5.14} describes.
 - A spool used up on purpose is warned about like any other. There is no button and no switch for one print. **[owner]**
 
@@ -83,7 +84,10 @@ Luna: change the spool now. It runs out around 00:40, and the printer waits unti
   now" in the app, and once per print. The farewell still lists the printer until the spool is changed. **[default]**
 - It is a notification of the shelf "Now", so quiet hours, push and the app's centre treat it like the others. It closes
   when the spool is replaced, the print pauses or the print ends. **[default]**
-- The farewell waits while a likely runout falls inside the person's shift: the farm still needs them. **[default]**
+- The farewell waits while a likely runout falls inside the person's shift: the farm still needs them. One whose time
+  has passed does not hold it back. **[default]**
+- The notification waits while nobody is on site. A group chat gets it when its location, else the farm, chose
+  `at_once`; it gets no farewell. **[default]**
 
 ## Not changed
 

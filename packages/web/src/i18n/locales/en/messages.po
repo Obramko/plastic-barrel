@@ -40,8 +40,8 @@ msgid "“Into the report” sends nothing at night and puts the event into the 
 msgstr "“Into the report” sends nothing at night and puts the event into the morning report."
 
 #: src/features/settings/SpoolRunoutFields.tsx
-msgid "“Luna: change the spool now” goes to those who are there, while they can still change it."
-msgstr "“Luna: change the spool now” goes to those who are there, while they can still change it."
+msgid "“Luna: change the spool now” goes to those who are there, when the printer would wait longer than “Runout advice for idle printers up to” in the scheduler settings."
+msgstr "“Luna: change the spool now” goes to those who are there, when the printer would wait longer than “Runout advice for idle printers up to” in the scheduler settings."
 
 #: src/app/api.ts
 msgid "“Maybe until” must come after the end of the hours, within a day of their start."
@@ -9717,10 +9717,6 @@ msgstr "For <0>{username}</0>. Saving it signs you out everywhere."
 msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 msgstr "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 
-#: src/features/settings/SpoolRunoutFields.tsx
-msgid "For a printer that would then wait longer than “Runout advice for idle printers up to” in the scheduler settings."
-msgstr "For a printer that would then wait longer than “Runout advice for idle printers up to” in the scheduler settings."
-
 #: src/features/settings/AiConnections.tsx
 msgid "for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim."
 msgstr "for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim."
@@ -10924,6 +10920,10 @@ msgstr "How much of its power source the printer takes while its bed heats; a bi
 #: src/features/settings/texts.ts
 msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 msgstr "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "How people hear of it before they leave."
+msgstr "How people hear of it before they leave."
 
 #: src/features/production/FilamentsView.tsx
 msgid "How swatches draw this colour. Optional."
