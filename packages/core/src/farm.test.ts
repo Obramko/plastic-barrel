@@ -52,7 +52,11 @@ import type {
 } from './printer.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
-import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
+import type {
+  SpoolmanDirectory,
+  SpoolmanFilament,
+  SpoolmanStockSpool,
+} from './production/spoolman.ts';
 import { NO_OVERRIDES } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
 import { spoolLabelFactsOf, spoolmanWeightOf } from './spools.ts';
@@ -6073,7 +6077,7 @@ describe('spools', () => {
       // The printer's read of its spool timed out: it has said nothing yet.
       expect(farm.view('a')?.spool).toEqual({
         ...spool,
-        ...spoolLabelFactsOf({}),
+        ...spoolLabelFactsOf({ filamentName: 'Tabby orange' }),
         ...spoolmanWeightOf({ ...spool, source: 'spoolman' }),
         source: 'spoolman',
       });
@@ -6422,6 +6426,98 @@ describe('spools', () => {
       await farm.refreshSpoolWeights();
       await farm.whenIdle();
       expect(farm.view('a')?.spool).toMatchObject({ remainingG: 0, spoolmanG: 100 });
+    });
+  });
+
+  describe('a spool as the farm’s Spoolman lists it', () => {
+    /** Whiskers Rainbow on spools 15 and 16, whose colours lie side by side in the strand. */
+    const rainbow: SpoolmanFilament = {
+      id: '6',
+      name: 'Whiskers Rainbow',
+      vendor: 'Meow Filaments',
+      material: 'PLA',
+      colourHex: null,
+      multiColourHexes: ['#ff0000', '#00ff00', '#0000ff'],
+      multiColourKind: 'coaxial',
+    };
+    const labelled = {
+      filamentName: 'Whiskers Rainbow',
+      vendor: 'Meow Filaments',
+      multiColourHexes: ['#ff0000', '#00ff00', '#0000ff'],
+      multiColourKind: 'coaxial',
+      comment: 'top shelf',
+    };
+    const stock = (id: string): SpoolmanStockSpool => ({
+      id,
+      filamentId: '6',
+      remainingG: 300,
+      usedG: 450,
+      registeredAt: null,
+      comment: 'top shelf',
+    });
+
+    /** Luna prints with T0; its T1 holds spool 15. The lists are the test's to change. */
+    async function twoHeads() {
+      const context = await setup([printer('a', { name: 'Luna' })]);
+      const lists = { filaments: [rainbow], spools: [stock('15'), stock('16')] };
+      context.farm.setSpoolman({
+        status: () => 'available',
+        filaments: async () => lists.filaments,
+        spools: async () => lists.spools,
+      });
+      const adapter = fakeAdapter(context.adapters, 'a');
+      adapter.toolSpoolMap = { 0: '7', 1: '15' };
+      adapter.push(online());
+      adapter.emit({ type: 'tool_spools', spools: { ...adapter.toolSpoolMap } });
+      adapter.emit({ type: 'spool', spool });
+      await context.farm.whenIdle();
+      const idle = () => context.farm.view('a')?.tools?.[1]?.spool;
+      return { ...context, lists, idle };
+    }
+
+    it('shows the colours, name, maker and comment on a head that is not the active one', async () => {
+      const { idle } = await twoHeads();
+      expect(idle()).toMatchObject({ id: '15', material: 'PLA', colour: '', ...labelled });
+    });
+
+    it('shows them on a spool a printer or its idle head was just given', async () => {
+      const { farm, idle } = await twoHeads();
+      await farm.setSpool('a', '16', undefined, 1);
+      expect(idle()).toMatchObject({ id: '16', ...labelled });
+
+      const { farm: single } = await setup([printer('b')]);
+      single.setSpoolman({
+        status: () => 'available',
+        filaments: async () => [rainbow],
+        spools: async () => [stock('15')],
+      });
+      expect(await single.setSpool('b', '15')).toMatchObject({
+        ok: true,
+        view: { spool: { id: '15', ...labelled } },
+      });
+    });
+
+    it('shows the colour of a see-through filament on an idle head', async () => {
+      const { farm, lists, idle } = await twoHeads();
+      lists.filaments = [
+        { ...rainbow, id: '8', multiColourHexes: null, translucentHex: '#ff8800' },
+      ];
+      lists.spools = [{ ...stock('17'), filamentId: '8' }];
+      await farm.setSpool('a', '17', undefined, 1);
+      expect(idle()).toMatchObject({ id: '17', colour: 'FF8800' });
+    });
+
+    it('follows a name, colours and a comment changed in Spoolman, on an idle head', async () => {
+      const { farm, lists, idle } = await twoHeads();
+      const hexes = ['#ffffff', '#000000'];
+      lists.filaments = [{ ...rainbow, name: 'Whiskers Zebra', multiColourHexes: hexes }];
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(idle()).toMatchObject({ filamentName: 'Whiskers Zebra', multiColourHexes: hexes });
+      lists.spools = [{ ...stock('15'), comment: 'bottom shelf' }];
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(idle()).toMatchObject({ filamentName: 'Whiskers Zebra', comment: 'bottom shelf' });
     });
   });
 
