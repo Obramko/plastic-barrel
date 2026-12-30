@@ -36,7 +36,7 @@ export function loadedOn(printer: BookPrinter, tool: number | null): BookLoaded 
   return printer.tools?.find((one) => one.tool === tool)?.spool ?? null;
 }
 
-/** What a head holds in words; a head that is not the active one knows its filament by id only. */
+/** What a head holds in words; the farm's list names a filament its spool has no name for. */
 export function loadedLabel(
   loaded: BookLoaded | null,
   filaments: readonly BookFilament[],

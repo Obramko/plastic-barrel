@@ -1,4 +1,8 @@
-import type { NamedSpoolCorrection, SpoolmanStockSpool } from './production/spoolman.ts';
+import type {
+  NamedSpoolCorrection,
+  SpoolmanFilament,
+  SpoolmanStockSpool,
+} from './production/spoolman.ts';
 
 /** The filament loaded on a printer (scheduler spec 8.1). */
 export interface Spool {
@@ -152,4 +156,30 @@ export function stockWeightOf(
   // Spoolman stops the weight left at zero, so used plus left is the whole spool where it says none.
   const initialG = stock.wholeG ?? (spoolmanG === null ? null : spoolmanG + usedG);
   return { remainingG, initialG, spoolmanG, correction };
+}
+
+/**
+ * A spool in the farm's Spoolman as a loaded spool shows it, with everything its label needs.
+ * `filaments` is the same Spoolman's list; null while it has not answered.
+ */
+export function stockSpoolView(
+  stock: SpoolmanStockSpool,
+  filaments: readonly SpoolmanFilament[] | null,
+): SpoolView & { id: string } {
+  const filament = filaments?.find((candidate) => candidate.id === stock.filamentId);
+  const hex = filament?.colourHex ?? filament?.translucentHex;
+  return {
+    id: stock.id,
+    filamentId: stock.filamentId,
+    material: filament?.material ?? '',
+    // Spoolman's own form: hex digits without `#`.
+    colour: hex?.slice(1).toUpperCase() ?? '',
+    ...stockWeightOf(stock),
+    source: 'spoolman',
+    filamentName: filament?.name ?? null,
+    vendor: filament?.vendor ?? null,
+    multiColourHexes: filament?.multiColourHexes ?? null,
+    multiColourKind: filament?.multiColourKind ?? null,
+    comment: stock.comment ?? null,
+  };
 }

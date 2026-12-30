@@ -20,7 +20,7 @@ import {
   type StartRefusal,
   spoolWarnings,
   startRefusals,
-  stockWeightOf,
+  stockSpoolView,
   toolsOfSlots,
   type UntrackedEntry,
   uploadStartRefusals,
@@ -154,20 +154,7 @@ export function startChecks(deps: StartCheckDeps) {
     ]);
     const spool = spools?.find((candidate) => candidate.id === spoolId);
     if (spool === undefined) return null;
-    const filament = filaments?.find((candidate) => candidate.id === spool.filamentId);
-    return {
-      id: spool.id,
-      filamentId: spool.filamentId,
-      material: filament?.material ?? '',
-      colour: filament?.colourHex?.slice(1).toUpperCase() ?? '',
-      ...stockWeightOf(spool),
-      source: 'spoolman',
-      filamentName: filament?.name ?? null,
-      vendor: filament?.vendor ?? null,
-      multiColourHexes: filament?.multiColourHexes ?? null,
-      multiColourKind: filament?.multiColourKind ?? null,
-      comment: spool.comment ?? null,
-    };
+    return stockSpoolView(spool, filaments);
   }
 
   /**

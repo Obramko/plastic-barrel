@@ -169,7 +169,13 @@ import {
   SETTINGS,
 } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
-import { type SpoolView, spoolLabelFactsOf, spoolmanWeightOf, stockWeightOf } from './spools.ts';
+import {
+  type SpoolView,
+  spoolLabelFactsOf,
+  spoolmanWeightOf,
+  stockSpoolView,
+  stockWeightOf,
+} from './spools.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import {
   foldToolMarks,
@@ -2531,15 +2537,7 @@ export class FarmRuntime {
     if (directory === null) return null;
     const spool = (await directory.spools())?.find((candidate) => candidate.id === spoolId);
     if (spool === undefined) return null;
-    const filament = (await directory.filaments())?.find((f) => f.id === spool.filamentId);
-    return {
-      id: spool.id,
-      filamentId: spool.filamentId,
-      material: filament?.material ?? '',
-      // Spoolman's own form: hex digits without `#`.
-      colour: filament?.colourHex?.slice(1).toUpperCase() ?? '',
-      ...stockWeightOf(spool),
-    };
+    return stockSpoolView(spool, await directory.filaments());
   }
 
   /**
@@ -2557,7 +2555,8 @@ export class FarmRuntime {
    * printer reports its spool only when it connects or the spool changes, and Moonraker says nothing
    * when it reports to Spoolman what a print used, so without this a spool would keep the weight it
    * had then, such as a full one after "Spool replaced". Only the weight changes, with what the farm
-   * corrected in it (corrected grams design). A spool the farm's
+   * corrected in it (corrected grams design). The spools of a printer's tools, which the printer
+   * reports by id alone, are read again whole when anything about them changed. A spool the farm's
    * Spoolman does not list, a printer on another Spoolman and a filament entered by hand are left
    * alone, and Spoolman's own 0 g stays unknown while a filament sensor sees filament, as the
    * printer's own report has it; a corrected 0 g is the farm's best knowledge and stands. Nothing changes while the farm's Spoolman does not answer. The runtime calls this every
@@ -2570,11 +2569,13 @@ export class FarmRuntime {
     // While Spoolman does not answer, the list it gave last is older than what a printer reported.
     if (spools === null || directory.status() !== 'available') return;
     this.#listedSpools = spools;
+    const filaments = await directory.filaments();
     const updates: Promise<void>[] = [];
     for (const entry of this.#entries.values()) {
       const stale = [...entry.toolReadings.values()].some((reading) => {
         const listed = spools.find((candidate) => candidate.id === reading.id);
-        return listed !== undefined && !sameWeight(stockWeightOf(listed), reading);
+        if (listed === undefined) return false;
+        return JSON.stringify(stockSpoolView(listed, filaments)) !== JSON.stringify(reading);
       });
       if (!entry.retired && stale) {
         updates.push(
