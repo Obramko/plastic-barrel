@@ -41,6 +41,8 @@ const FARM = {
   onMyWayTimeoutMin: 30,
   deliveryLogDays: 90,
   visitNoticeDelayMin: 15,
+  spoolRunoutNotice: 'visit',
+  spoolRunoutAway: 'farewell',
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
   fileBackendImage: 'disk',
@@ -266,6 +268,34 @@ describe('settings', () => {
         method: 'PUT',
         path: '/api/settings/farm',
         body: { closedMessages: 'remove' },
+      }),
+    );
+  });
+
+  it('sets for the farm how people hear of a spool that will run out', async () => {
+    const fetch = serve();
+    renderAt('/notification-settings?section=general', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'General notification settings' });
+    const visit = within(form).getByRole('radiogroup', {
+      name: 'A spool that will run out before its print ends',
+    });
+    const away = within(form).getByRole('radiogroup', {
+      name: 'A spool that will run out when nobody is there',
+    });
+    expect(within(visit).getByRole('radio', { name: /^Plan a visit for it/ })).toBeChecked();
+    expect(within(away).getByRole('radio', { name: /^Quietly, in the farewell/ })).toBeChecked();
+    // The farm has no level above it to follow.
+    expect(within(form).queryByRole('radio', { name: /^As / })).toBeNull();
+    await user.click(within(visit).getByRole('radio', { name: /^Name it with the plates/ }));
+    await user.click(within(away).getByRole('radio', { name: /^At once, with a sound/ }));
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { spoolRunoutNotice: 'line', spoolRunoutAway: 'at_once' },
       }),
     );
   });

@@ -48208,7 +48208,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -48228,6 +48229,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -254671,7 +254703,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -254691,6 +254724,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -258840,7 +258904,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -258860,6 +258925,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -262694,7 +262790,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -262714,6 +262811,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -266939,7 +267067,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -266959,6 +267088,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -310033,7 +310193,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "Klipper's own words for a failure, a cancel or a check its stop caused; for a check after a restart of the server, what the printer told of a change meanwhile (`job`, `config`, `klipper`, or `unknown` when it could not say); the note of the reason `other`, for `sent_to_repair`; for `ai_key_expiring` the key’s last valid day and for `ai_key_rejected` the day a check first found it rejected, \"YYYY-MM-DD\", then a space and the uses that pick the connection joined by commas, when any do, as `2027-03-21 colour_suggestions`; for `spool_replaced_question` the tool it asks about, as `T1`, on a printer that keeps a spool per tool; null otherwise."
+                            "description": "Klipper's own words for a failure, a cancel or a check its stop caused; for a check after a restart of the server, what the printer told of a change meanwhile (`job`, `config`, `klipper`, or `unknown` when it could not say); the note of the reason `other`, for `sent_to_repair`; for `ai_key_expiring` the key’s last valid day and for `ai_key_rejected` the day a check first found it rejected, \"YYYY-MM-DD\", then a space and the uses that pick the connection joined by commas, when any do, as `2027-03-21 colour_suggestions`; for `spool_replaced_question` the tool it asks about, as `T1`, on a printer that keeps a spool per tool; for `spool_change_now` about when the spool runs out, then a space and when the next person comes, both ISO times, the second left out when nobody is expected; null otherwise."
                           },
                           {
                             "type": "null"
@@ -310083,6 +310243,7 @@
                               "resumed",
                               "spool_replaced_resumed",
                               "print_ended",
+                              "print_paused",
                               "printer_removed",
                               "printer_archived",
                               "details_entered",
@@ -324544,6 +324705,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -324832,6 +324995,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -326003,6 +326182,22 @@
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
                         },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
                         "visitCallGatherMin": {
                           "type": "integer",
                           "minimum": 0,
@@ -326462,6 +326657,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -326762,6 +326959,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -328295,6 +328508,30 @@
                     "minimum": 0,
                     "maximum": 120,
                     "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                  },
+                  "spoolRunoutNotice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                    "enum": [
+                      "visit",
+                      "line",
+                      null
+                    ]
+                  },
+                  "spoolRunoutAway": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                    "enum": [
+                      "farewell",
+                      "at_once",
+                      null
+                    ]
                   },
                   "visitCallGatherMin": {
                     "type": [
@@ -329869,6 +330106,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -330157,6 +330396,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -331328,6 +331583,22 @@
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
                         },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
                         "visitCallGatherMin": {
                           "type": "integer",
                           "minimum": 0,
@@ -331787,6 +332058,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -332087,6 +332360,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -333861,6 +334150,30 @@
                     "maximum": 120,
                     "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
                   },
+                  "spoolRunoutNotice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                    "enum": [
+                      "visit",
+                      "line",
+                      null
+                    ]
+                  },
+                  "spoolRunoutAway": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                    "enum": [
+                      "farewell",
+                      "at_once",
+                      null
+                    ]
+                  },
                   "visitCallGatherMin": {
                     "type": [
                       "integer",
@@ -334476,6 +334789,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -334764,6 +335079,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -335935,6 +336266,22 @@
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
                         },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
                         "visitCallGatherMin": {
                           "type": "integer",
                           "minimum": 0,
@@ -336394,6 +336741,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -336694,6 +337043,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -377197,6 +377562,8 @@
                   "required": [
                     "chooseTogetherMin",
                     "groupPick",
+                    "spoolRunoutNotice",
+                    "spoolRunoutAway",
                     "cameraAccess"
                   ],
                   "properties": {
@@ -377307,6 +377674,126 @@
                         }
                       },
                       "description": "What a queue takes first when a group has several rows of one order: `missing_part` is the part the order lacks for its nearest date, `least_idle` the plate that leaves the printer idle least. Other orders and the order of groups are not affected. Set for the farm, a location or a queue."
+                    },
+                    "spoolRunoutNotice": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the location.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The location’s own value; null when it has none.",
+                              "enum": [
+                                "visit",
+                                "line"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm."
+                    },
+                    "spoolRunoutAway": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the location.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The location’s own value; null when it has none.",
+                              "enum": [
+                                "farewell",
+                                "at_once"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`."
                     },
                     "cameraAccess": {
                       "type": "object",
@@ -377800,6 +378287,30 @@
                       null
                     ]
                   },
+                  "spoolRunoutNotice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "visit",
+                      "line",
+                      null
+                    ]
+                  },
+                  "spoolRunoutAway": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "farewell",
+                      "at_once",
+                      null
+                    ]
+                  },
                   "cameraAccess": {
                     "type": [
                       "string",
@@ -377838,6 +378349,8 @@
                   "required": [
                     "chooseTogetherMin",
                     "groupPick",
+                    "spoolRunoutNotice",
+                    "spoolRunoutAway",
                     "cameraAccess"
                   ],
                   "properties": {
@@ -377948,6 +378461,126 @@
                         }
                       },
                       "description": "What a queue takes first when a group has several rows of one order: `missing_part` is the part the order lacks for its nearest date, `least_idle` the plate that leaves the printer idle least. Other orders and the order of groups are not affected. Set for the farm, a location or a queue."
+                    },
+                    "spoolRunoutNotice": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the location.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The location’s own value; null when it has none.",
+                              "enum": [
+                                "visit",
+                                "line"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm."
+                    },
+                    "spoolRunoutAway": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the location.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The location’s own value; null when it has none.",
+                              "enum": [
+                                "farewell",
+                                "at_once"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`."
                     },
                     "cameraAccess": {
                       "type": "object",
@@ -388380,7 +389013,7 @@
         "tags": [
           "channels"
         ],
-        "description": "The one message about a visit each linked chat of a channel should show now (notifications design 5): per location, the planned visit once `visitNoticeDelayMin` after the last work there, then the call and its states. A private chat is listed while its person is on site, was called, or answered; a group chat always. A private chat gets the planned visit only while its person is on site and will still be on site at the visit’s time. `ring` says the chat is called now; a channel sends a new message with a sound then and removes the planned one, and edits without a sound otherwise. A finished call stays listed as `done` for two hours. Chats whose user cannot see printers or notifications, and chats with notifications off, are left out.",
+        "description": "The one message about a visit each linked chat of a channel should show now (notifications design 5): per location, the planned visit once `visitNoticeDelayMin` after the last work there, then the call and its states. A private chat is listed while its person is on site, was called, or answered; a group chat always. A private chat gets the planned visit only while its person is on site and will still be on site at the visit’s time. Whether a spool that will likely run out counts as a reason for that visit or is named beside it follows `spoolRunoutNotice`; such a runout never calls anyone. `ring` says the chat is called now; a channel sends a new message with a sound then and removes the planned one, and edits without a sound otherwise. A finished call stays listed as `done` for two hours. Chats whose user cannot see printers or notifications, and chats with notifications off, are left out.",
         "parameters": [
           {
             "schema": {
@@ -388411,6 +389044,7 @@
                       "callId",
                       "state",
                       "at",
+                      "about",
                       "ring",
                       "alreadyRang",
                       "noNeedToGo",
@@ -388421,6 +389055,7 @@
                       "buttons",
                       "take",
                       "repeatObstacles",
+                      "runouts",
                       "runoutAdvice",
                       "doneAt",
                       "greeting",
@@ -388542,6 +389177,10 @@
                           }
                         ],
                         "description": "The planned visit’s time, or for a postponed visit when its person is called again; null otherwise."
+                      },
+                      "about": {
+                        "type": "boolean",
+                        "description": "The planned visit counts the change of a spool that will likely run out (`spool_change` of a printer that still prints), so `at` is an estimate, rounded to five minutes."
                       },
                       "ring": {
                         "type": "boolean",
@@ -388910,6 +389549,46 @@
                           }
                         },
                         "description": "Printers whose plate waits and where “Cleared, repeat” would not start, for reasons a person can act on before going (notifications design 5.6): `spool_unknown` (no spool known on the printer), `not_on_list` (the plate’s filament profile is not on the list of a printer without tracking), `colour_refused` (the order refuses the colour), `no_version` (the print has no plate version) and `several_tools` (a plate for several tools on a printer that keeps one spool, so a person picks the spools). Passing reasons such as heating, a print block or power are left out."
+                      },
+                      "runouts": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "printer",
+                            "at"
+                          ],
+                          "properties": {
+                            "printer": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "at": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "About when, rounded to five minutes; null once that time has passed and the print goes on, so the spool may run out any moment."
+                            }
+                          }
+                        },
+                        "description": "Spools of running prints that will likely run out before the planned visit and are not part of it (spool runout warning design), soonest first. Their filament is in `take`. With no visit planned (`at` null) the message is about them alone."
                       },
                       "runoutAdvice": {
                         "type": "array",
@@ -390763,7 +391442,7 @@
         "tags": [
           "channels"
         ],
-        "description": "The farewell each linked private chat should show now (notifications design 5.8): once the farm needs nothing more from the chat’s person that day. It is due `visitNoticeDelayMin` after the last work at the location during their stretch of presence, with no call live there, when the next visit falls after they leave (their own tolerance counted) or none is planned, and only for the person’s last stretch of the local day: none before a break. It says what waits for a person until the next one comes, what prints on, who comes next and who stays on. One per person, location and stretch (`stretchFrom`); a channel sends it once and edits it while it is listed. Group chats get none.",
+        "description": "The farewell each linked private chat should show now (notifications design 5.8): once the farm needs nothing more from the chat’s person that day. It is due `visitNoticeDelayMin` after the last work at the location during their stretch of presence, with no call live there, when the next visit falls after they leave (their own tolerance counted) or none is planned, and only for the person’s last stretch of the local day: none before a break. It waits while a spool will likely run out during their shift. It says what waits for a person until the next one comes, what prints on, who comes next and who stays on. One per person, location and stretch (`stretchFrom`); a channel sends it once and edits it while it is listed. Group chats get none.",
         "parameters": [
           {
             "schema": {
@@ -390850,6 +391529,8 @@
                             "printerId",
                             "name",
                             "readyAt",
+                            "runout",
+                            "anyMoment",
                             "until"
                           ],
                           "properties": {
@@ -390863,6 +391544,13 @@
                               "type": "string",
                               "format": "date-time",
                               "description": "When it needs a person; in the past for a printer that already waits."
+                            },
+                            "runout": {
+                              "type": "boolean",
+                              "description": "It needs a person because its spool will likely run out then, before its print ends (spool runout warning design): `readyAt` is about when, rounded to five minutes. `anyMoment` says that time has passed and the print goes on."
+                            },
+                            "anyMoment": {
+                              "type": "boolean"
                             },
                             "until": {
                               "anyOf": [
@@ -399280,7 +399968,8 @@
                               "from",
                               "to",
                               "untilEnd",
-                              "tool"
+                              "tool",
+                              "likely"
                             ],
                             "properties": {
                               "from": {
@@ -399300,6 +399989,37 @@
                                   {
                                     "type": "integer",
                                     "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "likely": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "at",
+                                      "tool"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "tool": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                   },
                                   {
                                     "type": "null"
@@ -402346,7 +403066,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -402366,6 +403087,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -406498,7 +407250,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -406518,6 +407271,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -409982,7 +410766,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -410002,6 +410787,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -419345,7 +420161,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -419365,6 +420182,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -424280,7 +425128,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -424300,6 +425149,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -427685,7 +428565,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -427705,6 +428586,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -431079,7 +431991,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -431099,6 +432012,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -434473,7 +435417,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -434493,6 +435438,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -437856,7 +438832,8 @@
                               "from",
                               "to",
                               "untilEnd",
-                              "tool"
+                              "tool",
+                              "likely"
                             ],
                             "properties": {
                               "from": {
@@ -437876,6 +438853,37 @@
                                   {
                                     "type": "integer",
                                     "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "likely": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "at",
+                                      "tool"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "tool": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                   },
                                   {
                                     "type": "null"
@@ -441327,7 +442335,8 @@
                                   "from",
                                   "to",
                                   "untilEnd",
-                                  "tool"
+                                  "tool",
+                                  "likely"
                                 ],
                                 "properties": {
                                   "from": {
@@ -441347,6 +442356,37 @@
                                       {
                                         "type": "integer",
                                         "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "likely": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "required": [
+                                          "at",
+                                          "tool"
+                                        ],
+                                        "properties": {
+                                          "at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          "tool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                       },
                                       {
                                         "type": "null"
@@ -447234,7 +448274,8 @@
                                 "from",
                                 "to",
                                 "untilEnd",
-                                "tool"
+                                "tool",
+                                "likely"
                               ],
                               "properties": {
                                 "from": {
@@ -447254,6 +448295,37 @@
                                     {
                                       "type": "integer",
                                       "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "likely": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "at",
+                                        "tool"
+                                      ],
+                                      "properties": {
+                                        "at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "tool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                     },
                                     {
                                       "type": "null"
@@ -451909,7 +452981,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -451929,6 +453002,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -456500,7 +457604,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -456520,6 +457625,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -528989,7 +530125,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -529009,6 +530146,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"

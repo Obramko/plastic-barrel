@@ -226,6 +226,7 @@ describe('routeOf', () => {
       'print_block_lifted',
       'scheduler_mode_changed',
       'manual_left',
+      'spool_change_now',
     ] as const) {
       expect(routeOf(kind, null, idle)).toMatchObject({ ownAudience: true, ring: true });
     }

@@ -6,6 +6,11 @@ export interface FarewellWait {
   name: string;
   /** When it ends and needs a person; in the past for one that already waits. */
   readyAt: Date;
+  /**
+   * It needs a person because its spool will likely run out at `readyAt`, before its print ends; in
+   * the past while the print outlives it.
+   */
+  runout: boolean;
   /** When the next person comes; null when nobody is expected. */
   until: Date | null;
 }
@@ -20,8 +25,9 @@ export interface FarewellPrint {
 /**
  * Whether the farm needs nothing more from the person now (notifications design 5.8): there was
  * work at the location during their stretch, `delayS` has passed since the last of it (the delay of
- * the planned visit's notice, off at 0), no call is live there, and the next visit is after they
- * leave, counting their own tolerance, or none is planned.
+ * the planned visit's notice, off at 0), no call is live there, no spool will likely run out while
+ * they are there, and the next visit is after they leave, counting their own tolerance, or none is
+ * planned.
  */
 export function farewellDue(input: {
   stretch: Presence;
@@ -32,12 +38,14 @@ export function farewellDue(input: {
   visitAt: Date | null;
   /** Whether the person is still on shift at `visitAt`. */
   onShiftAtVisit: boolean;
+  /** Whether a likely runout still ahead falls while the person is on shift. */
+  onShiftAtRunout: boolean;
   callLive: boolean;
 }): boolean {
   const { workAt } = input;
   if (input.delayS <= 0 || workAt === null || workAt < input.stretch.from) return false;
   if (workAt.getTime() + input.delayS * 1000 > input.now.getTime()) return false;
-  if (input.callLive) return false;
+  if (input.callLive || input.onShiftAtRunout) return false;
   return input.visitAt === null || !input.onShiftAtVisit;
 }
 
@@ -103,22 +111,33 @@ export function stayingOn(
 
 /**
  * What happens while nobody is there: the printers that need a person before `nextAt` wait until
- * then, and the rest print on. With nobody expected, every printer waits.
+ * then, and the rest print on. With nobody expected, every printer waits. A printer in `runouts`,
+ * the likely runouts by printer id, waits from its runout instead of its print's end when that comes
+ * before `nextAt`.
  */
 export function overnightOf(
   ready: ReadonlyArray<{ id: string; readyAt: Date }>,
   names: ReadonlyMap<string, string>,
   nextAt: Date | null,
+  runouts: ReadonlyMap<string, Date>,
 ): { waits: FarewellWait[]; printing: FarewellPrint[] } {
   const waits: FarewellWait[] = [];
   const printing: FarewellPrint[] = [];
-  const ordered = [...ready].sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime());
-  for (const entry of ordered) {
-    const name = names.get(entry.id) ?? '';
-    if (nextAt === null || entry.readyAt < nextAt) {
-      waits.push({ printerId: entry.id, name, readyAt: entry.readyAt, until: nextAt });
+  const short = [...runouts].flatMap(([id, readyAt]) =>
+    nextAt === null || readyAt < nextAt ? [{ id, readyAt, runout: true }] : [],
+  );
+  const ordered = [
+    ...ready
+      .filter((entry) => !short.some(({ id }) => id === entry.id))
+      .map((entry) => ({ ...entry, runout: false })),
+    ...short,
+  ].sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime());
+  for (const { id, readyAt, runout } of ordered) {
+    const name = names.get(id) ?? '';
+    if (nextAt === null || readyAt < nextAt) {
+      waits.push({ printerId: id, name, readyAt, runout, until: nextAt });
     } else {
-      printing.push({ printerId: entry.id, name, endsAt: entry.readyAt });
+      printing.push({ printerId: id, name, endsAt: readyAt });
     }
   }
   return { waits, printing };

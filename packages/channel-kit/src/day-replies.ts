@@ -145,6 +145,9 @@ export class DayReplies<Ref extends MessageRef> {
           event.reason ?? null,
           event.bed ?? null,
           event.upload ?? null,
+          null,
+          event.kind === 'spool_change_now' ? (event.detail ?? null) : null,
+          space.timeZone,
         );
         const line = atPlace(place, said);
         const joined = told.at(-1);

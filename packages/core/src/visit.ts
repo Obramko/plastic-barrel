@@ -41,6 +41,12 @@ export interface VisitOptions {
    * `VisitPlan.blocked`.
    */
   blockedPrintsCall?: boolean;
+  /**
+   * Plan the change of a spool that will likely run out as a reason for a visit (spool runout
+   * warning design): a printing printer with a likely runout ahead (`runoutAhead`) needs a person
+   * then and not at its print's end, whatever block it is under. False, the default, plans without.
+   */
+  runouts?: boolean;
 }
 
 export interface VisitPrinter {
@@ -308,6 +314,37 @@ export function readyEntriesOf(
 }
 
 /**
+ * When a spool of the running print will likely run out, still ahead of `now`; null when it more
+ * likely lasts, when that moment has passed, and for a printer that does not print or is out of
+ * service.
+ */
+export function runoutAhead(
+  printer: Pick<PrinterView, 'spoolRunout' | 'mode' | 'needsCheck' | 'state'>,
+  now: Date,
+): Date | null {
+  const at = likelyRunoutOf(printer);
+  return at !== null && at > now ? at : null;
+}
+
+/** As `runoutAhead`, also once the likely moment has passed and the print goes on. */
+export function likelyRunoutOf(
+  printer: Pick<PrinterView, 'spoolRunout' | 'mode' | 'needsCheck' | 'state'>,
+): Date | null {
+  if (printer.mode === 'out_of_service' || waitsForPerson(printer)) return null;
+  return printer.spoolRunout?.likely?.at ?? null;
+}
+
+/** The ready entries with each likely runout ahead in place of its printer's print end. */
+function withRunouts(ready: ReadyEntry[], views: PrinterView[], now: Date): ReadyEntry[] {
+  const runouts = views.flatMap((printer): ReadyEntry[] => {
+    const readyAt = runoutAhead(printer, now);
+    return readyAt === null ? [] : [{ id: printer.id, readyAt, action: 'spool_change' }];
+  });
+  const short = new Set(runouts.map((entry) => entry.id));
+  return [...ready.filter((entry) => !short.has(entry.id)), ...runouts];
+}
+
+/**
  * Plans the visits to the given ready times (spec 2.1.8, scheduler spec 4.3 to 4.6) with two times
  * each: when a person can go and when they should go. The next visit, the farm page, the bots and
  * the scheduler all read this one plan.
@@ -492,7 +529,7 @@ export function nearMisses(ready: ReadyEntry[], windows: Span[], toleranceS: num
  */
 export function nextVisits(views: PrinterView[], now: Date, options: VisitOptions): VisitPlan {
   const { ready, blocked } = readyEntriesOf(views, now, options);
-  const plan = planVisits(ready, {
+  const plan = planVisits(options.runouts === true ? withRunouts(ready, views, now) : ready, {
     toleranceS: options.toleranceS,
     intervalS: options.intervalS,
     idleAllowance: options.idleAllowance ?? 0,

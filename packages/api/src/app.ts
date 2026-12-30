@@ -316,6 +316,7 @@ import { SettingsService } from './settings.ts';
 import { ShiftEndFeed } from './shift-end-feed.ts';
 import { ShiftEndQuestions } from './shift-end-questions.ts';
 import { loadSlicerPlugin, type SlicerPlugin } from './slicer-plugin.ts';
+import { SpoolChangeWatch } from './spool-change-watch.ts';
 import { SpoolHistoryFill } from './spool-history-fill.ts';
 import { SpoolRunouts, startRunouts } from './spool-runout.ts';
 import { SpoolSettling } from './spool-settling.ts';
@@ -949,6 +950,24 @@ function startNowRepeats(
   });
   repeats.start();
   app.addHook('onClose', () => repeats.stop());
+}
+
+/** Says "Change the spool now" before the last person leaves (spool runout warning design). */
+function startSpoolChangeWatch(
+  app: FastifyInstance,
+  deps: AppDeps,
+  settings: SettingsService,
+  presenceInputs: PresenceInputs,
+): void {
+  const watch = new SpoolChangeWatch({
+    ...deps,
+    settings,
+    presence: () => presenceInputs.recentPresence(),
+    onSite: shiftResolver({ presenceInputs, settings }),
+    onError: (error) => app.log.warn({ error }, 'Could not look for spools to change'),
+  });
+  watch.start();
+  app.addHook('onClose', () => watch.stop());
 }
 
 /**
@@ -2068,6 +2087,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   await startDeliveryLog(app, deps, settings);
   startNowRepeats(app, deps, shiftResolver({ presenceInputs, settings }), visitCalls);
+  startSpoolChangeWatch(app, deps, settings, presenceInputs);
   printStartRoutes(app, {
     ...deps,
     densities: printerDensities,

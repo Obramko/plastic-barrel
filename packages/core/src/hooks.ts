@@ -171,6 +171,11 @@ export interface SpoolRunoutView {
   untilEnd: boolean;
   /** The tool whose spool runs out, from 0; null for a plate of one filament. */
   tool: number | null;
+  /**
+   * The moment a spool of the print most likely runs out, and on which tool, by how much such spools
+   * usually give; null when it more likely lasts. In the past while a print outlives it.
+   */
+  likely: { at: Date; tool: number | null } | null;
 }
 
 /** A person's command that waits for Klipper; see `PrinterView.queuedAction`. */
@@ -450,6 +455,13 @@ export type NotificationKind =
    * none, until a person says in the app what is loaded.
    */
   | 'spool_replaced_refused'
+  /**
+   * The spool of a running print will likely run out while nobody is at the location, and the
+   * printer would then wait long (spool runout warning design): change it before leaving. For the
+   * people on site who asked to hear of it at once (`spoolRunoutAway`). `detail` holds the likely
+   * time and the next arrival (`spoolChangeDetail`).
+   */
+  | 'spool_change_now'
   /**
    * A printer the farm switched to manual because a person acted on it has sat without a job and
    * without another action for `manualReminderMin` (printer control spec 3.4): "Tiger is still in

@@ -40,13 +40,14 @@ const TEXTS = {
   },
 } satisfies Record<Language, Record<string, string>>;
 
-/** Kinds whose detail names printers, a tool or a temperature; any other may be Klipper's own words. */
+/** Kinds whose detail names printers, a tool, a temperature or times; any other may be Klipper's own words. */
 function safeDetail(notification: FarmNotification): string | null {
   const { kind, reason, detail } = notification;
   const plain =
     kind === 'printers_unreachable' ||
     kind === 'printers_reachable' ||
     kind === 'spool_replaced_question' ||
+    kind === 'spool_change_now' ||
     (kind === 'printer_warning' && reason === 'paused_hot_nozzle');
   return plain ? (detail ?? null) : null;
 }
@@ -59,10 +60,12 @@ function safeReason({ kind, reason }: FarmNotification): string | null {
 /**
  * What a push says of a notification (Web Push spec 4): the line chats get, without names of people,
  * notes, file names and Klipper's words. The printer is the title, with the tool a question is about.
+ * Without the person's `timeZone` it says no times.
  */
 export function wordsOf(
   language: Language,
   notification: FarmNotification,
+  timeZone: string | null = null,
 ): { title: string; body: string } {
   const { kind, printerName, bed } = notification;
   const line = notificationLine(
@@ -74,6 +77,7 @@ export function wordsOf(
     null,
     null,
     safeDetail(notification),
+    timeZone,
   );
   const tool = kind === 'spool_replaced_question' ? (notification.detail ?? '') : '';
   const title = tool === '' ? printerName : `${printerName} ${tool}`;

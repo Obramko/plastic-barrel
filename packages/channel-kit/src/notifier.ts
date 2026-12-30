@@ -1057,7 +1057,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     closed: ReadonlyMap<string, string> = new Map(),
     done: ReadonlyMap<string, Done> = new Map(),
     closedTimes: ReadonlyMap<string, string> = new Map(),
-    _timeZone = 'UTC',
+    timeZone = 'UTC',
     drop = false,
   ): string {
     const shown = drop ? events.filter((event) => !closed.has(event.id)) : events;
@@ -1073,6 +1073,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
           event.upload ?? null,
           event.hold?.by ?? null,
           event.detail ?? null,
+          timeZone,
         ),
       );
       // What a person did says more than that the notification closed, so it wins.

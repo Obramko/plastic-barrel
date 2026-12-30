@@ -8,11 +8,14 @@ import {
   LANGUAGES,
   type Language,
   type Location,
+  likelyRunoutOf,
   mayPostpone,
   nextNear,
   type Presence,
+  type PrinterView,
   type ReadyAction,
   readyEntriesOf,
+  runoutAhead,
   type Settings,
   type ShiftResolver,
   type Spool,
@@ -48,9 +51,18 @@ import {
   stretchAt,
   whileNobodyOf,
 } from '../greetings.ts';
+import {
+  aboutTime,
+  mayTell,
+  type NamedRunout,
+  type PlannedMessage,
+  type PlannedMessages,
+  plannedFor,
+} from '../planned-visits.ts';
 import type { PresenceInputs } from '../presence-inputs.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { REPEAT_OBSTACLES, type RepeatObstacle, type RepeatOutlook } from '../repeat.ts';
+import { runoutSettings } from '../runout-settings.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import type { VisitCall, VisitCalls } from '../visit-calls.ts';
@@ -118,6 +130,11 @@ const VisitMessageSchema = Type.Object({
     description:
       'The planned visit’s time, or for a postponed visit when its person is called again; null ' +
       'otherwise.',
+  }),
+  about: Type.Boolean({
+    description:
+      'The planned visit counts the change of a spool that will likely run out (`spool_change` ' +
+      'of a printer that still prints), so `at` is an estimate, rounded to five minutes.',
   }),
   ring: Type.Boolean({
     description:
@@ -202,6 +219,22 @@ const VisitMessageSchema = Type.Object({
         '(the print has no plate version) and `several_tools` (a plate for several tools on a ' +
         'printer that keeps one spool, so a person picks the spools). ' +
         'Passing reasons such as heating, a print block or power are left out.',
+    },
+  ),
+  runouts: Type.Array(
+    Type.Object({
+      printer: Type.Object({ id: Type.String(), name: Type.String() }),
+      at: Type.Union([DateTime, Type.Null()], {
+        description:
+          'About when, rounded to five minutes; null once that time has passed and the print ' +
+          'goes on, so the spool may run out any moment.',
+      }),
+    }),
+    {
+      description:
+        'Spools of running prints that will likely run out before the planned visit and are not ' +
+        'part of it (spool runout warning design), soonest first. Their filament is in `take`. ' +
+        'With no visit planned (`at` null) the message is about them alone.',
     },
   ),
   runoutAdvice: Type.Array(
@@ -305,13 +338,18 @@ export interface VisitMessagesDeps {
   repeatOutlook?: (printerId: string) => Promise<RepeatOutlook | null>;
 }
 
-/** A location's plan with the values in force there (plan R9), as the call and the feed use it. */
+/**
+ * A location's plan with the values in force there (plan R9), as the call and the feed use it. With
+ * `runouts` it counts the spools that will likely run out, which only the message of the planned
+ * visit does: nobody is called for them.
+ */
 export async function planInForce(
   deps: Pick<VisitMessagesDeps, 'farm' | 'settings' | 'blocks'> & {
     presenceInputs: Pick<PresenceInputs, 'presenceFor'>;
   },
   locationId: string,
   now: Date,
+  runouts = false,
 ): Promise<{ plan: VisitPlan; settings: Settings }> {
   const settings = effectiveSettings(await deps.settings.farm(), {});
   const { inForce } = await deps.presenceInputs.presenceFor(locationId, now);
@@ -327,6 +365,7 @@ export async function planInForce(
     },
     locationId,
     deps.blocks.inForce(),
+    runouts,
   );
   return { plan, settings: { ...settings, visitIntervalMin: inForce.intervalS / 60 } };
 }
@@ -382,6 +421,26 @@ async function contentOf(
       postponable = mayPostpone(oldest, now, settings.visitIntervalMin * 60);
     }
   }
+  const bring = await bringOf(deps, views, printers, [], settings);
+  return { call, plan, settings, printers, next, postponable, ...bring };
+}
+
+/** The spool a person changes at a printer: that of the head that runs out while it prints. */
+function spoolToChange(view: PrinterView | undefined): Spool | null {
+  if (view === undefined) return null;
+  const tool = likelyRunoutOf(view) === null ? null : (view.spoolRunout?.likely?.tool ?? null);
+  const head = tool === null ? undefined : view.tools?.find((one) => one.tool === tool);
+  return head?.spool ?? view.spool;
+}
+
+/** What a message says of its printers and `runouts`: the repeat lines and what to bring. */
+async function bringOf(
+  deps: VisitMessagesDeps,
+  views: readonly PrinterView[],
+  printers: ReadonlyArray<{ id: string; name: string; action: ReadyAction }>,
+  runouts: readonly NamedRunout[],
+  settings: Settings,
+): Promise<Pick<LocationContent, 'take' | 'repeat'>> {
   const repeatOutlook = deps.repeatOutlook;
   const outlooks = new Map<string, RepeatOutlook | null>(
     repeatOutlook === undefined
@@ -395,11 +454,15 @@ async function contentOf(
   const repeat = repeatLinesOf(printers, outlooks);
   // A spool that may run short is brought either way (5.6), beside the spools to change.
   const short = new Set(repeat.runoutAdvice.map((line) => line.printer.id));
-  const spools = printers.flatMap((printer) => {
-    if (printer.action !== 'spool_change' && !short.has(printer.id)) return [];
-    const spool = views.find((view) => view.id === printer.id)?.spool ?? null;
-    return spool === null ? [] : [spool];
-  });
+  const changes = new Set([
+    ...printers
+      .filter((printer) => printer.action === 'spool_change' || short.has(printer.id))
+      .map((printer) => printer.id),
+    ...runouts.map((runout) => runout.printer.id),
+  ]);
+  const spools = [...changes].flatMap(
+    (id) => spoolToChange(views.find((view) => view.id === id)) ?? [],
+  );
   const take =
     spools.length === 0
       ? []
@@ -408,15 +471,76 @@ async function contentOf(
           await colourNamesOf(deps.colours, deps.effects, settings.language),
           settings,
         );
+  return { take, repeat };
+}
+
+/** A planned message with what to bring for it. */
+type PlannedContent = PlannedMessage & Pick<LocationContent, 'take' | 'repeat'>;
+
+/**
+ * What a location's chats may be told of its planned visit (spool runout warning design): the visit
+ * to the plates, with the spools that likely run out before it, and the visit that takes those
+ * spools too. A spool that outlived its likely time is in neither visit, or it would hold the plates
+ * back; both name it.
+ */
+async function plannedOf(
+  deps: VisitMessagesDeps,
+  locationId: string,
+  content: LocationContent,
+  now: Date,
+): Promise<PlannedMessages<PlannedContent>> {
+  const { settings } = content;
+  const views = deps.farm.views().filter((view) => view.location.id === locationId);
+  const runouts = views
+    .flatMap((view): NamedRunout[] => {
+      const at = likelyRunoutOf(view);
+      return at === null ? [] : [{ printer: { id: view.id, name: view.name }, at }];
+    })
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
+  const due = runouts.filter((runout) => runout.at <= now);
+  const messageOf = async (plan: VisitPlan, inVisit: boolean): Promise<PlannedContent | null> => {
+    const visit = plan.next;
+    const at = visit?.shouldGoAt ?? null;
+    if (visit === null || at === null) return null;
+    const printers = visit.printers.map(({ printer, action }) => ({
+      id: printer.id,
+      name: printer.name,
+      action,
+    }));
+    const taken = inVisit
+      ? visit.printers.flatMap(({ printer }) => runoutAhead(printer, now) ?? [])
+      : [];
+    const named = inVisit ? due : runouts.filter((runout) => runout.at < at);
+    const times = [...taken, ...named.map((runout) => runout.at)];
+    return {
+      at,
+      about: taken.length > 0,
+      printers,
+      runouts: named,
+      soonest: times.length === 0 ? null : new Date(Math.min(...times.map(Number))),
+      onSiteThen: await deps.onSite(locationId, at),
+      ...(await bringOf(deps, views, printers, named, settings)),
+    };
+  };
+  const withRunouts =
+    runouts.length === due.length
+      ? null
+      : await messageOf((await planInForce(deps, locationId, now, true)).plan, true);
   return {
-    call,
-    plan,
-    settings,
-    printers,
-    next,
-    postponable,
-    take,
-    repeat,
+    plates: await messageOf(content.plan, false),
+    withRunouts,
+    runoutsOnly:
+      due.length === 0
+        ? null
+        : {
+            at: null,
+            about: false,
+            printers: [],
+            runouts: due,
+            soonest: due[0]?.at ?? null,
+            onSiteThen: [],
+            ...(await bringOf(deps, views, [], due, settings)),
+          },
   };
 }
 
@@ -511,13 +635,20 @@ export async function visitMessages(
     contents.set(location.id, await contentOf(deps, location.id, now));
   }
   const onSite = new Map<string, string[]>();
-  /** Who is still on shift when the location's planned visit is due (F204). */
-  const onSiteAtVisit = new Map<string, string[]>();
+  /** What to tell of the planned visit where no call is live and clearing is not on hold. */
+  const plannedMessages = new Map<string, PlannedMessages<PlannedContent>>();
   for (const location of locations) {
     onSite.set(location.id, await deps.onSite(location.id, now));
-    const visitAt = (contents.get(location.id) as LocationContent).plan.next?.shouldGoAt ?? null;
-    onSiteAtVisit.set(location.id, visitAt === null ? [] : await deps.onSite(location.id, visitAt));
+    const content = contents.get(location.id) as LocationContent;
+    if (deps.farm.hold() !== null || (content.call !== null && content.call.doneAt === null)) {
+      continue;
+    }
+    plannedMessages.set(location.id, await plannedOf(deps, location.id, content, now));
   }
+  const runoutChoice = await runoutSettings(
+    deps.settings,
+    locations.map((location) => location.id),
+  );
   const greetings = new GreetingReader(deps, channel, now, farmSettings.timeZone);
   const out: VisitMessageOut[] = [];
   for (const link of await deps.channels.listLinks(channel)) {
@@ -542,10 +673,6 @@ export async function visitMessages(
       const you = !group && way !== null && way.userId === link.userId;
       const onSiteNow = (onSite.get(location.id) ?? []).includes(link.userId);
       const present = group || onSiteNow || deps.visitCalls.called(call, link.userId) || you;
-      // A planned visit is for the people who will be there for it: on shift now and still on shift
-      // at its time. Being called for the visit before it does not count (F204).
-      const hearsOfPlanned =
-        group || you || (onSiteNow && (onSiteAtVisit.get(location.id) ?? []).includes(link.userId));
       if (!present) continue;
       const greeting =
         group || !onSiteNow
@@ -563,6 +690,8 @@ export async function visitMessages(
         you,
         take: content.take,
         ...content.repeat,
+        about: false,
+        runouts: [] as VisitMessageOut['runouts'],
         printers: [] as VisitMessageOut['printers'],
         next: null as VisitMessageOut['next'],
         doneAt: null as Date | null,
@@ -587,16 +716,30 @@ export async function visitMessages(
             ...call.outcome,
           });
         }
+        // A planned visit is for the people who will be there for it: on shift now and still on
+        // shift at its time. Being called for the visit before it does not count (F204).
+        const messages = plannedMessages.get(location.id);
+        const userId = group ? null : link.userId;
+        const suited =
+          messages === undefined
+            ? null
+            : plannedFor(messages, {
+                notice:
+                  messages.withRunouts === null
+                    ? 'visit'
+                    : (await runoutChoice(location.id, userId)).notice,
+                userId,
+                onSite: onSiteNow,
+                answers: you,
+              });
         // The greeting shows the next visit at once, without waiting for the notice's delay, when
         // the person will be there for it.
+        const workAt = deps.farm.lastWorkAt(location.id);
         const planned =
-          greeting === null
-            ? hearsOfPlanned
-              ? plannedVisit(deps, content, location.id, settings, now)
-              : null
-            : deps.farm.hold() === null && hearsOfPlanned
-              ? (content.plan.next?.shouldGoAt ?? null)
-              : null;
+          suited !== null &&
+          (greeting !== null || mayTell(suited, workAt, settings.visitNoticeDelayMin, now))
+            ? suited
+            : null;
         // A greeting with nothing after it is not sent: with no visit and nothing that went to
         // nobody, the person hears nothing, and the greeting waits for a message that carries
         // something (no-empty-greeting spec).
@@ -605,13 +748,13 @@ export async function visitMessages(
             ...base,
             callId: null,
             state: 'planned',
-            at: planned,
+            at: null,
             ring: false,
             alreadyRang: false,
             noNeedToGo: false,
             buttons: [],
-            printers: planned === null ? [] : await printersOut(deps, content, false),
             greeting,
+            ...(planned === null ? {} : await plannedOut(deps, planned, now)),
           });
         }
         continue;
@@ -648,7 +791,7 @@ export async function visitMessages(
           !declined &&
           deps.visitCalls.called(call, link.userId),
         buttons,
-        printers: await printersOut(deps, content, buttons.includes('clear')),
+        printers: await printersOut(deps, content.printers, buttons.includes('clear')),
         next: content.next,
         greeting,
       });
@@ -744,34 +887,29 @@ class GreetingReader {
   }
 }
 
-/**
- * When the planned visit is, once the chat may hear of it: `visitNoticeDelayMin` after the last
- * work at the location (spec 4.8.10); null otherwise, and while clearing is on hold.
- */
-function plannedVisit(
-  deps: VisitMessagesDeps,
-  content: LocationContent,
-  locationId: string,
-  settings: Settings,
-  now: Date,
-): Date | null {
-  const visit = content.plan.next;
-  if (visit === null || visit.shouldGoAt === null || deps.farm.hold() !== null) return null;
-  if (settings.visitNoticeDelayMin === 0) return null;
-  const workAt = deps.farm.lastWorkAt(locationId);
-  if (workAt !== null && workAt.getTime() + settings.visitNoticeDelayMin * 60_000 > now.getTime()) {
-    return null;
-  }
-  return visit.shouldGoAt;
+/** What the feed says of a planned message, its likely times rounded. */
+async function plannedOut(deps: VisitMessagesDeps, planned: PlannedContent, now: Date) {
+  const { at, about } = planned;
+  return {
+    at: at !== null && about ? aboutTime(at) : at,
+    about,
+    printers: await printersOut(deps, planned.printers, false),
+    runouts: planned.runouts.map((runout) => ({
+      printer: runout.printer,
+      at: runout.at <= now ? null : aboutTime(runout.at, at ?? undefined),
+    })),
+    take: planned.take,
+    ...planned.repeat,
+  };
 }
 
 async function printersOut(
   deps: VisitMessagesDeps,
-  content: LocationContent,
+  printers: PlannedMessage['printers'],
   withRuns: boolean,
 ): Promise<VisitMessageOut['printers']> {
   const out: VisitMessageOut['printers'] = [];
-  for (const printer of content.printers) {
+  for (const printer of printers) {
     const run =
       withRuns && printer.action === 'clear' ? await deps.runs.waitingRun(printer.id) : null;
     out.push({
@@ -811,7 +949,9 @@ export function visitMessageRoutes(app: FastifyInstance, deps: VisitMessagesDeps
           '`visitNoticeDelayMin` after the last work there, then the call and its states. A ' +
           'private chat is listed while its person is on site, was called, or answered; a group ' +
           'chat always. A private chat gets the planned visit only while its person is on site ' +
-          'and will still be on site at the visit’s time. `ring` says the chat is called now; a channel sends a new message with a ' +
+          'and will still be on site at the visit’s time. Whether a spool that will likely run out ' +
+          'counts as a reason for that visit or is named beside it follows `spoolRunoutNotice`; ' +
+          'such a runout never calls anyone. `ring` says the chat is called now; a channel sends a new message with a ' +
           'sound then and removes the planned one, and edits without a sound otherwise. A finished ' +
           'call stays listed as `done` for two hours. Chats whose user cannot see printers or ' +
           'notifications, and chats with notifications off, are left out.',

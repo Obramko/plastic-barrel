@@ -763,8 +763,8 @@ runs out during a print and shows it as a period, not a minute.
   printer page says it in a sentence under the end. Nothing is shown when the spool lasts. The period
   never passes the end shown beside it, which may come from another estimate: one that would begin
   after the end is not shown, one that would end after it ends there. A pause moves the period on with
-  the clock, as it does the end. Notifications show no print end time today, so they
-  carry no runout either.
+  the clock, as it does the end. The visit message, the farewell and
+  a notification tell of a likely runout (`2026-12-30-spool-runout-warning-design.md`).
 - The start dialog, and the start dialog a repeat opens when the spool may run short, show the period
   with the advice of scheduler spec 17.6: use the spool up or change it first, by the pause from the
   start of the period to the visit that would swap the spool and the limit `runoutIdleMaxMin` (the

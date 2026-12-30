@@ -39,6 +39,10 @@ msgstr "«Для принтерів» — це оригінал з одним д
 msgid "“Into the report” sends nothing at night and puts the event into the morning report."
 msgstr "«У звіт» нічого не надсилає вночі й додає подію до ранкового звіту."
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "“Luna: change the spool now” goes to those who are there, when the printer would wait longer than “Runout advice for idle printers up to” in the scheduler settings."
+msgstr "«Luna: замініть котушку зараз» приходить тим, хто на місці, якщо принтер чекав би довше, ніж «Порада про закінчення філаменту для принтерів у простої до» в налаштуваннях планувальника."
+
 #: src/app/api.ts
 msgid "“Maybe until” must come after the end of the hours, within a day of their start."
 msgstr "«Можливо до» має бути пізніше за кінець годин і в межах доби від їхнього початку."
@@ -62,6 +66,10 @@ msgstr "«Котушку замінено» не записано: у Spoolman �
 #: src/features/notifications/kinds.tsx
 msgid "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
 msgstr "«Котушку замінено» не записано: ферма не знає, який філамент був на принтері"
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "“Visit around 14:20: Luna (1 printer)”, also when no plate waits."
+msgstr "«Обхід близько 14:20: Luna (1 принтер)», навіть коли жодна плита не чекає."
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "«{title}» already stands in front of «{target}»."
@@ -3521,6 +3529,14 @@ msgstr "У режимі вази друкується лише одна дета
 msgid "A spool for each tool"
 msgstr "Котушка на кожен інструмент"
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "A spool that will run out before its print ends"
+msgstr "Котушка, яка закінчиться раніше за друк"
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "A spool that will run out when nobody is there"
+msgstr "Котушка, яка закінчиться, коли нікого немає"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
 msgstr "Під час старту принтер паркує осі (G28), поки гріється стіл. Вмикайте лише там, де стартовий G-код принтера пропускає паркування, якщо осі вже запарковані. Якщо паркування не вдалося, старт завершується, і принтер потребує перевірки."
@@ -4650,6 +4666,7 @@ msgid "As by day"
 msgstr "Як удень"
 
 #: src/features/settings/GroupPickField.tsx
+#: src/features/settings/SpoolRunoutFields.tsx
 msgid "As in the location"
 msgstr "Як у локації"
 
@@ -4670,6 +4687,7 @@ msgid "As many as fit"
 msgstr "Найбільше"
 
 #: src/features/settings/GroupPickField.tsx
+#: src/features/settings/SpoolRunoutFields.tsx
 msgid "As on the farm"
 msgstr "Як на фермі"
 
@@ -4792,6 +4810,10 @@ msgstr "Щонайменше, хв"
 #: src/features/printer/SpoolCard.tsx
 msgid "At most {MAX_TEXT} characters."
 msgstr "Не більше {MAX_TEXT} символів."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "At once, with a sound"
+msgstr "Одразу, зі звуком"
 
 #: src/features/schedule/PersonPresence.tsx
 msgctxt "another person"
@@ -5791,10 +5813,22 @@ msgstr "Змінити профіль принтера?"
 msgid "Change the spool"
 msgstr "Змінити котушку"
 
+#: src/features/notifications/kinds.tsx
+msgid "Change the spool now"
+msgstr "Змініть котушку зараз"
+
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Change the spool now."
 msgstr "Змініть котушку зараз."
+
+#: src/features/notifications/kinds.tsx
+msgid "Change the spool now. It runs out around {at}, and the printer waits for a person."
+msgstr "Змініть котушку зараз. Вона закінчиться близько {at}, і принтер чекатиме на людину."
+
+#: src/features/notifications/kinds.tsx
+msgid "Change the spool now. It runs out around {at}, and the printer waits until {waits}."
+msgstr "Змініть котушку зараз. Вона закінчиться близько {at}, і принтер чекатиме до {waits}."
 
 #: src/features/calendar/TeamsSection.tsx
 msgid "Change the team {name}"
@@ -9116,6 +9150,10 @@ msgstr "Для всієї ферми. Змінювати можуть ті, хт
 msgid "Farm: {0}"
 msgstr "Ферма: {0}"
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "Farm: {label}. A location may have its own."
+msgstr "На фермі: {label}. Локація може мати своє."
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Farm: {text}"
 msgstr "Ферма: {text}"
@@ -10883,9 +10921,17 @@ msgstr "Скільки від свого джерела живлення зай�
 msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 msgstr "Як часто перевіряти, чи змінилися файли конфігурації кожного принтера. Принтер також перевіряється щоразу, коли підключається."
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "How people hear of it before they leave."
+msgstr "Як люди дізнаються про неї, перш ніж підуть."
+
 #: src/features/production/FilamentsView.tsx
 msgid "How swatches draw this colour. Optional."
 msgstr "Яким цей колір показують зразки. Необовʼязково."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "How the message about the next visit tells of it. The phone rings only once the print has stopped."
+msgstr "Як про неї каже повідомлення про наступний обхід. Телефон дзвонить, лише коли друк уже став."
 
 #: src/features/settings/Personalisation.tsx
 msgid "How the search shows what it found: printers, orders, plates and the rest each under a heading, or everything together with the best match first."
@@ -13780,6 +13826,10 @@ msgstr "Назвіть кожну нову деталь і нову плиту."
 #: src/features/production/FilamentsView.tsx
 msgid "Name it"
 msgstr "Назвати"
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "Name it with the plates"
+msgstr "Назвати разом із плитами"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Name it: {name}"
@@ -17413,6 +17463,10 @@ msgstr "Місця як меблі, фото, стан повністю і фа�
 msgid "Places as headings, a large camera picture per printer"
 msgstr "Місця заголовками, велика картинка з камери для кожного принтера"
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "Plan a visit for it"
+msgstr "Планувати обхід заради неї"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Planned power cut"
 msgstr "Планове відключення світла"
@@ -18637,6 +18691,10 @@ msgstr "Тихі години мають не більше одного пром
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Quiet now, until {until}."
 msgstr "Зараз тихо, до {until}."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "Quietly, in the farewell"
+msgstr "Тихо, у прощанні"
 
 #: src/features/models/EditTabs.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
@@ -22327,6 +22385,10 @@ msgstr "Завершення має бути в майбутньому."
 msgid "The end must differ from the start."
 msgstr "Кінець має відрізнятися від початку."
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "The evening message says which printer will wait for a spool and until when."
+msgstr "Вечірнє повідомлення каже, який принтер чекатиме на котушку й до котрої."
+
 #: src/app/api.ts
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
@@ -23624,6 +23686,10 @@ msgstr "друк на паузі"
 #: src/app/api.ts
 msgid "The print no longer waits for this filament change. Reload the page."
 msgstr "Друк уже не чекає на цю зміну філаменту. Оновіть сторінку."
+
+#: src/features/notifications/kinds.tsx
+msgid "the print paused"
+msgstr "друк на паузі"
 
 #: src/features/notifications/kinds.tsx
 msgid "the print resumed"
@@ -25049,6 +25115,10 @@ msgstr "Обхід після цього <0>{afterClock}</0>"
 msgid "The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before."
 msgstr "Повідомлення про обхід перелічує принтери, з яких треба зняти друк. Якщо ввімкнено, ваші чати, як і раніше, також отримують «Друк завершено» для кожного принтера."
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "The visit stays at the time of the plates, and a line says “The spool runs out before that: Luna around 14:20”."
+msgstr "Час обходу лишається за плитами, а рядок каже: «Котушка закінчиться раніше: Luna близько 14:20»."
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The visits, people and printers the group hears about."
 msgstr "Обходи, люди й принтери, про які бот пише в цій групі."
@@ -25148,6 +25218,10 @@ msgstr "У конфіг принтера нічого зберігати."
 #: src/features/aiClients/AuthorizeView.tsx
 msgid "There is nothing you could let it see."
 msgstr "Немає нічого, що ви могли б йому показати."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "There now: {label}."
+msgstr "Зараз там: {label}."
 
 #: src/features/settings/GroupPickField.tsx
 msgid "There now: less idle time, as on the farm."

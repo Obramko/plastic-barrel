@@ -1106,6 +1106,8 @@ export interface SpoolRunoutNote {
   toS: number;
   untilEnd: boolean;
   tool: number | null;
+  /** The moment it most likely runs out and the tool it does on; null when it more likely lasts. */
+  likely: { atS: number; tool: number | null } | null;
 }
 
 /** The pass under way as the view shows it, with its end by the server's clock. */
@@ -1120,7 +1122,8 @@ function passesView({ printRemainingS: _, ...times }: PassTimes, now: number): P
 /**
  * The runout note as times from now: the printing done since the estimate comes off. The period
  * never passes the print's end as the view shows it (`endsAtMs`): a period that would begin after
- * it is none, one that would end after it ends there and the spool may last.
+ * it is none, one that would end after it ends there and the spool may last. The likely moment stays
+ * where it was once it has passed, while the print goes on.
  */
 function runoutView(
   note: SpoolRunoutNote | null,
@@ -1140,7 +1143,12 @@ function runoutView(
       untilEnd = true;
     }
   }
-  return { from: new Date(from), to: new Date(to), untilEnd, tool: note.tool };
+  const likelyMs = note.likely === null ? null : nowMs + (note.likely.atS - doneS) * 1000;
+  const likely =
+    note.likely === null || likelyMs === null || (endsAtMs !== null && likelyMs >= endsAtMs)
+      ? null
+      : { at: new Date(likelyMs), tool: note.likely.tool };
+  return { from: new Date(from), to: new Date(to), untilEnd, tool: note.tool, likely };
 }
 
 export class FarmRuntime {
@@ -2202,6 +2210,7 @@ export class FarmRuntime {
         recorded = await this.#recordAction(entry, 'spool_replaced', actor);
         entry.spoolReplacedAt = this.#deps.clock.now();
         await this.#publish(entry);
+        await this.#settlePrinterNotifications(printerId);
         await this.#pauseHadSpool(entry);
         return null;
       }),
@@ -5041,10 +5050,11 @@ export class FarmRuntime {
       toGroupChats: true,
     },
     actorId: string | null = null,
+    detail: string | null = null,
   ): Promise<boolean> {
     const open = this.#openNotifications.get(printer.id) ?? [];
     if (open.some((notification) => notification.kind === kind)) return false;
-    await this.announce(kind, reason, audience, { printer, actorId });
+    await this.announce(kind, reason, audience, { printer, actorId, detail });
     return true;
   }
 

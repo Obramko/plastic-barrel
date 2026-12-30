@@ -49,6 +49,25 @@ const waiting: PrinterState = {
   spoolReplacedAt: null,
 };
 
+describe('“Change the spool now” about a running print', () => {
+  const printing = { ...waiting, printing: true };
+  const told = notification('spool_change_now');
+  const reasonFor = (printer: PrinterState) => settlePrinter([told], printer)[0]?.reason ?? null;
+
+  it('stays while the print runs on the same spool', () => {
+    expect(reasonFor(printing)).toBeNull();
+    const before = new Date(told.createdAt.getTime() - 1);
+    expect(reasonFor({ ...printing, spoolReplacedAt: before })).toBeNull();
+  });
+
+  it('closes once the spool is replaced or the print stops', () => {
+    expect(reasonFor({ ...printing, spoolReplacedAt: told.createdAt })).toBe('spool_replaced');
+    expect(reasonFor({ ...printing, paused: true })).toBe('print_paused');
+    expect(reasonFor(waiting)).toBe('print_ended');
+    expect(CLOSING_KINDS).toContain('spool_change_now');
+  });
+});
+
 describe('the notification of a printer sent to repair', () => {
   const inRepair = { ...waiting, outOfService: true };
 

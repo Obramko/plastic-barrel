@@ -78,6 +78,7 @@ export * from './scheduler/index.ts';
 export * from './screws.ts';
 export * from './search/text.ts';
 export * from './settings.ts';
+export * from './spool-change.ts';
 export * from './spool-history.ts';
 export * from './spool-label.ts';
 export * from './spools.ts';
@@ -89,6 +90,7 @@ export {
   afterClearingHold,
   dueReminder,
   leftOutByBlock,
+  likelyRunoutOf,
   type NearMiss,
   nearMisses,
   nextVisits,
@@ -101,6 +103,7 @@ export {
   type ReadyAction,
   type ReadyEntry,
   readyEntriesOf,
+  runoutAhead,
   type Span,
   type Visit,
   type VisitOptions,

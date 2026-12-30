@@ -1987,6 +1987,19 @@ describe('FarmRuntime', () => {
         return { ...world, adapter, reasons };
       }
 
+      it('closes “Change the spool now” as soon as the spool is replaced, while it prints', async () => {
+        const world = await setup([{ ...printer('a', awaitingCheck), manualFilament: petg }]);
+        fakeAdapter(world.adapters, 'a').push(online('printing'));
+        await world.farm.whenIdle();
+        const cat = { id: 'a', name: 'cat-a' };
+        await world.farm.announceOnce('spool_change_now', cat, null, undefined, null, 'when');
+        expect(world.store.notifications.at(-1)).toMatchObject({ detail: 'when', closedAt: null });
+        await world.farm.replaceSpool('a', 1000, WEB);
+        expect(
+          world.store.notifications.find(({ kind }) => kind === 'spool_change_now'),
+        ).toMatchObject({ closedReason: 'spool_replaced' });
+      });
+
       it('closes the pause with the spool when it was replaced during the pause', async () => {
         const { farm, adapter, reasons } = await pausedByRunout();
         await farm.replaceSpool('a', 1000, WEB);
@@ -3313,12 +3326,14 @@ describe('FarmRuntime', () => {
       toS: 1800,
       untilEnd: false,
       tool: null,
+      likely: { atS: 200, tool: 1 },
     });
     expect(farm.view('a')?.spoolRunout).toEqual({
       from: new Date('2026-10-26T01:50:00Z'),
       to: new Date('2026-10-26T02:00:00Z'),
       untilEnd: false,
       tool: null,
+      likely: { at: new Date('2026-10-26T01:33:20Z'), tool: 1 },
     });
 
     // Ten minutes later the print has printed five of them and paused: the rest moves on with now.
@@ -3326,6 +3341,8 @@ describe('FarmRuntime', () => {
     adapters.get('a')?.push(at(900, 'paused'));
     await farm.whenIdle();
     expect(farm.view('a')?.spoolRunout?.from).toEqual(new Date('2026-10-26T01:55:00Z'));
+    // The likely moment was 100 s of printing ago: it is not moved up to now.
+    expect(farm.view('a')?.spoolRunout?.likely?.at).toEqual(new Date('2026-10-26T01:38:20Z'));
 
     // A period past the print's end ends with it; one that begins after it is none.
     await farm.noteSpoolRunout('a', {
@@ -3334,10 +3351,12 @@ describe('FarmRuntime', () => {
       toS: 7000,
       untilEnd: false,
       tool: null,
+      likely: { atS: 6900, tool: null },
     });
     expect(farm.view('a')?.spoolRunout).toMatchObject({
       to: farm.view('a')?.endsAt,
       untilEnd: true,
+      likely: null,
     });
     await farm.noteSpoolRunout('a', {
       atPrintS: 900,
@@ -3345,6 +3364,7 @@ describe('FarmRuntime', () => {
       toS: 7200,
       untilEnd: false,
       tool: null,
+      likely: null,
     });
     expect(farm.view('a')?.spoolRunout).toBeNull();
 

@@ -21,6 +21,8 @@ const TEXTS = {
       `${name} ends at ${at} and waits until ${until}`,
     ends: (name: string, at: string) => `${name} ends at ${at}`,
     prints: (name: string, until: string) => `${name} prints until ${until}`,
+    runsOut: (name: string, at: string | null, until: string | null) =>
+      `${name}: the spool runs out ${at === null ? 'any moment' : `around ${at}`}, then it waits${until === null ? '' : ` until ${until}`}`,
     staying: (names: string) => `Still on site: ${names}`,
     next: (name: string, at: string) => `Next: ${name} at ${at}`,
   },
@@ -33,6 +35,8 @@ const TEXTS = {
       `${name} закінчить о ${at} і чекатиме до ${until}`,
     ends: (name: string, at: string) => `${name} закінчить о ${at}`,
     prints: (name: string, until: string) => `${name} друкує до ${until}`,
+    runsOut: (name: string, at: string | null, until: string | null) =>
+      `${name}: котушка закінчиться ${at === null ? 'будь-якої миті' : `близько ${at}`}, далі чекатиме${until === null ? '' : ` до ${until}`}`,
     staying: (names: string) => `Ще на місці: ${names}`,
     next: (name: string, at: string) => `Далі: ${name} о ${at}`,
   },
@@ -45,6 +49,13 @@ export function farewellText(item: FarewellItem, now: Date): string {
   const prefix = item.severalLocations ? `${item.location.name}. ` : '';
   const lines = [
     ...item.waits.map((wait) => {
+      if (wait.runout) {
+        return texts.runsOut(
+          wait.name,
+          wait.anyMoment ? null : time(wait.readyAt),
+          wait.until === null ? null : time(wait.until),
+        );
+      }
       const waiting = new Date(wait.readyAt) <= now;
       if (wait.until === null) {
         return waiting ? texts.waitsOn(wait.name) : texts.ends(wait.name, time(wait.readyAt));

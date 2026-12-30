@@ -36,6 +36,19 @@ describe('the words of a push', () => {
     expect(wordsOf('en', { ...asked, detail: null }).title).toBe('Mittens');
   });
 
+  it('says until when a printer whose spool runs out waits, by the person’s clock', () => {
+    const change = {
+      ...base,
+      kind: 'spool_change_now' as const,
+      reason: null,
+      detail: '2026-12-23T00:40:00.000Z 2026-12-23T08:00:00.000Z',
+    };
+    expect(wordsOf('en', change, 'UTC')).toEqual({
+      title: 'Mittens',
+      body: 'Change the spool now. It runs out around 00:40, and the printer waits until 08:00.',
+    });
+  });
+
   it('leaves out Klipper’s words, names of people, notes and files', () => {
     const said = [
       { ...base, kind: 'print_failed' as const, reason: null, detail: "Lost MCU 'whisker'" },

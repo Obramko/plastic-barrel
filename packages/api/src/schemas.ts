@@ -1136,6 +1136,18 @@ export const PrinterView = Type.Object({
                 'The tool whose spool runs out, from 0; null for a plate of one filament.',
             }),
           ),
+          likely: Nullable(
+            Type.Object(
+              { at: DateTime, tool: Nullable(Type.Integer()) },
+              {
+                description:
+                  'The moment a spool of the print most likely runs out, and its tool as in ' +
+                  '`tool`: the remaining weight corrected by how much the latest spools of the ' +
+                  'filament gave. Null when the spool more likely lasts. It stays where it was, ' +
+                  'in the past, while the print outlives it.',
+              },
+            ),
+          ),
         },
         {
           description:
@@ -1596,7 +1608,9 @@ export const Notification = Type.Object({
           '`ai_key_rejected` the day a check first found it rejected, "YYYY-MM-DD", then a space ' +
           'and the uses that pick the connection joined by commas, when any do, as ' +
           '`2027-03-21 colour_suggestions`; for `spool_replaced_question` the tool it asks about, ' +
-          'as `T1`, on a printer that keeps a spool per tool; null otherwise.',
+          'as `T1`, on a printer that keeps a spool per tool; for `spool_change_now` about when the ' +
+          'spool runs out, then a space and when the next person comes, both ISO times, the ' +
+          'second left out when nobody is expected; null otherwise.',
       }),
     ),
   ),

@@ -3632,6 +3632,12 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    name: 'spool-runout-away',
+    route: '/notification-settings?section=what-and-when',
+    viewport: 'desktop',
+    crop: 'role=radiogroup[name=/^(A spool that will run out when nobody is there|Котушка, яка закінчиться, коли нікого немає)$/]',
+  },
+  {
     name: 'notification-groups',
     route: '/notification-settings?section=groups',
     viewport: 'desktop',

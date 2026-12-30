@@ -33,6 +33,11 @@ export interface Route {
    * then leaves its audience as raised and sends it at once.
    */
   ownAudience: boolean;
+  /**
+   * Whether the delivery each chat and person chose for the shelf still applies although its raiser
+   * chose the people; missing for one that goes as raised.
+   */
+  byShelf?: boolean;
 }
 
 /** Notifications of the same kind and reason that arrive this close together share one Now message. */
@@ -144,6 +149,10 @@ export function routeOf(
       atNight: true,
       ownAudience: true,
     };
+  }
+  // The people on site who asked for it, once: a repeat would not change what they decided.
+  if (kind === 'spool_change_now') {
+    return { ...NOW, onSite: false, dispatchers: false, ownAudience: true, byShelf: true };
   }
   if ((OWN_AUDIENCE as readonly string[]).includes(kind)) {
     return { ...NOW, onSite: false, dispatchers: false, atNight: true, ownAudience: true };

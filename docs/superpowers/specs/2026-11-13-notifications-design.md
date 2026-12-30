@@ -273,8 +273,8 @@ Next: Ann at 08:00
   Whiskers", and then nothing waits for nobody. **[default, 27.11]**
 - It belongs to the person's last stretch of the local day. A stretch the person comes back after the
   same day, past a break (scheduler design 4.1b) or any other gap, gets no farewell. **[owner, 27.11]**
-- Spools that run out are not named yet: the farm does not know when a running print's spool runs out
-  (the forecast's runout advice gets no running prints). They join once it does. **[default]**
+- It names the running prints whose spool will likely run out, with when and until when the printer then
+  waits (`2026-12-30-spool-runout-warning-design.md`). **[default, 30.12]**
 - It comes without a sound, once per stretch. **[default]**
 - Private chats only; a group chat has no person to say goodbye to. **[default]**
 - Later work that leaves the rule true edits the farewell without a sound. Work that brings a visit back

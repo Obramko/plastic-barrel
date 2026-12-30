@@ -75,6 +75,11 @@ const ukPlural = (count: number) => new Intl.PluralRules('uk').select(count);
 const TEXTS = {
   en: {
     planned: (at: string, list: string, count: string) => `Visit at ${at}: ${list} (${count})`,
+    plannedAbout: (at: string, list: string, count: string) =>
+      `Visit around ${at}: ${list} (${count})`,
+    runsOutBefore: (list: string) => `The spool runs out before that: ${list}`,
+    runsOutAround: (name: string, at: string) => `${name} around ${at}`,
+    runsOutAnyMoment: (name: string) => `${name}: the spool runs out any moment`,
     timeToGo: (list: string, count: string) => `Time to go: ${list} (${count})`,
     nobodyGoing: (list: string) => `Nobody is going: ${list}`,
     youOnTheWay: (list: string) => `You are on the way: ${list}`,
@@ -126,6 +131,11 @@ const TEXTS = {
   },
   uk: {
     planned: (at: string, list: string, count: string) => `Обхід о ${at}: ${list} (${count})`,
+    plannedAbout: (at: string, list: string, count: string) =>
+      `Обхід близько ${at}: ${list} (${count})`,
+    runsOutBefore: (list: string) => `Котушка закінчиться раніше: ${list}`,
+    runsOutAround: (name: string, at: string) => `${name} близько ${at}`,
+    runsOutAnyMoment: (name: string) => `${name}: котушка закінчиться будь-якої миті`,
     timeToGo: (list: string, count: string) => `Пора йти: ${list} (${count})`,
     nobodyGoing: (list: string) => `Ніхто не йде: ${list}`,
     youOnTheWay: (list: string) => `Ви в дорозі: ${list}`,
@@ -201,7 +211,11 @@ export function visitMessageText(item: VisitMessageItem): string {
   let head: string;
   switch (item.state) {
     case 'planned':
-      head = texts.planned(item.at === null ? '' : time(item.at), list, count);
+      head = (item.about ? texts.plannedAbout : texts.planned)(
+        item.at === null ? '' : time(item.at),
+        list,
+        count,
+      );
       break;
     case 'time_to_go':
       head = texts.timeToGo(list, count);
@@ -237,7 +251,27 @@ export function visitMessageText(item: VisitMessageItem): string {
       .map((printer) =>
         printer.nozzleC === null ? printer.name : texts.heating(printer.name, printer.nozzleC),
       );
-  const lines = [`${prefix}${head}`];
+  // Spools that will likely run out beside the visit (spool runout warning design).
+  const runouts = [
+    ...item.runouts.flatMap(({ printer, at }) =>
+      at === null ? [texts.runsOutAnyMoment(printer.name)] : [],
+    ),
+    ...(item.runouts.some(({ at }) => at !== null)
+      ? [
+          texts.runsOutBefore(
+            names(
+              language,
+              item.runouts.flatMap(({ printer, at }) =>
+                at === null ? [] : [texts.runsOutAround(printer.name, time(at))],
+              ),
+            ),
+          ),
+        ]
+      : []),
+  ];
+  // With no visit planned and no greeting the message is about those spools alone.
+  const visitless = item.state === 'planned' && item.at === null && greeting === null;
+  const lines = [`${prefix}${visitless ? (runouts.shift() ?? head) : head}`];
   if (greeting !== null) {
     // The greeting comes first (notifications design 5.8): with a call, on the call's line; with
     // the planned visit, on a line of its own, and alone when no visit is planned.
@@ -263,6 +297,7 @@ export function visitMessageText(item: VisitMessageItem): string {
       lines.splice(0, 1, `${prefix}${hello} ${head}`, ...said);
     }
   }
+  lines.push(...runouts);
   const spool = by('spool_change');
   if (spool.length > 0) lines.push(texts.spool(names(language, spool)));
   const look = by('look');

@@ -62,6 +62,8 @@ const FARM_SETTINGS = {
   visitIntervalMin: 0,
   notificationGroupS: 30,
   closedMessages: 'leave',
+  spoolRunoutNotice: 'visit',
+  spoolRunoutAway: 'farewell',
   lightAuto: 'off',
   lightIdleMin: 5,
   visitLights: 'on',
@@ -304,6 +306,36 @@ describe('account', () => {
           body: { wakeOnFailure: 'on' },
         }),
       );
+    });
+
+    it('saves how I hear of a spool that will run out and goes back to the location', async () => {
+      const fetch = serve();
+      renderAccount(fetch, 'notifications');
+      const user = userEvent.setup();
+
+      const form = await screen.findByRole('form', { name: 'Notification settings' });
+      const away = within(form).getByRole('radiogroup', {
+        name: 'A spool that will run out when nobody is there',
+      });
+      const inherit = within(away).getByRole('radio', { name: /^As in the location/ });
+      expect(inherit).toBeChecked();
+      expect(inherit).toHaveAccessibleName(
+        /Farm: quietly, in the farewell\. A location may have its own\.$/,
+      );
+      const save = async (spoolRunoutAway: string | null) => {
+        await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+        await waitFor(() =>
+          expect(fetch.calls).toContainEqual({
+            method: 'PUT',
+            path: '/api/settings/mine',
+            body: { spoolRunoutAway },
+          }),
+        );
+      };
+      await user.click(within(away).getByRole('radio', { name: /^At once, with a sound/ }));
+      await save('at_once');
+      await user.click(inherit);
+      await save(null);
     });
 
     it('saves my own choice for messages already sent and takes it back on request', async () => {

@@ -28,6 +28,8 @@ const DEFAULTS = {
   commandsMode: 'simple',
   smartCommandsPerFarmDay: 50,
   visitNoticeDelayMin: 15,
+  spoolRunoutNotice: 'visit',
+  spoolRunoutAway: 'farewell',
   visitCallGatherMin: 5,
   visitNextNearMin: 15,
   visitCallTurnMin: 10,

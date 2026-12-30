@@ -335,6 +335,43 @@ describe('what the queues of a location take from a group first (order dates spe
   });
 });
 
+describe('how a location hears of a spool that will run out (spool runout warning design)', () => {
+  it('follows the farm until it sets its own, and saves only a change', async () => {
+    const user = userEvent.setup();
+    const url = `/api/settings/location/${CAT_ROOM.id}`;
+    const fetch = farmFetch((method, path) => {
+      if (method === 'PUT' && path === `/api/locations/${CAT_ROOM.id}`) {
+        return { status: 200, body: CAT_ROOM };
+      }
+      if (path !== url) return null;
+      const level = (farm: string) => ({ value: farm, from: 'farm', farm, location: null });
+      return {
+        status: 200,
+        body: { spoolRunoutNotice: level('visit'), spoolRunoutAway: level('at_once') },
+      };
+    });
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
+    const room = await screen.findByRole('region', { name: 'Cat room' });
+    await user.click(within(room).getByRole('button', { name: 'Edit Cat room' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit location' });
+    const away = await within(dialog).findByRole('radiogroup', {
+      name: 'A spool that will run out when nobody is there',
+    });
+    const inherit = within(away).getByRole('radio', { name: /^As on the farm/ });
+    expect(inherit).toBeChecked();
+    expect(inherit).toHaveAccessibleName(/There now: at once, with a sound\.$/);
+    await user.click(within(away).getByRole('radio', { name: /^Quietly, in the farewell/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: url,
+        body: { spoolRunoutAway: 'farewell' },
+      }),
+    );
+  });
+});
+
 describe('the place dialog', () => {
   it('offers every location and defaults to the default one', async () => {
     const user = userEvent.setup();

@@ -67,6 +67,46 @@ const names = (visit: { printers: { printer: PrinterView }[] } | null) =>
   visit?.printers.map((entry) => entry.printer.name) ?? [];
 
 describe('nextVisits', () => {
+  it('counts a spool that will likely run out as a visit only when asked to', () => {
+    const inMin = (minutes: number) => new Date(now.getTime() + minutes * MIN * 1000);
+    const short = (name: string, minutes: number, runoutMin: number, extra = {}) =>
+      view(name, 'printing', {
+        remainingS: minutes * MIN,
+        spoolRunout: {
+          from: now,
+          to: inMin(minutes),
+          untilEnd: true,
+          tool: null,
+          likely: { at: inMin(runoutMin), tool: null },
+        },
+        ...extra,
+      });
+    const views = [
+      short('Mittens', 120, 35),
+      short('Socks', 118, 40),
+      printing('Tiger', 119),
+      // Its likely moment has passed, so it waits for its plate; out of service calls nobody.
+      short('Luna', 121, -5),
+      short('Nala', 120, 30, { mode: 'out_of_service' }),
+    ];
+    expect(names(nextVisits(views, now, tolerance).next)).toEqual([
+      'Socks',
+      'Tiger',
+      'Mittens',
+      'Luna',
+    ]);
+    const plan = nextVisits(views, now, { ...tolerance, runouts: true });
+    expect(plan.next?.shouldGoAt).toEqual(inMin(40));
+    expect(plan.next?.printers.map((entry) => [entry.printer.name, entry.action])).toEqual([
+      ['Mittens', 'spool_change'],
+      ['Socks', 'spool_change'],
+    ]);
+    expect(names(plan.after)).toEqual(['Tiger', 'Luna']);
+    // A block starts no print, but this one runs and still needs its spool.
+    const blocked = { ...tolerance, runouts: true, blocks: { Mittens: { until: null } } };
+    expect(names(nextVisits([short('Mittens', 120, 35)], now, blocked).next)).toEqual(['Mittens']);
+  });
+
   it('counts a check, a plate to clear and a paused print as ready now', () => {
     const plan = nextVisits(
       [

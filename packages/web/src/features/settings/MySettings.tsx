@@ -23,6 +23,7 @@ import { type OwnValues, Routing } from '../notification-settings/Routing.tsx';
 import { useIdleWords } from './LightSettingsFields.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
+import { SpoolRunoutFields } from './SpoolRunoutFields.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
 type Effective = SettingsBody['effective'];
@@ -40,6 +41,8 @@ const NOTIFICATION_KEYS: UserSettingKey[] = [
   'notificationGroupS',
   'closedMessages',
   'visitNoticeDelayMin',
+  'spoolRunoutNotice',
+  'spoolRunoutAway',
   'wakeOnFailure',
   'shiftEndAskLeadMin',
 ];
@@ -451,6 +454,13 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
             }
           />
         )}
+      />
+      <SpoolRunoutFields
+        editing="user"
+        values={draft}
+        farm={farm}
+        onNotice={(value) => set('spoolRunoutNotice', value)}
+        onAway={(value) => set('spoolRunoutAway', value)}
       />
     </>
   );

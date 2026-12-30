@@ -26,12 +26,16 @@ function item(overrides: Partial<FarewellItem> = {}): FarewellItem {
         printerId: 'tiger',
         name: 'Tiger',
         readyAt: '2026-11-17T19:50:00.000Z',
+        runout: false,
+        anyMoment: false,
         until: '2026-11-18T08:00:00.000Z',
       },
       {
         printerId: 'mittens',
         name: 'Mittens',
         readyAt: '2026-11-18T01:30:00.000Z',
+        runout: false,
+        anyMoment: false,
         until: '2026-11-18T08:00:00.000Z',
       },
     ],
@@ -93,13 +97,44 @@ describe('the farewell (notifications design 5.8)', () => {
     );
     const alone = item({
       waits: [
-        { printerId: 'mittens', name: 'Mittens', readyAt: '2026-11-18T01:30:00.000Z', until: null },
+        {
+          printerId: 'mittens',
+          name: 'Mittens',
+          readyAt: '2026-11-18T01:30:00.000Z',
+          runout: false,
+          anyMoment: false,
+          until: null,
+        },
       ],
       printing: [],
       next: null,
     });
     expect(farewellText(alone, now)).toBe(
       'That’s all for today, thank you. While nobody is here:\nMittens ends at 01:30',
+    );
+  });
+
+  it('says when a spool runs out in place of the print’s end', () => {
+    const now = new Date('2026-11-17T20:20:00.000Z');
+    const wait = {
+      printerId: 'luna',
+      name: 'Luna',
+      readyAt: '2026-11-18T00:40:00.000Z',
+      runout: true,
+      anyMoment: false,
+      until: '2026-11-18T08:00:00.000Z' as string | null,
+    };
+    const lineOf = (over: Partial<typeof wait>, language: 'en' | 'uk' = 'en') =>
+      farewellText(item({ language, waits: [{ ...wait, ...over }], printing: [] }), now).split(
+        '\n',
+      )[1];
+    expect(lineOf({})).toBe('Luna: the spool runs out around 00:40, then it waits until 08:00');
+    expect(lineOf({ until: null })).toBe('Luna: the spool runs out around 00:40, then it waits');
+    expect(lineOf({ anyMoment: true })).toBe(
+      'Luna: the spool runs out any moment, then it waits until 08:00',
+    );
+    expect(lineOf({}, 'uk')).toBe(
+      'Luna: котушка закінчиться близько 00:40, далі чекатиме до 08:00',
     );
   });
 

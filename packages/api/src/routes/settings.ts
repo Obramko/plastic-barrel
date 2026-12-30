@@ -125,6 +125,18 @@ const USER_FIELDS = {
     description:
       'How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing.',
   },
+  spoolRunoutNotice: {
+    type: 'string',
+    enum: choices('spoolRunoutNotice'),
+    description:
+      'What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.',
+  },
+  spoolRunoutAway: {
+    type: 'string',
+    enum: choices('spoolRunoutAway'),
+    description:
+      'How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.',
+  },
   visitCallGatherMin: {
     type: 'integer',
     ...bounds('visitCallGatherMin'),
@@ -1178,6 +1190,8 @@ const AllSettings = Type.Object({
   commandsMode: field('commandsMode'),
   smartCommandsPerFarmDay: field('smartCommandsPerFarmDay'),
   visitNoticeDelayMin: field('visitNoticeDelayMin'),
+  spoolRunoutNotice: field('spoolRunoutNotice'),
+  spoolRunoutAway: field('spoolRunoutAway'),
   visitCallGatherMin: field('visitCallGatherMin'),
   visitNextNearMin: field('visitNextNearMin'),
   visitCallTurnMin: field('visitCallTurnMin'),
@@ -1508,6 +1522,8 @@ const AllChanges = Type.Object({
   commandsMode: nullable('commandsMode'),
   smartCommandsPerFarmDay: nullable('smartCommandsPerFarmDay'),
   visitNoticeDelayMin: nullable('visitNoticeDelayMin'),
+  spoolRunoutNotice: nullable('spoolRunoutNotice'),
+  spoolRunoutAway: nullable('spoolRunoutAway'),
   visitCallGatherMin: nullable('visitCallGatherMin'),
   visitNextNearMin: nullable('visitNextNearMin'),
   visitCallTurnMin: nullable('visitCallTurnMin'),

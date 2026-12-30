@@ -311,13 +311,13 @@ export class PushNotifier {
       sound === 'report' ||
       (!again && this.#rangAlready(userId, notification));
     if (!silent) this.#remember(userId, notification);
-    const { language } = await this.#deps.settings.effective(userId);
+    const { language, timeZone } = await this.#deps.settings.effective(userId);
     await this.#show(
       devices,
       {
         type: 'show',
         tag: notification.id,
-        ...wordsOf(language, notification),
+        ...wordsOf(language, notification, timeZone),
         path: pathOf(notification, may('printers.view')),
         silent,
         renotify: again && !silent,

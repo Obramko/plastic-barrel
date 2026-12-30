@@ -21,6 +21,7 @@ const due = (overrides: Partial<Parameters<typeof farewellDue>[0]>) =>
     now: at('26T20:20'),
     visitAt: at('27T01:30'),
     onShiftAtVisit: false,
+    onShiftAtRunout: false,
     callLive: false,
     ...overrides,
   });
@@ -34,6 +35,10 @@ describe('the farewell (notifications design 5.8)', () => {
 
   it('a visit inside her shift brings the planned visit instead', () => {
     expect(due({ visitAt: at('26T21:30'), onShiftAtVisit: true })).toBe(false);
+  });
+
+  it('waits while a spool will likely run out inside her shift', () => {
+    expect(due({ onShiftAtRunout: true })).toBe(false);
   });
 
   it('waits for work in her own stretch, a call that ends, and a delay that is on', () => {
@@ -117,17 +122,45 @@ describe('the farewell (notifications design 5.8)', () => {
       { id: 'mittens', readyAt: at('27T01:30') },
       { id: 'luna', readyAt: at('27T09:40') },
     ];
-    expect(overnightOf(ready, names, at('27T08:00'))).toEqual({
+    const until = at('27T08:00');
+    const own = { runout: false, until };
+    expect(overnightOf(ready, names, until, new Map())).toEqual({
       waits: [
-        { printerId: 'tiger', name: 'Tiger', readyAt: at('26T19:50'), until: at('27T08:00') },
-        { printerId: 'mittens', name: 'Mittens', readyAt: at('27T01:30'), until: at('27T08:00') },
+        { printerId: 'tiger', name: 'Tiger', readyAt: at('26T19:50'), ...own },
+        { printerId: 'mittens', name: 'Mittens', readyAt: at('27T01:30'), ...own },
       ],
       printing: [{ printerId: 'luna', name: 'Luna', endsAt: at('27T09:40') }],
     });
-    expect(overnightOf(ready, names, null).waits.map((wait) => wait.until)).toEqual([
+    expect(overnightOf(ready, names, null, new Map()).waits.map((wait) => wait.until)).toEqual([
       null,
       null,
       null,
     ]);
+  });
+  it('names a likely runout in place of the print’s end when it comes before the next person', () => {
+    const names = new Map([
+      ['mittens', 'Mittens'],
+      ['luna', 'Luna'],
+      ['socks', 'Socks'],
+    ]);
+    const ready = [
+      { id: 'mittens', readyAt: at('27T01:30') },
+      { id: 'luna', readyAt: at('27T09:40') },
+    ];
+    // Socks takes its plates off itself, so it waits for nobody but for a spool.
+    const runouts = new Map([
+      ['mittens', at('27T08:30')],
+      ['luna', at('27T00:40')],
+      ['socks', at('27T03:00')],
+    ]);
+    const until = at('27T08:00');
+    expect(overnightOf(ready, names, until, runouts)).toEqual({
+      waits: [
+        { printerId: 'luna', name: 'Luna', readyAt: at('27T00:40'), runout: true, until },
+        { printerId: 'mittens', name: 'Mittens', readyAt: at('27T01:30'), runout: false, until },
+        { printerId: 'socks', name: 'Socks', readyAt: at('27T03:00'), runout: true, until },
+      ],
+      printing: [],
+    });
   });
 });

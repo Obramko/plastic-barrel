@@ -1,4 +1,9 @@
-import { type BedNotice, endSentence, type UploadNotice } from '@plastic-barrel/core';
+import {
+  type BedNotice,
+  endSentence,
+  parseSpoolChangeDetail,
+  type UploadNotice,
+} from '@plastic-barrel/core';
 
 /** Bot texts. Ukrainian and English ship together (spec 2.1.7); there is no Russian. */
 export type Language = 'en' | 'uk';
@@ -47,6 +52,53 @@ const SPOOL_REFUSED: Record<Language, (printer: string, why: string) => string> 
     `${printer}: «Котушку замінено» не записано${why}. Вкажіть у застосунку, яка котушка стоїть.`,
 };
 
+/**
+ * A spool to change before leaving (spool runout warning design), by when it runs out and until when
+ * the printer then waits, null when nobody is expected.
+ */
+const SPOOL_CHANGE: Record<
+  Language,
+  (printer: string, at: string, until: string | null) => string
+> = {
+  en: (printer, at, until) =>
+    `${printer}: change the spool now. It runs out around ${at}, and the printer waits ${until === null ? 'for a person' : `until ${until}`}.`,
+  uk: (printer, at, until) =>
+    `${printer}: замініть котушку зараз. Вона закінчиться близько ${at}, і принтер чекатиме ${until === null ? 'на людину' : `до ${until}`}.`,
+};
+
+const DAY_MS = 24 * 3_600_000;
+
+/** "08:00", or "27 Oct, 08:00" for a time a day or more after `from`, in `timeZone`. */
+function clock(language: Language, timeZone: string, at: Date, from: Date): string {
+  const near = at.getTime() - from.getTime() < DAY_MS;
+  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'uk', {
+    timeZone,
+    ...(near ? {} : { day: 'numeric', month: 'short' }),
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(at);
+}
+
+/** The line of `spool_change_now`: with its times when the reader's time zone is known. */
+function spoolChangeLine(
+  language: Language,
+  printer: string,
+  detail: string | null,
+  timeZone: string | null,
+): string {
+  const times = parseSpoolChangeDetail(detail);
+  if (times === null || timeZone === null) {
+    return NOTIFICATIONS[language].spool_change_now?.(printer) ?? printer;
+  }
+  const { at, until } = times;
+  return SPOOL_CHANGE[language](
+    printer,
+    clock(language, timeZone, at, at),
+    until === null ? null : clock(language, timeZone, until, at),
+  );
+}
+
 const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string>> = {
   en: {
     print_finished: (printer) => `${printer}: print finished`,
@@ -63,6 +115,8 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     print_start_failed: (printer) => `${printer}: the print did not start`,
     spool_replaced_question: (printer) =>
       `${printer}: the print went on after a runout. Spool replaced?`,
+    spool_change_now: (printer) =>
+      `${printer}: change the spool now. It runs out while nobody is here.`,
     manual_left: (printer) => `${printer} is still in manual. Return it to auto?`,
     sent_to_repair: (printer) => `${printer} is in repair`,
   },
@@ -81,6 +135,8 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     print_start_failed: (printer) => `${printer}: друк не почався`,
     spool_replaced_question: (printer) =>
       `${printer}: друк продовжився після закінчення філаменту. Котушку замінено?`,
+    spool_change_now: (printer) =>
+      `${printer}: замініть котушку зараз. Вона закінчиться, поки нікого не буде.`,
     manual_left: (printer) => `${printer} досі в режимі «Вручну». Повернути в «Авто»?`,
     sent_to_repair: (printer) => `${printer} на ремонті`,
   },
@@ -512,6 +568,7 @@ function startFailedLine(language: Language, printer: string, reason: string | n
   return why === undefined ? plain : `${plain}: ${why}`;
 }
 
+/** What a chat or a push says of a notification; `timeZone` is the reader's, for a line with times. */
 export function notificationLine(
   language: Language,
   kind: string,
@@ -521,9 +578,11 @@ export function notificationLine(
   upload: UploadNotice | null = null,
   by: string | null = null,
   detail: string | null = null,
+  timeZone: string | null = null,
 ): string {
   if (upload !== null) return uploadLine(language, kind, upload, reason);
   if (kind === 'sent_to_repair') return repairLine(language, printer, reason, by, detail);
+  if (kind === 'spool_change_now') return spoolChangeLine(language, printer, detail, timeZone);
   const stopped = detail === null || detail === '' ? null : KLIPPER_STOPPED[language](detail);
   if (kind === 'needs_check') {
     const base = NOTIFICATIONS[language].needs_check?.(printer) ?? printer;
@@ -588,6 +647,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     resumed: 'print resumed',
     spool_replaced_resumed: 'spool replaced, print resumed',
     print_ended: 'print ended',
+    print_paused: 'print paused',
     printer_removed: 'printer removed',
     printer_archived: 'printer archived',
     details_entered: 'numbers entered',
@@ -616,6 +676,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     resumed: 'друк продовжено',
     spool_replaced_resumed: 'котушку замінено, друк продовжено',
     print_ended: 'друк закінчився',
+    print_paused: 'друк на паузі',
     printer_removed: 'принтер вилучено',
     printer_archived: 'принтер в архіві',
     details_entered: 'числа внесено',

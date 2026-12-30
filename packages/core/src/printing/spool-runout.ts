@@ -219,22 +219,52 @@ export function runoutWindow(input: {
   extrudeFactor?: number | null;
 }): { fromS: number; toS: number; untilEnd: boolean } | null {
   const { consumption, usedMm, elapsedS, spoolMm, width } = input;
-  const factor =
-    input.extrudeFactor !== undefined && input.extrudeFactor !== null && input.extrudeFactor > 0
-      ? input.extrudeFactor
-      : 1;
+  const factor = flowOf(input.extrudeFactor);
   const half = Math.max(width.share * width.fullMm, width.minMm);
   const lowMm = usedMm + Math.max(0, spoolMm - half) / factor;
   const highMm = usedMm + (spoolMm + half) / factor;
   const lowAt = firstTimeAt(consumption, lowMm);
   if (lowMm >= consumption.totalMm || lowAt === null) return null;
-  const from = firstTimeAt(consumption, usedMm) ?? 0;
-  const now = Math.min(Math.max(elapsedS, from), Math.max(from, lastTimeAt(consumption, usedMm)));
+  const now = standsAt(consumption, usedMm, elapsedS);
   const endS = consumption.points.at(-1)?.s ?? 0;
   const untilEnd = highMm >= consumption.totalMm;
   const highAt = untilEnd ? endS : (firstTimeAt(consumption, highMm) ?? endS);
   const fromS = Math.max(0, lowAt - now);
   return { fromS, toS: Math.max(fromS, highAt - now), untilEnd };
+}
+
+/**
+ * The single moment the spool most likely runs out, in seconds of printing from now, with the input
+ * of `runoutWindow`: its length left with `bias`, the usual miss of `runoutBias` as a share of the
+ * whole spool, taken into account. Null when that lasts the plate.
+ */
+export function likelyRunout(input: {
+  consumption: Consumption;
+  usedMm: number;
+  elapsedS: number;
+  spoolMm: number;
+  fullMm: number;
+  bias: number;
+  extrudeFactor?: number | null;
+}): number | null {
+  const { consumption, usedMm, elapsedS, spoolMm, fullMm, bias } = input;
+  const endMm = usedMm + Math.max(0, spoolMm + bias * fullMm) / flowOf(input.extrudeFactor);
+  const at = firstTimeAt(consumption, endMm);
+  if (endMm >= consumption.totalMm || at === null) return null;
+  return Math.max(0, at - standsAt(consumption, usedMm, elapsedS));
+}
+
+/** The printer's flow multiplier; 1 when it gives none. */
+function flowOf(extrudeFactor: number | null | undefined): number {
+  return extrudeFactor !== undefined && extrudeFactor !== null && extrudeFactor > 0
+    ? extrudeFactor
+    : 1;
+}
+
+/** Where on the curve the print stands, in seconds since time zero. */
+function standsAt(consumption: Consumption, usedMm: number, elapsedS: number): number {
+  const from = firstTimeAt(consumption, usedMm) ?? 0;
+  return Math.min(Math.max(elapsedS, from), Math.max(from, lastTimeAt(consumption, usedMm)));
 }
 
 /**
@@ -288,6 +318,33 @@ export function runoutWidth(
   checks: readonly RunoutCheck[],
   spool: { filamentId: string | null; material: string },
 ): { share: number; basis: 'filament' | 'material' | 'default'; checks: number } {
+  const { misses, basis } = countedMisses(checks, spool);
+  if (basis === null) return { share: RUNOUT_DEFAULT_SHARE, basis: 'default', checks: 0 };
+  const sorted = misses.map(Math.abs).sort((a, b) => b - a);
+  const miss = (misses.length >= RUNOUT_ROBUST_CHECKS ? sorted[1] : sorted[0]) as number;
+  return { share: Math.max(RUNOUT_MIN_SHARE, miss), basis, checks: misses.length };
+}
+
+/**
+ * The usual miss of the runouts `runoutWidth` counts for a spool, as a share of the whole spool:
+ * their median, below 0 when spools give less than predicted. 0 with fewer than three of them.
+ */
+export function runoutBias(
+  checks: readonly RunoutCheck[],
+  spool: { filamentId: string | null; material: string },
+): number {
+  const { misses } = countedMisses(checks, spool);
+  return misses.length === 0 ? 0 : median(misses);
+}
+
+/**
+ * The misses of the latest runouts of the spool's filament, else of its material, with their sign;
+ * none, with no `basis`, when neither has `RUNOUT_MIN_CHECKS` that count.
+ */
+function countedMisses(
+  checks: readonly RunoutCheck[],
+  spool: { filamentId: string | null; material: string },
+): { misses: number[]; basis: 'filament' | 'material' | null } {
   const material = spool.material.trim().toLowerCase();
   const kinds = [
     {
@@ -302,21 +359,21 @@ export function runoutWidth(
   for (const { basis, of } of kinds) {
     const misses = of
       .map(missOf)
-      .filter((miss): miss is number => miss !== null && miss <= RUNOUT_MAX_SHARE)
+      .filter((miss): miss is number => miss !== null && Math.abs(miss) <= RUNOUT_MAX_SHARE)
       .slice(0, RUNOUT_CHECKS_USED);
-    if (misses.length < RUNOUT_MIN_CHECKS) continue;
-    const sorted = misses.toSorted((a, b) => b - a);
-    const miss = (misses.length >= RUNOUT_ROBUST_CHECKS ? sorted[1] : sorted[0]) as number;
-    return { share: Math.max(RUNOUT_MIN_SHARE, miss), basis, checks: misses.length };
+    if (misses.length >= RUNOUT_MIN_CHECKS) return { misses, basis };
   }
-  return { share: RUNOUT_DEFAULT_SHARE, basis: 'default', checks: 0 };
+  return { misses: [], basis: null };
 }
 
-/** A check's miss as a share of the whole spool; null for a check that lacks the whole spool. */
+/**
+ * What the spool gave beyond the length predicted, as a share of the whole spool, below 0 when it
+ * gave less; null for a check that lacks the whole spool.
+ */
 function missOf(check: RunoutCheck): number | null {
   const full = check.fullMm ?? 0;
   if (full <= 0) return null;
-  return Math.abs(check.runoutMm - check.fromMm - check.leftMm) / full;
+  return (check.runoutMm - check.fromMm - check.leftMm) / full;
 }
 
 /**

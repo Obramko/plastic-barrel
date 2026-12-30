@@ -7,6 +7,7 @@ import {
   type PlateVersion,
   type PrinterView,
   type RunLoop,
+  type RunoutCheck,
   type SpoolRunoutNote,
   spoolLengthMm,
 } from '@plastic-barrel/core';
@@ -68,6 +69,8 @@ function setup(
     prints?: PlateVersion;
     /** The loop of a file that prints its plate again and again, when the run is a pass of it. */
     loop?: RunLoop;
+    /** The past runouts of the farm, newest first. */
+    history?: RunoutCheck[];
   } = {},
 ) {
   const hooks = createFarmHooks();
@@ -107,7 +110,7 @@ function setup(
       setCheck: async (id, check) => {
         checks.set(id, { ...check });
       },
-      runoutChecks: async () => [],
+      runoutChecks: async () => options.history ?? [],
     },
     spoolman: {
       filaments: async () => [
@@ -175,6 +178,9 @@ describe('SpoolRunouts', () => {
     expect(note?.fromS).toBe(0);
     expect(note?.toS).toBeCloseTo(2520, -1);
     expect(note?.untilEnd).toBe(false);
+    // Without past runouts the spool ends where Spoolman says: 20 g, 720 s.
+    expect(note?.likely?.atS).toBeCloseTo(720, -1);
+    expect(note?.likely?.tool).toBeNull();
     expect(checks.get('run-1')).toMatchObject({ spoolId: '57', fromMm: 1000, runoutMm: null });
     expect(checks.get('run-1')?.leftMm).toBeCloseTo(6705.8, 0);
     expect(checks.get('run-1')?.fullMm).toBeCloseTo(335_283.6, 0);
@@ -190,6 +196,30 @@ describe('SpoolRunouts', () => {
     await show(view({ state: 'complete', printDurationS: 3700, filamentUsedMm: 33_000 }));
     expect(points.get('run-1')?.at(-1)).toEqual({ s: 3700, mm: 33_000, tool: null });
     expect(notes.at(-1)).toBeNull();
+    await runouts.stop();
+  });
+
+  it('places the likely moment by how much such spools gave before', async () => {
+    // Three spools gave 1 % of the whole less than Spoolman said: 10 g of this one's 20.
+    const early: RunoutCheck = {
+      filamentId: '7',
+      material: 'PLA',
+      fromMm: 0,
+      leftMm: 5000,
+      fullMm: 100_000,
+      runoutMm: 4000,
+    };
+    const { runouts, notes, show } = setup({ history: [early, early, early] });
+    await show(view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 }));
+    expect(notes.at(-1)?.likely?.atS).toBeCloseTo(360, -1);
+    await runouts.stop();
+  });
+
+  it('has no likely moment for a spool that only may run short', async () => {
+    // 100 g for a plate of 100 g, of which 1000 mm (3 g) are used: it lasts by its weight.
+    const { runouts, notes, show } = setup({ leftG: 100 });
+    await show(view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 }));
+    expect(notes.at(-1)).toMatchObject({ untilEnd: true, likely: null });
     await runouts.stop();
   });
 
@@ -269,7 +299,7 @@ describe('SpoolRunouts of a plate that two heads print (untracked filament per h
   it('gives the earlier of two', async () => {
     const { runouts, notes, show } = setup({ prints: both });
     await show(printing([on(0, '58'), on(1, '57')]));
-    expect(notes.at(-1)).toMatchObject({ tool: 1, fromS: 0 });
+    expect(notes.at(-1)).toMatchObject({ tool: 1, fromS: 0, likely: { tool: 1 } });
     await show(printing([on(0, '57'), on(1, '58')]));
     expect(notes.at(-1)).toMatchObject({ tool: 0, fromS: 0 });
     await runouts.stop();

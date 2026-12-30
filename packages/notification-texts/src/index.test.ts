@@ -32,6 +32,7 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   repeats_go_on: true,
   spool_replaced_question: true,
   spool_replaced_refused: true,
+  spool_change_now: true,
   manual_left: true,
   scheduler_mode_changed: true,
   visit_declined: true,
@@ -82,6 +83,38 @@ describe('notificationLine', () => {
       notificationLine('en', 'spool_replaced_question', 'Tiger', reason, null, null, null, 'T1');
     expect(line('untracked')).toBe('Tiger T1: the filament ran out. Same filament loaded?');
     expect(line('57')).toBe('Tiger T1: the print went on after a runout. Spool replaced?');
+  });
+
+  it('says when a spool to change runs out and until when the printer then waits', () => {
+    const line = (language: 'en' | 'uk', detail: string | null, timeZone: string | null) =>
+      notificationLine(
+        language,
+        'spool_change_now',
+        'Luna',
+        null,
+        null,
+        null,
+        null,
+        detail,
+        timeZone,
+      );
+    const until = '2026-10-27T00:40:00.000Z 2026-10-27T08:00:00.000Z';
+    expect(line('en', until, 'UTC')).toBe(
+      'Luna: change the spool now. It runs out around 00:40, and the printer waits until 08:00.',
+    );
+    expect(line('uk', until, 'Etc/GMT-2')).toBe(
+      'Luna: замініть котушку зараз. Вона закінчиться близько 02:40, і принтер чекатиме до 10:00.',
+    );
+    expect(line('en', '2026-10-27T00:40:00.000Z', 'UTC')).toBe(
+      'Luna: change the spool now. It runs out around 00:40, and the printer waits for a person.',
+    );
+    // Over a weekend the day is named too.
+    expect(line('en', '2026-10-30T22:00:00.000Z 2026-11-02T08:00:00.000Z', 'UTC')).toContain(
+      'waits until 2 Nov, 08:00.',
+    );
+    expect(line('en', until, null)).toBe(
+      'Luna: change the spool now. It runs out while nobody is here.',
+    );
   });
 
   it.each(['en', 'uk'] as const)('has a text for every kind in %s', (language) => {
@@ -375,6 +408,7 @@ describe('closedSuffix', () => {
       ['✓ print resumed', '✓ друк продовжено'],
       ['✓ spool replaced, print resumed', '✓ котушку замінено, друк продовжено'],
       ['✓ print ended', '✓ друк закінчився'],
+      ['✓ print paused', '✓ друк на паузі'],
       ['✓ printer removed', '✓ принтер вилучено'],
       ['✓ printer archived', '✓ принтер в архіві'],
       ['✓ numbers entered', '✓ числа внесено'],

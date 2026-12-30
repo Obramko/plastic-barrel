@@ -137,13 +137,16 @@ describe('the state of a printer view', () => {
 
   it('stays the same when a spool runout window moves', () => {
     const runout = { from: new Date('2026-11-30T15:00:00Z'), to: new Date('2026-11-30T15:10:00Z') };
-    const view = printing({ spoolRunout: { ...runout, untilEnd: false, tool: null } });
+    const view = printing({
+      spoolRunout: { ...runout, untilEnd: false, tool: null, likely: null },
+    });
     const later = printing({
       spoolRunout: {
         from: new Date('2026-11-30T15:00:30Z'),
         to: new Date('2026-11-30T15:10:30Z'),
         untilEnd: false,
         tool: null,
+        likely: null,
       },
     });
     expect(stateKey(later)).toBe(stateKey(view));
@@ -201,7 +204,13 @@ describe('the state of a printer view', () => {
       'a spool runout appearing',
       (v) => ({
         ...v,
-        spoolRunout: { from: new Date(0), to: new Date(0), untilEnd: true, tool: null },
+        spoolRunout: {
+          from: new Date(0),
+          to: new Date(0),
+          untilEnd: true,
+          tool: null,
+          likely: null,
+        },
       }),
     ],
     ['a check', (v) => ({ ...v, needsCheck: { reason: 'reconnected' } })],

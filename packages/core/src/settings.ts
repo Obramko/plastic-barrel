@@ -72,6 +72,21 @@ export const CLOSED_MESSAGES = ['leave', 'mark', 'remove'] as const;
 export type ClosedMessages = (typeof CLOSED_MESSAGES)[number];
 
 /**
+ * What the planned visit's message says of a spool that will likely run out in a running print
+ * (spool runout warning design): `visit` counts the change as a reason for a visit, `line` keeps the
+ * visit to the plates and names the spool in a line.
+ */
+export const SPOOL_RUNOUT_NOTICES = ['visit', 'line'] as const;
+export type SpoolRunoutNotice = (typeof SPOOL_RUNOUT_NOTICES)[number];
+
+/**
+ * How people hear of a spool that will likely run out while nobody is at the location (the same
+ * design): in the `farewell`, without a sound, or `at_once`, with one, while someone is still there.
+ */
+export const SPOOL_RUNOUT_AWAY = ['farewell', 'at_once'] as const;
+export type SpoolRunoutAway = (typeof SPOOL_RUNOUT_AWAY)[number];
+
+/**
  * Who is in charge of a camera light (camera light spec, section 6): `together` shares it with the
  * printer, `manager` gives the manager sole charge, `enforced` also corrects it every 30 seconds.
  */
@@ -244,6 +259,10 @@ export interface Settings {
    * hears of the next visit there (spec 4.8.10); 0 sends nothing.
    */
   visitNoticeDelayMin: number;
+  /** What the planned visit's message says of a spool that will likely run out. */
+  spoolRunoutNotice: SpoolRunoutNotice;
+  /** How people hear of a spool that will likely run out while nobody is there. */
+  spoolRunoutAway: SpoolRunoutAway;
   /**
    * How long no other printer of the visit may become ready after a first group of them before the
    * farm calls people, in minutes (notifications design 5.2).
@@ -701,7 +720,8 @@ export type SettingKey = keyof Settings;
  * what a printer is (farm, model, profile, printer), one order (farm, order), one queue (farm,
  * location, queue) or a person (farm, user). No setting
  * belongs to the person's chain and a printer's at once, except the light scale of the camera
- * light (farm, model, profile, printer, user), where a person's own value wins over the printer's.
+ * light (farm, model, profile, printer, user), where a person's own value wins over the printer's,
+ * and what chats say of a spool that runs out (farm, location, user), where it wins over the location's.
  */
 export type SettingScope =
   | 'farm'
@@ -726,6 +746,8 @@ export type UserSettingKey =
   | 'notificationGroupS'
   | 'closedMessages'
   | 'visitNoticeDelayMin'
+  | 'spoolRunoutNotice'
+  | 'spoolRunoutAway'
   | 'visitCallGatherMin'
   | 'visitNextNearMin'
   | ShelfSettingKey
@@ -769,6 +791,8 @@ export type KioskOwnSettingKey = KioskSettingKey | 'language' | 'timeZone' | 'an
 export type KioskOwnSettings = Pick<Settings, KioskOwnSettingKey>;
 /** The settings a printer model, a printer profile and a printer may override. */
 export type PrinterSettingKey =
+  | 'spoolRunoutNotice'
+  | 'spoolRunoutAway'
   | 'chooseTogetherMin'
   | 'groupPick'
   | 'hostTemperatureLimitC'
@@ -892,6 +916,8 @@ export interface SettingDefinition<K extends SettingKey> {
 }
 
 const BOTH: readonly SettingScope[] = ['farm', 'user'];
+/** A person's setting that a location may hold for the people and the group chats there. */
+const BOTH_AND_LOCATION: readonly SettingScope[] = ['farm', 'location', 'user'];
 /** How a chat gets a shelf of notifications: with a sound, silent or off. */
 const DELIVERY = { kind: 'choice', values: DELIVERIES } as const;
 /** A person's setting that a kiosk holds for itself as well (kiosk design, section 12). */
@@ -964,6 +990,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     type: { kind: 'integer', minimum: 0, maximum: 120 },
     default: 15,
     scopes: BOTH,
+  },
+  spoolRunoutNotice: {
+    type: { kind: 'choice', values: SPOOL_RUNOUT_NOTICES },
+    default: 'visit',
+    scopes: BOTH_AND_LOCATION,
+  },
+  spoolRunoutAway: {
+    type: { kind: 'choice', values: SPOOL_RUNOUT_AWAY },
+    default: 'farewell',
+    scopes: BOTH_AND_LOCATION,
   },
   visitCallGatherMin: {
     type: { kind: 'integer', minimum: 0, maximum: 60 },

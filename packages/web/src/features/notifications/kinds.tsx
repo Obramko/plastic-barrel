@@ -15,7 +15,7 @@ import {
   WarningAlt,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
-import { daysLeft, parseKeyDetail } from '@plastic-barrel/core';
+import { daysLeft, parseKeyDetail, parseSpoolChangeDetail } from '@plastic-barrel/core';
 import type { Notification } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
@@ -120,6 +120,7 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: MisuseOutline,
       tone: 'text-check',
     },
+    spool_change_now: { text: t`Change the spool now`, icon: Renew, tone: 'text-check' },
     manual_left: {
       text: t`Still in manual since someone worked on it. Return it to auto?`,
       icon: PauseOutline,
@@ -167,6 +168,7 @@ export function useClosedText(): (closedReason: string | null) => string {
     resumed: t`the print resumed`,
     spool_replaced_resumed: t`the spool was replaced and the print resumed`,
     print_ended: t`the print ended`,
+    print_paused: t`the print paused`,
     printer_removed: t`the printer was removed`,
     printer_archived: t`the printer was archived`,
     details_entered: t`the numbers were entered`,
@@ -373,6 +375,7 @@ export function useNotificationText(): (
   const modeText = useModeText();
   const repairText = useRepairNoticeText();
   const aiKeyText = useAiKeyText();
+  const spoolChangeText = useSpoolChangeText();
   const me = useMe().data;
   const mayChangeSettings = me != null && can(me, 'settings.manage');
   const checks: Record<string, string> = {
@@ -437,6 +440,7 @@ export function useNotificationText(): (
         : undefined;
   return ({ kind, reason, hold, bed, upload, detail }) =>
     aiKeyText({ kind, detail }) ??
+    (kind === 'spool_change_now' ? spoolChangeText(detail) : null) ??
     (kind === 'sent_to_repair'
       ? repairText({ reason, note: detail ?? null, by: hold?.by ?? null })
       : undefined) ??
@@ -463,6 +467,28 @@ export function useNotificationText(): (
                   : undefined) ??
     holdText({ kind, hold: hold ?? null }) ??
     look(kind).text;
+}
+
+/**
+ * "Change the spool now. It runs out around 00:40, and the printer waits until 08:00.", from the
+ * times its detail carries; null without them.
+ */
+function useSpoolChangeText(): (detail: string | null | undefined) => string | null {
+  const { t } = useLingui();
+  const end = useHoldEnd();
+  return (detail) => {
+    const times = parseSpoolChangeDetail(detail);
+    if (times === null) return null;
+    const { until } = times;
+    // A night's wait needs no day; a longer one names it.
+    const near = (time: Date) => time.getTime() - times.at.getTime() < 24 * 3_600_000;
+    const at = end(times.at.toISOString(), times.at);
+    if (until === null) {
+      return t`Change the spool now. It runs out around ${at}, and the printer waits for a person.`;
+    }
+    const waits = end(until.toISOString(), near(until) ? until : times.at);
+    return t`Change the spool now. It runs out around ${at}, and the printer waits until ${waits}.`;
+  };
 }
 
 /**

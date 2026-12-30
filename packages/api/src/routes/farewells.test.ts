@@ -180,4 +180,35 @@ describe('GET /api/channel-links/farewells (notifications design 5.8)', () => {
       }),
     ]);
   });
+  it('names a spool that will likely run out before Bob comes, and waits for one in her shift', async () => {
+    const luna = prints.find((print) => print.id === ids.Luna) as (typeof prints)[number];
+    const runsOut = (minutes: number) =>
+      t.farm.noteSpoolRunout(luna.id, {
+        atPrintS: luna.doneS,
+        fromS: 0,
+        toS: 12 * 3600,
+        untilEnd: false,
+        tool: null,
+        likely: { atS: minutes * 60, tool: null },
+      });
+    // 21:20 now: her spool lasts until about 00:41.
+    await runsOut(201);
+    const runout = { name: 'Luna', runout: true, until: '2026-10-27T08:00:00.000Z' };
+    expect(await farewells()).toMatchObject([
+      {
+        waits: [
+          { ...runout, readyAt: '2026-10-27T00:40:00.000Z', anyMoment: false },
+          { name: 'Mittens', runout: false },
+        ],
+        printing: [],
+      },
+    ]);
+    await runsOut(20);
+    expect(await farewells()).toEqual([]);
+    // It outlived its time: she need not wait for it.
+    await runsOut(-1);
+    expect(await farewells()).toMatchObject([
+      { waits: [{ ...runout, anyMoment: true }, { name: 'Mittens' }] },
+    ]);
+  });
 });

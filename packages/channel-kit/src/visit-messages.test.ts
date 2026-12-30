@@ -43,6 +43,8 @@ function item(overrides: Partial<VisitMessageItem> = {}): VisitMessageItem {
     buttons: ['going', 'decline'],
     take: [],
     repeatObstacles: [],
+    about: false,
+    runouts: [],
     runoutAdvice: [],
     doneAt: null,
     greeting: null,
@@ -377,6 +379,81 @@ describe('VisitMessages (notifications design 5.1)', () => {
     expect(done('uk')).toBe(
       'Обхід завершено о 14:33: знято 2 принтери, замінено 2 котушки, перевірено 1 принтер, продовжено 5 друків',
     );
+  });
+
+  describe('spools that will likely run out (spool runout warning design)', () => {
+    const at = (time: string) => `2026-11-17T${time}:00.000Z`;
+    const of = (name: string) => ({ id: name, name });
+    const changes = ['Mittens', 'Socks'].map((name) => ({
+      ...of(name),
+      action: 'spool_change' as const,
+      runId: null,
+      nozzleC: null,
+    }));
+    const take = [{ filament: 'Whisker Works PLA Matte Black', spools: 2 }];
+
+    it('are a visit of their own, around their time', () => {
+      const visit = { ...planned, at: at('08:55'), about: true, printers: changes, take };
+      expect(visitMessageText(visit)).toBe(
+        [
+          'Visit around 08:55: Mittens, Socks (2 printers)',
+          'Change the spool: Mittens, Socks',
+          'Take: Whisker Works PLA Matte Black, 2 spools',
+        ].join('\n'),
+      );
+      expect(visitMessageText({ ...visit, language: 'uk' })).toBe(
+        [
+          'Обхід близько 08:55: Mittens, Socks (2 принтери)',
+          'Замініть котушку: Mittens, Socks',
+          'Взяти: Whisker Works PLA Matte Black, котушок: 2',
+        ].join('\n'),
+      );
+    });
+
+    it('or lines beside the visit to the plates', () => {
+      const visit = {
+        ...planned,
+        at: at('10:19'),
+        printers: item().printers,
+        take,
+        runouts: [
+          { printer: of('Luna'), at: null },
+          { printer: of('Mittens'), at: at('08:55') },
+          { printer: of('Socks'), at: at('09:00') },
+        ],
+      };
+      expect(visitMessageText(visit)).toBe(
+        [
+          'Visit at 10:19: Mittens, Socks, Tiger (3 printers)',
+          'Luna: the spool runs out any moment',
+          'The spool runs out before that: Mittens around 08:55, Socks around 09:00',
+          'Take: Whisker Works PLA Matte Black, 2 spools',
+        ].join('\n'),
+      );
+      expect(
+        visitMessageText({ ...visit, language: 'uk' })
+          .split('\n')
+          .slice(1, 3),
+      ).toEqual([
+        'Luna: котушка закінчиться будь-якої миті',
+        'Котушка закінчиться раніше: Mittens близько 08:55, Socks близько 09:00',
+      ]);
+    });
+
+    it('and the whole message when no visit is planned', () => {
+      const alone = {
+        ...planned,
+        at: null,
+        printers: [],
+        runouts: [{ printer: of('Luna'), at: null }],
+        severalLocations: true,
+      };
+      expect(visitMessageText(alone)).toBe('Farm. Luna: the spool runs out any moment');
+      const greeting = { head: 'morning' as const, whileNobody: [], nothingHappened: false };
+      expect(visitMessageText({ ...alone, greeting })).toBe(
+        'Farm. Good morning.\nLuna: the spool runs out any moment',
+      );
+    });
   });
 
   it('names what to change and what to bring', async () => {
