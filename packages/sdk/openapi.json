@@ -48208,7 +48208,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -48228,6 +48229,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -254671,7 +254703,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -254691,6 +254724,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -258840,7 +258904,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -258860,6 +258925,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -262694,7 +262790,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -262714,6 +262811,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -266939,7 +267067,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -266959,6 +267088,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -399280,7 +399440,8 @@
                               "from",
                               "to",
                               "untilEnd",
-                              "tool"
+                              "tool",
+                              "likely"
                             ],
                             "properties": {
                               "from": {
@@ -399300,6 +399461,37 @@
                                   {
                                     "type": "integer",
                                     "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "likely": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "at",
+                                      "tool"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "tool": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                   },
                                   {
                                     "type": "null"
@@ -402346,7 +402538,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -402366,6 +402559,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -406498,7 +406722,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -406518,6 +406743,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -409982,7 +410238,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -410002,6 +410259,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -419345,7 +419633,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -419365,6 +419654,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -424280,7 +424600,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -424300,6 +424621,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -427685,7 +428037,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -427705,6 +428058,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -431079,7 +431463,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -431099,6 +431484,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -434473,7 +434889,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -434493,6 +434910,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -437856,7 +438304,8 @@
                               "from",
                               "to",
                               "untilEnd",
-                              "tool"
+                              "tool",
+                              "likely"
                             ],
                             "properties": {
                               "from": {
@@ -437876,6 +438325,37 @@
                                   {
                                     "type": "integer",
                                     "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "likely": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "at",
+                                      "tool"
+                                    ],
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "tool": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                   },
                                   {
                                     "type": "null"
@@ -441327,7 +441807,8 @@
                                   "from",
                                   "to",
                                   "untilEnd",
-                                  "tool"
+                                  "tool",
+                                  "likely"
                                 ],
                                 "properties": {
                                   "from": {
@@ -441347,6 +441828,37 @@
                                       {
                                         "type": "integer",
                                         "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "likely": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "required": [
+                                          "at",
+                                          "tool"
+                                        ],
+                                        "properties": {
+                                          "at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          "tool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                       },
                                       {
                                         "type": "null"
@@ -447234,7 +447746,8 @@
                                 "from",
                                 "to",
                                 "untilEnd",
-                                "tool"
+                                "tool",
+                                "likely"
                               ],
                               "properties": {
                                 "from": {
@@ -447254,6 +447767,37 @@
                                     {
                                       "type": "integer",
                                       "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "likely": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "at",
+                                        "tool"
+                                      ],
+                                      "properties": {
+                                        "at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "tool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                     },
                                     {
                                       "type": "null"
@@ -451909,7 +452453,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -451929,6 +452474,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -456500,7 +457076,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -456520,6 +457097,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"
@@ -528989,7 +529597,8 @@
                             "from",
                             "to",
                             "untilEnd",
-                            "tool"
+                            "tool",
+                            "likely"
                           ],
                           "properties": {
                             "from": {
@@ -529009,6 +529618,37 @@
                                 {
                                   "type": "integer",
                                   "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "likely": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "tool"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "tool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The moment a spool of the print most likely runs out, and its tool as in `tool`: the remaining weight corrected by how much the latest spools of the filament gave. Null when the spool more likely lasts. It stays where it was, in the past, while the print outlives it."
                                 },
                                 {
                                   "type": "null"

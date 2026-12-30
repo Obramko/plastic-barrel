@@ -624,6 +624,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
         to: new Date(TEST_NOW.getTime() + 35 * MIN).toISOString(),
         untilEnd: false,
         tool: null,
+        likely: null,
       },
     };
     const table = serve({ printers: [runningOut], settings: { displayStyleComputer: 'table' } });

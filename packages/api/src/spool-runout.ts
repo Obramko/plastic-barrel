@@ -6,6 +6,7 @@ import {
   type FarmHooks,
   type FarmRuntime,
   headsForSlots,
+  likelyRunout,
   medianConsumption,
   nextCurvePoint,
   type PlateVersion,
@@ -13,6 +14,7 @@ import {
   RUNOUT_MIN_WIDTH_G,
   type RunoutCheck,
   runoutAdviceAt,
+  runoutBias,
   runoutWidth,
   runoutWindow,
   type SchedulerInput,
@@ -292,7 +294,7 @@ export class SpoolRunouts {
   /**
    * When the spool of the print runs out, as a note for the farm; null when it lasts or is unknown.
    * Of the heads a plate prints with, the one whose spool runs out first, whichever prints now
-   * (untracked filament per head design 10.5).
+   * (untracked filament per head design 10.5). The likely moment is the soonest of any head.
    */
   async #estimate(followed: Followed, view: PrinterView): Promise<SpoolRunoutNote | null> {
     const { version } = followed;
@@ -325,7 +327,10 @@ export class SpoolRunouts {
       });
       if (note !== null) notes.push(note);
     }
-    return notes.sort((a, b) => a.fromS - b.fromS)[0] ?? null;
+    const first = notes.sort((a, b) => a.fromS - b.fromS)[0];
+    if (first === undefined) return null;
+    const likely = notes.flatMap((note) => note.likely ?? []).sort((a, b) => a.atS - b.atS)[0];
+    return { ...first, likely: likely ?? null };
   }
 
   /**
@@ -363,20 +368,33 @@ export class SpoolRunouts {
       };
       await this.#deps.curves.setCheck(runId, followed.check);
     }
-    const window = runoutWindow({
+    const stands = {
       consumption,
       usedMm,
       elapsedS,
       spoolMm: spool.mm,
+      extrudeFactor: job.extrudeFactor ?? null,
+    };
+    const window = runoutWindow({
+      ...stands,
       width: {
         share: runoutWidth(followed.checks, head.spool).share,
         minMm: spool.minWidthMm,
         fullMm: spool.fullMm,
       },
-      extrudeFactor: job.extrudeFactor ?? null,
     });
     if (window === null) return null;
-    return { atPrintS: job.printDurationS ?? 0, ...window, tool };
+    const atS = likelyRunout({
+      ...stands,
+      fullMm: spool.fullMm,
+      bias: runoutBias(followed.checks, head.spool),
+    });
+    return {
+      atPrintS: job.printDurationS ?? 0,
+      ...window,
+      tool,
+      likely: atS === null ? null : { atS, tool },
+    };
   }
 
   /**

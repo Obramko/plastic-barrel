@@ -1136,6 +1136,18 @@ export const PrinterView = Type.Object({
                 'The tool whose spool runs out, from 0; null for a plate of one filament.',
             }),
           ),
+          likely: Nullable(
+            Type.Object(
+              { at: DateTime, tool: Nullable(Type.Integer()) },
+              {
+                description:
+                  'The moment a spool of the print most likely runs out, and its tool as in ' +
+                  '`tool`: the remaining weight corrected by how much the latest spools of the ' +
+                  'filament gave. Null when the spool more likely lasts. It stays where it was, ' +
+                  'in the past, while the print outlives it.',
+              },
+            ),
+          ),
         },
         {
           description:

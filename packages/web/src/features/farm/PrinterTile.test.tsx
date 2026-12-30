@@ -437,6 +437,7 @@ describe('PrinterTile', () => {
       to: '2026-10-27T00:35:00.000Z',
       untilEnd: false,
       tool: null,
+      likely: null,
     };
     const link = await tile(printing({ spoolRunout: runout }, 72 * 60));
     expect(link).toHaveTextContent('spool 00:20–00:35');
@@ -464,6 +465,7 @@ describe('PrinterTile', () => {
       to: '2026-10-27T00:35:00.000Z',
       untilEnd: false,
       tool: null,
+      likely: null,
     };
     const warning: PrinterView['warnings'][number] = {
       id: '00000000-0000-4000-8000-000000000101',

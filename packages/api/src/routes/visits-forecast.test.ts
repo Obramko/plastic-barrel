@@ -204,6 +204,7 @@ describe('GET /api/visits/forecast', () => {
       toS: 60 + 2400,
       untilEnd: false,
       tool: null,
+      likely: null,
     });
     const response = await t.app.inject({
       method: 'GET',

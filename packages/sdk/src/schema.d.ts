@@ -5729,6 +5729,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -29316,6 +29321,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -29833,6 +29843,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -30345,6 +30360,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -30882,6 +30902,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -52216,6 +52241,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -52679,6 +52709,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -53188,6 +53223,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -53734,6 +53774,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -54726,6 +54771,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -55258,6 +55308,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -55739,6 +55794,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -56223,6 +56283,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -56707,6 +56772,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -57189,6 +57259,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -57692,6 +57767,11 @@ export interface paths {
                                     /** @description The period reaches the end of the print: the spool may also last. */
                                     untilEnd: boolean;
                                     tool: number | null;
+                                    likely: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        tool: number | null;
+                                    } | null;
                                 } | null;
                                 spoolQuestion?: {
                                     /** Format: date-time */
@@ -58477,6 +58557,11 @@ export interface paths {
                                     /** @description The period reaches the end of the print: the spool may also last. */
                                     untilEnd: boolean;
                                     tool: number | null;
+                                    likely: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        tool: number | null;
+                                    } | null;
                                 } | null;
                                 spoolQuestion?: {
                                     /** Format: date-time */
@@ -59036,6 +59121,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -59575,6 +59665,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */
@@ -66165,6 +66260,11 @@ export interface paths {
                                 /** @description The period reaches the end of the print: the spool may also last. */
                                 untilEnd: boolean;
                                 tool: number | null;
+                                likely: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    tool: number | null;
+                                } | null;
                             } | null;
                             spoolQuestion?: {
                                 /** Format: date-time */

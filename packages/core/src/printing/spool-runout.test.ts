@@ -4,9 +4,11 @@ import {
   CURVE_START_MM,
   type CurvePoint,
   consumptionOf,
+  likelyRunout,
   medianConsumption,
   nextCurvePoint,
   type RunoutCheck,
+  runoutBias,
   runoutErrorG,
   runoutWidth,
   runoutWindow,
@@ -389,5 +391,66 @@ describe('runoutErrorG', () => {
 
   it('is never less than Spoolman counts in whole grams', () => {
     expect(runoutErrorG([], spool, 100)).toBe(10);
+  });
+});
+
+describe('likelyRunout', () => {
+  const plate = slicerConsumption(10_000, 5000);
+  const at = (spoolMm: number, bias: number, extra: { extrudeFactor?: number } = {}) =>
+    likelyRunout({
+      consumption: plate,
+      usedMm: 2000,
+      elapsedS: 1000,
+      spoolMm,
+      fullMm: 100_000,
+      bias,
+      ...extra,
+    });
+
+  it('moves the end of the spool by the usual miss', () => {
+    // 4000 mm left at 2 mm a second; a spool that gives 1 % of the whole less has 3000.
+    expect(at(4000, 0)).toBe(2000);
+    expect(at(4000, -0.01)).toBe(1500);
+  });
+
+  it('says nothing of a spool that lasts, and warns when only the usual miss cuts it short', () => {
+    expect(at(8500, 0)).toBeNull();
+    expect(at(8500, -0.01)).toBe(3750);
+    // One that gives more than Spoolman says lasts though its weight says no.
+    expect(at(7500, 0.01)).toBeNull();
+  });
+
+  it('is now for a spool that should be empty already', () => {
+    expect(at(500, -0.01)).toBe(0);
+  });
+
+  it('counts the flow the printer is set to', () => {
+    expect(at(4000, 0, { extrudeFactor: 2 })).toBe(1000);
+  });
+});
+
+describe('runoutBias', () => {
+  /** A runout that gave `share` of a 1000 mm spool more than predicted. */
+  const missed = (share: number, filamentId = '7'): RunoutCheck => ({
+    filamentId,
+    material: 'PLA',
+    fromMm: 0,
+    leftMm: 500,
+    fullMm: 1000,
+    runoutMm: 500 + share * 1000,
+  });
+  const spool = { filamentId: '7', material: 'PLA' };
+
+  it('is the median of the misses with their sign', () => {
+    expect(runoutBias([missed(-0.03), missed(0.01), missed(-0.02)], spool)).toBeCloseTo(-0.02, 6);
+    expect(
+      runoutBias([missed(-0.03), missed(0.01), missed(-0.02), missed(-0.01)], spool),
+    ).toBeCloseTo(-0.015, 6);
+  });
+
+  it('is nothing with fewer than three, and falls back to the material as the width does', () => {
+    expect(runoutBias([missed(-0.03), missed(-0.02)], spool)).toBe(0);
+    const others = [missed(-0.03, '8'), missed(-0.02, '8'), missed(-0.04, '9')];
+    expect(runoutBias(others, spool)).toBeCloseTo(-0.03, 6);
   });
 });

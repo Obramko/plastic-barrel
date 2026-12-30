@@ -171,6 +171,11 @@ export interface SpoolRunoutView {
   untilEnd: boolean;
   /** The tool whose spool runs out, from 0; null for a plate of one filament. */
   tool: number | null;
+  /**
+   * The moment a spool of the print most likely runs out, and on which tool, by how much such spools
+   * usually give; null when it more likely lasts. In the past while a print outlives it.
+   */
+  likely: { at: Date; tool: number | null } | null;
 }
 
 /** A person's command that waits for Klipper; see `PrinterView.queuedAction`. */
