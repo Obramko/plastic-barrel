@@ -447,14 +447,16 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   /**
    * A notification closed: its line leaves every message still collected, and the messages sent
    * with it are marked in the chats that ask for it, and always in a Now message, with the time it
-   * closed when `at` is given (plan R16). Closing it again does nothing.
+   * closed when `at` is given (plan R16). Closing it again for the same reason does nothing; for
+   * another one it corrects the mark, as when a spool replacement is recorded after the resume.
    */
   async close(id: string, reason: string, at?: string): Promise<void> {
     const now = performance.now();
     for (const [closedId, closing] of this.#closed) {
       if (now - closing.at > EDITABLE_MS) this.#closed.delete(closedId);
     }
-    if (this.#closed.has(id)) return;
+    const before = this.#closed.get(id);
+    if (before?.reason === reason) return;
     this.#closed.set(id, { reason, at: now });
     const delayed = this.#delayed.get(id);
     if (delayed !== undefined) {
@@ -467,7 +469,10 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       clearTimeout(pending.timer);
       this.#pending.delete(address);
     }
-    const sent = this.#sent.get(id) ?? [];
+    const sent =
+      before === undefined
+        ? (this.#sent.get(id) ?? [])
+        : [...this.#byMessage.values()].filter((message) => message.closed.has(id));
     this.#sent.delete(id);
     await Promise.all(
       sent.map(async (message) => {

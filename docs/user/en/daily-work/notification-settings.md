@@ -38,7 +38,8 @@ the print goes on, the notification leaves the phone. One you read in the app le
 An iPhone or iPad keeps such notifications until you open the app there.
 
 Push follows your choices under **What and when**, your quiet hours and your shifts, as a chat does. It
-also says **Time to go** when the farm calls you to a visit. Questions, planned visits and the evening and
+also says **Time to go** when the farm calls you to a visit, without a sound when the visit is only about
+paused prints that already rang for you. Questions, planned visits and the evening and
 morning reports come only to chats.
 
 - Without HTTPS browsers do not allow push. The page then says so and links to the farm's public address,

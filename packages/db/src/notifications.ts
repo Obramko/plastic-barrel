@@ -324,6 +324,17 @@ export class NotificationRepository {
     return rows.map((row) => row.id);
   }
 
+  /** Changes why a closed notification closed, and keeps when; false for one that is not closed. */
+  async correctClosing(id: string, reason: string): Promise<boolean> {
+    const result = await this.#db
+      .updateTable('notifications')
+      .set({ closed_reason: reason })
+      .where('id', '=', id)
+      .where('closed_at', 'is not', null)
+      .executeTakeFirst();
+    return Number(result.numUpdatedRows) > 0;
+  }
+
   /** Marks notifications read for `userId` only. Already read ones keep their time; unknown ids are skipped. */
   async markRead(userId: string, ids: string[], now: Date): Promise<void> {
     if (ids.length === 0) return;

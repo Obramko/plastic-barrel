@@ -46,6 +46,7 @@ const waiting: PrinterState = {
   outOfService: false,
   warningConditions: [],
   manualByControl: false,
+  spoolReplacedAt: null,
 };
 
 describe('the notification of a printer sent to repair', () => {
@@ -150,6 +151,18 @@ describe('settlePrinter', () => {
     const paused = notification('print_paused');
     expect(settlePrinter([paused], { ...waiting, printing: true })).toEqual([
       { id: paused.id, reason: 'resumed' },
+    ]);
+  });
+
+  it('says the spool was replaced when that happened during the pause, not before it', () => {
+    const paused = notification('print_paused');
+    const running = { ...waiting, printing: true };
+    const before = new Date(paused.createdAt.getTime() - 1000);
+    expect(settlePrinter([paused], { ...running, spoolReplacedAt: before })).toEqual([
+      { id: paused.id, reason: 'resumed' },
+    ]);
+    expect(settlePrinter([paused], { ...running, spoolReplacedAt: paused.createdAt })).toEqual([
+      { id: paused.id, reason: 'spool_replaced_resumed' },
     ]);
   });
 

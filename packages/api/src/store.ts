@@ -148,6 +148,7 @@ export function createFarmStore(deps: {
       return (await deps.notifications.open(CLOSING_KINDS)).map(farmNotificationOf);
     },
     closeNotifications: (ids, reason, at) => deps.notifications.close(ids, reason, at),
+    correctClosing: (id, reason) => deps.notifications.correctClosing(id, reason),
   };
 }
 

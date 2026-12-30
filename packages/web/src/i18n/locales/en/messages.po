@@ -24904,6 +24904,10 @@ msgstr "The spool was not taken."
 msgid "the spool was replaced"
 msgstr "the spool was replaced"
 
+#: src/features/notifications/kinds.tsx
+msgid "the spool was replaced and the print resumed"
+msgstr "the spool was replaced and the print resumed"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "the spool would run out before people come"
 msgstr "the spool would run out before people come"

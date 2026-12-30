@@ -358,6 +358,8 @@ export interface FarmStore {
   openNotifications(): Promise<FarmNotification[]>;
   /** Closes those of `ids` still open, at `at`, and returns the ids it closed. */
   closeNotifications(ids: string[], reason: CloseReason, at: Date): Promise<string[]>;
+  /** Changes why a closed notification closed, and keeps when; false for one that is not closed. */
+  correctClosing(id: string, reason: CloseReason): Promise<boolean>;
   /** Warnings of every printer that have not cleared, so a restart does not raise them again. */
   openWarnings(): Promise<Array<OpenWarning & { printerId: string }>>;
   /** Writes a new warning to the printer's error log and returns its id. */
@@ -511,6 +513,11 @@ const NAMES_ITS_OWN: ReadonlySet<NotificationKind> = new Set([
 
 /** How long after a hold ends "on shift" looks ahead, in milliseconds. */
 const HOLD_ENDED_WINDOW_MS = 60_000;
+/**
+ * How long after a print resumed a spool recorded as replaced still belongs to its pause: the farm
+ * finds the old spool empty a moment after the resume, and a person may say so soon after.
+ */
+const LATE_SPOOL_MS = 2 * 60_000;
 
 /** Refuses to clear plates that hold a running or paused print; nothing was cleared. */
 export class PlateInUseError extends Error {
@@ -633,6 +640,10 @@ interface Entry {
   repeat: RepeatNote | null;
   /** When the spool runs out, as last estimated; see `noteSpoolRunout`. */
   spoolRunout: SpoolRunoutNote | null;
+  /** When a spool was last recorded as replaced; in memory only. */
+  spoolReplacedAt: Date | null;
+  /** The last pause that closed as `resumed`, for a spool recorded a moment later; in memory only. */
+  resumedPause: FarmNotification | null;
   /** Where the farm's config file stands; see `noteFarmConfig`. In memory only. */
   farmConfig: FarmConfigView | null;
   /**
@@ -1027,6 +1038,7 @@ function printerState(entry: Entry): PrinterState {
     outOfService: runtime.mode === 'out_of_service',
     warningConditions: entry.warnings.list().map((warning) => warning.condition),
     manualByControl: runtime.mode === 'manual' && runtime.manualBy !== null,
+    spoolReplacedAt: entry.spoolReplacedAt,
   };
 }
 
@@ -2188,7 +2200,9 @@ export class FarmRuntime {
         }
         if (visit) await this.#recordVisit([entry.printer.location.id]);
         recorded = await this.#recordAction(entry, 'spool_replaced', actor);
+        entry.spoolReplacedAt = this.#deps.clock.now();
         await this.#publish(entry);
+        await this.#pauseHadSpool(entry);
         return null;
       }),
     );
@@ -2199,6 +2213,26 @@ export class FarmRuntime {
       this.#hookError(error, tap),
     );
     return { ok: true, view: this.#view(entry) };
+  }
+
+  /** The pause that just closed as `resumed` says that its spool was replaced, now that it is known. */
+  async #pauseHadSpool(entry: Entry): Promise<void> {
+    const pause = entry.resumedPause;
+    entry.resumedPause = null;
+    if (pause === null || pause.closedAt === null) return;
+    if (this.#deps.clock.now().getTime() - pause.closedAt.getTime() > LATE_SPOOL_MS) return;
+    const closedReason = 'spool_replaced_resumed';
+    try {
+      if (!(await this.#deps.store.correctClosing(pause.id, closedReason))) return;
+    } catch (error) {
+      this.#hookError(error, 'notification-closing');
+      return;
+    }
+    await callSafely(
+      this.#deps.hooks.notificationClosed,
+      { ...pause, closedReason },
+      (error, tap) => this.#hookError(error, tap),
+    );
   }
 
   /**
@@ -3641,6 +3675,8 @@ export class FarmRuntime {
       printTimeS: null,
       repeat: this.#repeats.get(printer.id) ?? null,
       spoolRunout: null,
+      spoolReplacedAt: null,
+      resumedPause: null,
       farmConfig: null,
       sightLost,
       waitingSince,
@@ -4692,10 +4728,11 @@ export class FarmRuntime {
       else this.#openNotifications.set(key, left);
       for (const notification of open) {
         if (!closed.includes(notification.id)) continue;
-        await callSafely(
-          this.#deps.hooks.notificationClosed,
-          { ...notification, closedAt: at, closedReason: reason },
-          (error, tap) => this.#hookError(error, tap),
+        const settled = { ...notification, closedAt: at, closedReason: reason };
+        const entry = key === null ? undefined : this.#entries.get(key);
+        if (reason === 'resumed' && entry !== undefined) entry.resumedPause = settled;
+        await callSafely(this.#deps.hooks.notificationClosed, settled, (error, tap) =>
+          this.#hookError(error, tap),
         );
       }
     }

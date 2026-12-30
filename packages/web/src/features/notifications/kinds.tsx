@@ -165,6 +165,7 @@ export function useClosedText(): (closedReason: string | null) => string {
     hold_ended: t`the clearing hold ended`,
     block_ended: t`the print block ended`,
     resumed: t`the print resumed`,
+    spool_replaced_resumed: t`the spool was replaced and the print resumed`,
     print_ended: t`the print ended`,
     printer_removed: t`the printer was removed`,
     printer_archived: t`the printer was archived`,

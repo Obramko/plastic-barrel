@@ -13,6 +13,17 @@ const DEFAULT_CHECK_MS = 60_000;
  * restart, still catches it, and an old one is not dug up.
  */
 const LATE_MS = 5 * 60_000;
+/**
+ * What a visit deals with, so an answer to the visit answers it too. Danger to the hardware and a
+ * printer that dropped off the network are repeated whatever the person said about the visit.
+ */
+const VISIT_KINDS: readonly string[] = [
+  'print_paused',
+  'filament_change_needed',
+  'print_failed',
+  'print_cancelled',
+  'needs_check',
+];
 
 export interface NowRepeatsDeps {
   clock: Clock;
@@ -22,6 +33,8 @@ export interface NowRepeatsDeps {
   locationOf: (printerId: string) => string | null;
   /** The people on site at a location now. */
   onSite: (locationId: string, at: Date) => Promise<string[]>;
+  /** The people who answered the visit the printer is in: on the way, later or not going. */
+  answered: (locationId: string, printerId: string) => string[];
   /** Tells channels to send it once more. */
   repeat: (repeat: NotificationRepeat) => Promise<void>;
   onError: (error: unknown) => void;
@@ -31,8 +44,9 @@ export interface NowRepeatsDeps {
 /**
  * Sends a Now notification once more when it is still open `NOW_REPEAT_S` after it was raised and
  * someone is on site (notifications design 7.2, plan R17), to the people on site then: they are the
- * ones who can walk to the printer. A held one waits for the shift, and a notification whose raiser
- * chose its people is theirs alone.
+ * ones who can walk to the printer. Someone who answered the visit that printer is in has heard of
+ * it and is left alone. A held one waits for the shift, and a notification whose raiser chose its
+ * people is theirs alone.
  */
 export class NowRepeats {
   readonly #deps: NowRepeatsDeps;
@@ -70,13 +84,18 @@ export class NowRepeats {
     for (const id of this.#repeated) if (!ids.has(id)) this.#repeated.delete(id);
     for (const notification of open) {
       if (!this.#due(notification, now)) continue;
-      const locationId =
-        notification.printerId === null ? null : this.#deps.locationOf(notification.printerId);
-      if (locationId === null) continue;
-      const onSite = await this.#deps.onSite(locationId, now);
-      if (onSite.length === 0) continue;
+      const { printerId } = notification;
+      const locationId = printerId === null ? null : this.#deps.locationOf(printerId);
+      if (printerId === null || locationId === null) continue;
+      const answered = VISIT_KINDS.includes(notification.kind)
+        ? this.#deps.answered(locationId, printerId)
+        : [];
+      const people = (await this.#deps.onSite(locationId, now)).filter(
+        (userId) => !answered.includes(userId),
+      );
+      if (people.length === 0) continue;
       this.#repeated.add(notification.id);
-      await this.#deps.repeat({ notification, privateChatIds: onSite });
+      await this.#deps.repeat({ notification, privateChatIds: people });
     }
   }
 
