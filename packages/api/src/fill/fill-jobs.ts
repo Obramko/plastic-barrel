@@ -150,7 +150,7 @@ const unfinished = ({ problem, search, left }: Result) =>
 const LEFT_MAX = 30;
 
 /** Raised when beds are laid out by other rules, so that those found before are not taken again. */
-const RULES = 2;
+const RULES = 3;
 
 type AskedPrinter = FillRequest['printers'][number];
 
@@ -163,14 +163,18 @@ function bareOf({ bed, nozzles = [] }: AskedPrinter): BarePrinter {
 const settingsId = (printer: AskedPrinter) => printer.versionId ?? bareId(bareOf(printer));
 
 /** A project's search by everything that decides its beds, so that a change keeps the others. */
-function entriesOf(sourceVersionId: string, { groups, printers, spacing }: FillRequest) {
+export function entriesOf(
+  sourceVersionId: string,
+  { groups, printers, spacing }: FillRequest,
+  rules = RULES,
+) {
   return printers.flatMap((printer) =>
     groups.map(({ items }, group) => {
       const { printerProfileId, versionId, bed, nozzles } = printer;
       const what: ServerSearch = { versionId: settingsId(printer), farmBed: bed, items, spacing };
       // Values alone: the database gives the fields of an object back in another order.
       const all = JSON.stringify([
-        RULES,
+        rules,
         sourceVersionId,
         printerProfileId,
         versionId ?? nozzles,
