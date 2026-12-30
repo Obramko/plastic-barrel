@@ -203,11 +203,11 @@ fails is dropped, whichever method made it.
 ### 4.2 Rules of a layout
 
 - Parts turn by quarter turns only, from two poses: first turned so that the rectangle around the part is the
-  smallest, then as the part lies in its project (owner, 2026-12-29). The second pose is searched for more than the
-  first one found, with its own 30 seconds and two minutes. A pose that does not fit the bed is left out, and a part
-  whose rectangle is within one percent of the smallest has one pose. All copies on a bed come from one pose, so the
-  lines on their top surfaces stay alike; they can run at another angle to the part than on the source plate. Section
-  10 has the numbers.
+  smallest, then as the part lies in its project (owner, 2026-12-29). platenest does this with its `compact` option.
+  The second pose is searched for more than the first one found, with its own 30 seconds without a better layout; the
+  two together stop after four minutes. A pose that does not fit the bed is left out, and a part whose rectangle is
+  within one percent of the smallest has one pose. All copies on a bed come from one pose, so the lines on their top
+  surfaces stay alike; they can run at another angle to the part than on the source plate. Section 10 has the numbers.
 - The spacing is 2 mm and can be changed from 0 to 50. It is kept in full between parts and in half to the bed's edge
   and excluded areas, as platenest does. When the chosen settings ask for a brim of a fixed kind, a part's outline
   grows by the brim width first. An automatic brim is not counted, and the page says so.
@@ -445,6 +445,17 @@ fits. Made-up shapes agree, in the most copies of two runs on a 230 mm bed:
 
 The crescent is why the pose of the project is tried as well.
 
+A quarter turn of a part changed the count too, until platenest 0.5.0: of two places alike the bitmap packer took the
+one whose turn came first in its list. Now each quarter turn gets to be the first. The most copies on a 100 mm bed
+without Sparrow and without `compact`, for a part drawn at 0, 90, 180 and 270 degrees:
+
+| Shape | platenest 0.4.0 | platenest 0.5.0 |
+|---|---|---|
+| L bracket | 7, 6, 6, 7 | 7, 7, 7, 7 |
+| Hook | 14, 12, 16, 16 | 16, 16, 16, 16 |
+| Wedge | 11, 12, 7, 10 | 12, 12, 12, 12 |
+| Chevron | 9, 10, 10, 9 | 10, 10, 10, 10 |
+
 Not tried yet: OrcaSlicer's window, beds sent by the plugin, several filaments, a project from a real printer preset,
 a phone. The plan starts with a project saved from the window.
 
@@ -476,7 +487,7 @@ plugin's code. User documentation in both languages and its screenshots go with 
 
 - Besides "Without settings" the settings list holds only versions with a project. Rebuilding a project from the
   settings in a gcode is left out.
-- Search limits: 30 seconds without a better result, two minutes in all for each pose (4.2), one server job at a time, seven days kept.
+- Search limits: 30 seconds without a better result, two minutes in all, four for a part with two poses (4.2), one server job at a time, seven days kept.
 - An existing plate is reused when the same bed with the same contents is made again.
 - A bed made from two source plates of the same part is one plate: its name no longer tells them apart.
 - Plates made with a wrong name before keep it.
