@@ -373,6 +373,7 @@ describe('closedSuffix', () => {
       ['✓ hold ended', '✓ заборона зняття закінчилася'],
       ['✓ print block ended', '✓ блокування друку закінчилося'],
       ['✓ print resumed', '✓ друк продовжено'],
+      ['✓ spool replaced, print resumed', '✓ котушку замінено, друк продовжено'],
       ['✓ print ended', '✓ друк закінчився'],
       ['✓ printer removed', '✓ принтер вилучено'],
       ['✓ printer archived', '✓ принтер в архіві'],

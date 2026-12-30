@@ -28,6 +28,7 @@ function item(overrides: Partial<VisitMessageItem> = {}): VisitMessageItem {
     state: 'time_to_go',
     at: null,
     ring: true,
+    alreadyRang: false,
     noNeedToGo: false,
     you: false,
     printers: ['Mittens', 'Socks', 'Tiger'].map((name) => ({
@@ -303,6 +304,43 @@ describe('VisitMessages (notifications design 5.1)', () => {
     expect(edits).toEqual([
       { ref: 101, text: 'Visit done at 11:06: 3 printers cleared', rows: [] },
     ]);
+  });
+
+  it('a visit done is corrected when a spool replacement is recorded late', async () => {
+    const { sent, edits, poll } = setup();
+    const done = (counts: Partial<VisitMessageItem>) =>
+      item({
+        state: 'done',
+        ring: false,
+        buttons: [],
+        doneAt: '2026-11-17T11:06:00.000Z',
+        ...counts,
+      });
+    await poll([item()]);
+    await poll([done({ spoolsReplaced: 2, resumed: 1 })]);
+    await poll([done({ spoolsReplaced: 3 }), planned]);
+    await poll([done({ spoolsReplaced: 3 }), planned]);
+    expect(edits.map(({ ref, text }) => ({ ref, text }))).toEqual([
+      { ref: 101, text: 'Visit done at 11:06: 2 spools replaced, 1 print resumed' },
+      { ref: 101, text: 'Visit done at 11:06: 3 spools replaced' },
+    ]);
+    // The next visit has a message of its own meanwhile.
+    expect(sent.map(({ ref }) => ref)).toEqual([101, 102]);
+  });
+
+  it('a call the chat already rang about comes without a sound, and once', async () => {
+    const { sent, removed, poll } = setup();
+    await poll([item({ alreadyRang: true })]);
+    await poll([item({ alreadyRang: true })]);
+    expect(sent).toMatchObject([{ ring: false }]);
+    expect(sent[0]?.text).toContain('Time to go');
+    expect(removed).toEqual([]);
+  });
+
+  it('a chat that cannot be sent to silently still gets the call it already rang about', async () => {
+    const { sent, poll } = setup({ sendsSilently: () => false });
+    await poll([item({ alreadyRang: true })]);
+    expect(sent).toMatchObject([{ ring: true }]);
   });
 
   it('a visit that only changed a spool says so and claims no clear, in both languages', () => {

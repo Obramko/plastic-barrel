@@ -595,6 +595,22 @@ describe('closed notifications', { timeout: 15_000 }, () => {
     expect(sentTo(chatId).map((m) => m.text)).toEqual(['Socks: print finished']);
   });
 
+  it('says why anew when a closing is corrected, with the time it closed', async () => {
+    const { chatId } = await linkedChat();
+    const n = notifier();
+    const paused = { ...event('Whiskers'), kind: 'print_paused', reason: 'runout', shelf: 'now' };
+    await n.push(paused);
+    await settle();
+    await n.close(paused.id, 'resumed', '2026-10-28T10:15:00.000Z');
+    await n.close(paused.id, 'spool_replaced_resumed', '2026-10-28T10:15:00.000Z');
+    await n.close(paused.id, 'spool_replaced_resumed', '2026-10-28T10:15:00.000Z');
+    await n.stop();
+    expect(editsOf(chatId).map((edit) => edit.text.replace(/\d+:\d+/, 'HH:MM'))).toEqual([
+      expect.stringMatching(/✓ print resumed at HH:MM$/),
+      expect.stringMatching(/✓ spool replaced, print resumed at HH:MM$/),
+    ]);
+  });
+
   it('sends nothing when every waiting line closed', async () => {
     const { chatId } = await linkedChat();
     const n = notifier();

@@ -372,6 +372,17 @@ describe('NotificationRepository', () => {
       expect(kept).toMatchObject({ closedAt: at('02:00'), closedReason: 'plate_cleared' });
     });
 
+    it('corrects why a closed one closed and keeps when, and leaves an open one open', async () => {
+      const paused = await addKind('print_paused', 'Whiskers', '01:00');
+      expect(await notifications.correctClosing(paused.id, 'spool_replaced_resumed')).toBe(false);
+      await notifications.close([paused.id], 'resumed', at('02:00'));
+      expect(await notifications.correctClosing(paused.id, 'spool_replaced_resumed')).toBe(true);
+      expect(await notifications.get(paused.id)).toMatchObject({
+        closedAt: at('02:00'),
+        closedReason: 'spool_replaced_resumed',
+      });
+    });
+
     it('closes nothing, and asks nothing, for an empty list', async () => {
       expect(await notifications.close([], 'plate_cleared', at('02:00'))).toEqual([]);
     });

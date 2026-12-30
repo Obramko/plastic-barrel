@@ -444,12 +444,15 @@ const RESTORED = 'restored';
  * keeps, per chat and location, the message about the current visit: the planned visit without a
  * sound, then the call. A call that rings is a new message with a sound and the planned message is
  * removed; every other change is an edit without a sound. A finished visit's message is edited to
- * say so. A chat that was called and did not answer gets one new message when someone else does.
- * After a restart it edits the messages the record kept.
+ * say so, and again when the farm corrects what the visit did. A chat that was called and did not
+ * answer gets one new message when someone else does. After a restart it edits the messages the
+ * record kept.
  */
 export class VisitMessages<Ref extends MessageRef = number> implements ControlHost {
   readonly #options: VisitMessagesOptions<Ref>;
   readonly #held = new Map<string, Held<Ref>>();
+  /** The messages of finished visits still in the feed, by the same key. */
+  readonly #finished = new Map<string, Held<Ref>>();
   /** The printers whose next print the farm starts itself, as the last poll read them. */
   #farmStarts: ReadonlySet<string> = new Set();
   #timer: ReturnType<typeof setInterval> | null = null;
@@ -536,7 +539,10 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
     if (held !== undefined && done !== undefined) {
       await this.#edit(held, done);
       this.#held.delete(key);
+      this.#finished.set(key, { ...held, callId: done.callId });
       held = undefined;
+    } else {
+      await this.#correct(key, items);
     }
     const live = items.find((item) => item.state !== 'done');
     if (live === undefined) {
@@ -560,6 +566,8 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
         rang: true,
       });
     }
+    // The chat may know of it already, but one that cannot be told silently is called all the same.
+    const ring = live.ring && !(live.alreadyRang && this.#options.sendsSilently?.(link) !== false);
     const sameCall = held !== undefined && (held.callId === live.callId || held.callId === null);
     if (held !== undefined && !sameCall) {
       // A new call replaces the message of the old one, so a chat never holds two (5.1).
@@ -574,16 +582,16 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
     }
     if (held === undefined) {
       // A chat that cannot be told silently still gets its greeting, once a stretch (5.8).
-      if (!live.ring && live.greeting === null && this.#options.sendsSilently?.(link) === false) {
+      if (!ring && live.greeting === null && this.#options.sendsSilently?.(link) === false) {
         return;
       }
-      await this.#send(key, live, link);
+      await this.#send(key, live, link, ring);
       return;
     }
-    if (live.ring && !held.rang) {
+    if (ring && !held.rang) {
       // A message cannot ring by an edit: "Time to go" is a new one and the planned one goes.
       await this.#remove(key, held);
-      await this.#send(key, live, link);
+      await this.#send(key, live, link, ring);
       return;
     }
     held.callId = live.callId;
@@ -591,18 +599,39 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
     await this.#edit(held, live);
   }
 
-  async #send(key: string, item: VisitMessageItem, link: ChannelLink): Promise<void> {
+  /**
+   * Brings the message of a finished visit in step with the feed: the farm may record a spool
+   * replacement a moment after the visit was done. It is forgotten once the feed drops the visit.
+   */
+  async #correct(key: string, items: VisitMessageItem[]): Promise<void> {
+    const finished = this.#finished.get(key);
+    if (finished === undefined) return;
+    const done = items.find((item) => item.state === 'done' && item.callId === finished.callId);
+    if (done === undefined) {
+      this.#finished.delete(key);
+      return;
+    }
+    // A correction that fails must not hold up the next visit; the next poll tries it again.
+    await this.#edit(finished, done).catch((error: unknown) => this.#options.onError?.(error));
+  }
+
+  async #send(
+    key: string,
+    item: VisitMessageItem,
+    link: ChannelLink,
+    ring: boolean,
+  ): Promise<void> {
     const controls = controlsOf(item, link, this.#farmStarts);
     const rows = visitRows(item, controls);
     const sorry = item.ring && this.#options.apologies?.take(item.address) === true;
     const body = withSorry(sorry, item);
-    const ref = await this.#options.send(item.address, body, rows, item.ring);
-    this.#options.record?.sent(item.address, ref, this.#about(item, item.ring));
+    const ref = await this.#options.send(item.address, body, rows, ring);
+    this.#options.record?.sent(item.address, ref, this.#about(item, ring));
     this.#held.set(key, {
       ref,
       callId: item.callId,
       state: item.state,
-      rang: item.ring,
+      rang: ring,
       shown: JSON.stringify([body, rows]),
       toldNoNeed: false,
       item,

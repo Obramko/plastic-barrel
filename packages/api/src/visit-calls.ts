@@ -20,6 +20,8 @@ const SAME_WAVE_MS = 60_000;
  * a moment after the print it ran out on resumed.
  */
 const LATE_ACTION_MS = 2 * 60_000;
+/** How long the message of a pause gets to reach the chats before a call asks whom it rang. */
+const PAUSE_TOLD_MS = 10_000;
 /** How often every location is looked at, by default. */
 const DEFAULT_CHECK_MS = 30_000;
 
@@ -52,6 +54,27 @@ export interface VisitCall {
   doneAt: Date | null;
   /** What the visit did, from the farm's record; all zero while it lasts. */
   outcome: VisitOutcome;
+  /**
+   * Who the pauses this call is about had rung when it was made: a pause rings by itself, so the
+   * call is no news to them. Nobody when another printer waits too, and in the call a person asked
+   * for by putting the visit off.
+   */
+  heard: Heard;
+}
+
+/** The people, and the group chats as `channel/address`, that messages rang for. */
+export interface Heard {
+  userIds: string[];
+  groups: string[];
+}
+
+const NOBODY: Heard = { userIds: [], groups: [] };
+
+/** The open notification of a print that is paused. */
+export interface OpenPause {
+  id: string;
+  printerId: string | null;
+  createdAt: Date;
 }
 
 /**
@@ -89,6 +112,8 @@ export interface VisitCallsDeps {
   quiet: (userId: string, at: Date) => Promise<boolean>;
   /** What channels sent and what people pressed since `from`, to rebuild the calls after a restart. */
   history?: (from: Date) => Promise<{ messages: ChannelMessage[]; presses: ChannelPress[] }>;
+  /** The open notifications of paused prints. */
+  openPauses: () => Promise<OpenPause[]>;
   /** Ends a postponed answer whose time has come: its person is called again. */
   cancelPostponed: (way: OnMyWay) => Promise<void>;
   /**
@@ -110,8 +135,9 @@ export interface VisitCallsDeps {
  * who acted there last today, or everyone on site, and everyone else on site after
  * `visitCallTurnMin` or at once when the first wave declined or is in quiet hours. An answer ends
  * the turn; everyone on site declining ends it as "nobody is going". A postponed answer calls its
- * person again at the next visit's time. The call is done when none of its printers waits any
- * more. Calls are kept in memory and rebuilt after a restart from the record of what channels sent
+ * person again at the next visit's time. A call about nothing but prints whose pause already rang
+ * a person is `heard` by them and needs no sound. The call is done when none of its printers waits
+ * any more. Calls are kept in memory and rebuilt after a restart from the record of what channels sent
  * and what people pressed.
  */
 export class VisitCalls {
@@ -154,6 +180,30 @@ export class VisitCalls {
   /** Whether the person was called at all, rung or not. */
   called(call: VisitCall | null, userId: string): boolean {
     return call?.waves.some((wave) => wave.userIds.includes(userId)) ?? false;
+  }
+
+  /** Whether a pause the call is about already rang the person, so the call needs no sound. */
+  heard(call: VisitCall | null, userId: string): boolean {
+    return call?.heard.userIds.includes(userId) ?? false;
+  }
+
+  /** The same for a group chat. */
+  heardInGroup(call: VisitCall | null, channel: string, address: string): boolean {
+    return call?.heard.groups.includes(`${channel}/${address}`) ?? false;
+  }
+
+  /**
+   * The people who answered the visit the printer is in: whoever is on the way to the location or
+   * goes later, and those who said "Not going" to a live call the printer is part of.
+   */
+  answered(locationId: string, printerId: string): string[] {
+    const call = this.#calls.get(locationId);
+    const declined =
+      call !== undefined && call.doneAt === null && call.printerIds.includes(printerId)
+        ? call.declined
+        : [];
+    const going = this.#deps.onMyWay(locationId)?.userId ?? null;
+    return unique([...declined, ...(going === null ? [] : [going])]);
   }
 
   readonly #quietWhenCalled = new Map<string, Set<string>>();
@@ -202,6 +252,7 @@ export class VisitCalls {
     if (this.#deps.history === undefined) return;
     const now = this.#deps.clock.now();
     const { messages, presses } = await this.#deps.history(new Date(now.getTime() - RESTORE_MS));
+    const locationOf = new Map(messages.map((message) => [message.id, message.locationId]));
     for (const locationId of this.#deps.locations()) {
       const calls = messages
         .filter(
@@ -217,11 +268,18 @@ export class VisitCalls {
       const first = live[0];
       if (first === undefined) continue;
       const calledAt = first.sentAt;
-      const rang = live.filter((message) => message.rang && message.userId !== null);
-      const firstWave = rang.filter(
+      const printerIds = unique(live.flatMap((message) => message.printerIds));
+      const pauses = await this.#pausesOf(printerIds.filter((id) => waiting.has(id)));
+      const heard = await this.#heardOf(pauses);
+      // A call its person had heard of came without a sound, and is their call all the same.
+      const told = live.filter(
+        (message) =>
+          message.userId !== null && (message.rang || heard.userIds.includes(message.userId)),
+      );
+      const firstWave = told.filter(
         (message) => message.sentAt.getTime() - calledAt.getTime() < SAME_WAVE_MS,
       );
-      const later = rang.filter((message) => !firstWave.includes(message));
+      const later = told.filter((message) => !firstWave.includes(message));
       const waves = [
         { at: calledAt, userIds: unique(firstWave.map((message) => message.userId as string)) },
       ];
@@ -232,7 +290,12 @@ export class VisitCalls {
       const declined = unique(
         presses
           .filter(
-            (press) => press.action === 'decline' && press.userId !== null && press.at >= calledAt,
+            (press) =>
+              press.action === 'decline' &&
+              press.userId !== null &&
+              press.at >= calledAt &&
+              // The button may have been under the visit message of another location.
+              (locationOf.get(press.messageId ?? '') ?? locationId) === locationId,
           )
           .map((press) => press.userId as string),
       );
@@ -240,12 +303,13 @@ export class VisitCalls {
         id: `${locationId}@${calledAt.toISOString()}`,
         locationId,
         calledAt,
-        printerIds: unique(live.flatMap((message) => message.printerIds)),
+        printerIds,
         waves,
         declined,
         nobodyGoing: false,
         doneAt: null,
         outcome: NOTHING,
+        heard,
       });
     }
   }
@@ -272,7 +336,7 @@ export class VisitCalls {
       await this.#deps.cancelPostponed(way);
       const printerIds = unique([...(call?.doneAt === null ? call.printerIds : []), ...waiting]);
       if (printerIds.length > 0) {
-        await this.#open(locationId, now, printerIds, [way.userId]);
+        await this.#open(locationId, now, printerIds, [way.userId], NOBODY);
         return;
       }
     }
@@ -305,9 +369,45 @@ export class VisitCalls {
       .map((entry) => entry.printer.id);
     const printerIds = unique([...ready, ...waiting]);
     if (printerIds.length === 0) return;
+    const pauses = await this.#pausesOf(printerIds);
+    // The next pass calls: by then the record says whom the pause rang.
+    if (pauses.some((pause) => now.getTime() - pause.createdAt.getTime() < PAUSE_TOLD_MS)) return;
     const onSite = await this.#deps.onSite(locationId, now);
     const first = firstWave(onSite, await this.#deps.actionsToday(locationId, now));
-    await this.#open(locationId, now, printerIds, first);
+    await this.#open(locationId, now, printerIds, first, await this.#heardOf(pauses));
+  }
+
+  /** The open pauses the printers wait for a person with; none when one of them waits otherwise. */
+  async #pausesOf(printerIds: string[]): Promise<OpenPause[]> {
+    const open = await this.#deps.openPauses();
+    const pauses = printerIds.map((id) => open.find((pause) => pause.printerId === id));
+    return pauses.every((pause) => pause !== undefined) ? pauses : [];
+  }
+
+  /**
+   * Who the messages of these pauses rang for. One is enough: a pause that follows another within
+   * a minute joins its message, and the record names only the first.
+   */
+  async #heardOf(pauses: OpenPause[]): Promise<Heard> {
+    if (pauses.length === 0 || this.#deps.history === undefined) return NOBODY;
+    const ids = pauses.map((pause) => pause.id);
+    const since = Math.min(...pauses.map((pause) => pause.createdAt.getTime()));
+    const { messages } = await this.#deps.history(new Date(since));
+    const rang = messages.filter(
+      (message) => message.rang && message.notificationIds.some((id) => ids.includes(id)),
+    );
+    return {
+      userIds: unique(
+        rang.flatMap(({ chatKind, userId }) =>
+          chatKind === 'private' && userId !== null ? [userId] : [],
+        ),
+      ),
+      groups: unique(
+        rang.flatMap(({ chatKind, channel, address }) =>
+          chatKind === 'group' ? [`${channel}/${address}`] : [],
+        ),
+      ),
+    };
   }
 
   /**
@@ -346,7 +446,13 @@ export class VisitCalls {
   }
 
   /** Starts a call with its first wave; a wave all in quiet hours passes the turn on at once. */
-  async #open(locationId: string, now: Date, printerIds: string[], first: string[]) {
+  async #open(
+    locationId: string,
+    now: Date,
+    printerIds: string[],
+    first: string[],
+    heard: Heard,
+  ): Promise<void> {
     const before = this.#calls.get(locationId);
     if (before !== undefined) this.#settling.delete(before.id);
     const call: VisitCall = {
@@ -359,6 +465,7 @@ export class VisitCalls {
       nobodyGoing: false,
       doneAt: null,
       outcome: NOTHING,
+      heard,
     };
     this.#calls.set(locationId, call);
     await this.#wave(call, now, first);

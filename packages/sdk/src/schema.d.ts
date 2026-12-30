@@ -35414,7 +35414,7 @@ export interface paths {
                             createdAt: string;
                             readAt: string | null;
                             closedAt: string | null;
-                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "block_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept" | "mode_changed" | "mode_switched" | "out_of_service" | "reminded_again" | "key_replaced" | "key_works" | "key_rejected" | "connection_removed") | null;
+                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "block_ended" | "resumed" | "spool_replaced_resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept" | "mode_changed" | "mode_switched" | "out_of_service" | "reminded_again" | "key_replaced" | "key_works" | "key_rejected" | "connection_removed") | null;
                         }[];
                     };
                 };
@@ -50524,6 +50524,8 @@ export interface paths {
                             at: string | null;
                             /** @description The chat is called now: a new message with a sound. False: the chat shows the visit without a sound, by editing what it holds. */
                             ring: boolean;
+                            /** @description The visit is only about paused prints, and the message of a pause already rang this chat or its person: a channel that can send without a sound sends the call so. */
+                            alreadyRang: boolean;
                             /** @description The chat’s person was called, did not decline, and someone else answered: one new message with a sound says so (notifications design 5.5). */
                             noNeedToGo: boolean;
                             /** @description The chat’s person is the one who answered. */

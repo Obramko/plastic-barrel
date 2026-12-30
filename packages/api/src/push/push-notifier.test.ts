@@ -432,16 +432,18 @@ describe('the call of a visit', () => {
       nobodyGoing: false,
       doneAt: null,
       outcome: { cleared: 0, spoolsReplaced: 0, checked: 0, resumed: 0 },
+      heard: { userIds: [], groups: [] },
       ...overrides,
     };
   }
   /** The calls as `VisitCalls` answers: a person rings once called, until they decline. */
-  const source = (current: VisitCall | null) => ({
+  const source = (current: VisitCall | null, heard: string[] = []) => ({
     current: () => current,
     rings: (asked: VisitCall | null, userId: string) =>
       asked !== null &&
       !asked.declined.includes(userId) &&
       asked.waves.some((wave) => wave.userIds.includes(userId)),
+    heard: (_asked: VisitCall | null, userId: string) => heard.includes(userId),
   });
 
   it('is told once to each person it rings, also after a restart', async () => {
@@ -469,6 +471,13 @@ describe('the call of a visit', () => {
     });
     await push.followCalls(source(wider));
     expect(farm.shown()).toEqual([PHONE, LAPTOP, SOCKS]);
+  });
+
+  it('comes without a sound to a person the pauses of its printers already rang', async () => {
+    await push.followCalls(source(call(), ['whiskers']));
+    expect(farm.shown()).toEqual([PHONE, LAPTOP]);
+    expect(farm.sent[0]?.message).toMatchObject({ silent: true, renotify: false });
+    expect(farm.recorded[0]).toMatchObject({ state: 'time_to_go', rang: false });
   });
 
   it('goes away once someone is on the way or the visit is done', async () => {

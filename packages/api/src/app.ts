@@ -749,7 +749,7 @@ async function startVisitCalls(
     repeatOutlook: (printerId: string) => Promise<RepeatOutlook | null>;
     push: PushNotifier;
   },
-): Promise<void> {
+): Promise<VisitCalls> {
   const onSite = shiftResolver({ presenceInputs: deps.presenceInputs, settings: deps.settings });
   const calls = new VisitCalls({
     clock: deps.clock,
@@ -792,6 +792,7 @@ async function startVisitCalls(
     },
     quiet: async (userId, at) => (await deps.quiet.quietAt(userId, at)) !== null,
     history: (from) => deps.channelRecord.between(from, null),
+    openPauses: () => deps.notifications.open(['print_paused', 'filament_change_needed']),
     visitDone: (locationId) => deps.farm.visitDone(locationId),
     cancelPostponed: async (way) => {
       if (way.userId !== null) await deps.farm.cancelOnMyWay(way.userId, way.locationId);
@@ -824,6 +825,7 @@ async function startVisitCalls(
     visitCalls: calls,
   });
   farewellRoutes(app, { ...deps, onSite, visitCalls: calls });
+  return calls;
 }
 
 /**
@@ -930,12 +932,18 @@ async function startPush(
 }
 
 /** Sends a Now notification once more when it is still open after 15 minutes (plan R17). */
-function startNowRepeats(app: FastifyInstance, deps: AppDeps, onSite: ShiftResolver): void {
+function startNowRepeats(
+  app: FastifyInstance,
+  deps: AppDeps,
+  onSite: ShiftResolver,
+  calls: VisitCalls,
+): void {
   const repeats = new NowRepeats({
     clock: deps.clock,
     open: async () => (await deps.notifications.open(CLOSING_KINDS)).map(farmNotificationOf),
     locationOf: (printerId) => deps.farm.view(printerId)?.location.id ?? null,
     onSite,
+    answered: (locationId, printerId) => calls.answered(locationId, printerId),
     repeat: (repeat) => deps.hooks.notificationRepeat.promise(repeat),
     onError: (error) => app.log.warn({ error }, 'Could not repeat a notification'),
   });
@@ -1698,7 +1706,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   let preparation: VisitPreparation | null = null;
   // The repeats come further down too, with the starts; until then a visit says nothing of them.
   let lateRepeats: Repeats | null = null;
-  await startVisitCalls(app, {
+  const visitCalls = await startVisitCalls(app, {
     ...deps,
     settings,
     blocks,
@@ -2059,7 +2067,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     player: () => playerRuntime?.last() ?? null,
   });
   await startDeliveryLog(app, deps, settings);
-  startNowRepeats(app, deps, shiftResolver({ presenceInputs, settings }));
+  startNowRepeats(app, deps, shiftResolver({ presenceInputs, settings }), visitCalls);
   printStartRoutes(app, {
     ...deps,
     densities: printerDensities,
