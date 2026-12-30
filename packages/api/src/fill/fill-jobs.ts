@@ -150,7 +150,7 @@ const unfinished = ({ problem, search, left }: Result) =>
 const LEFT_MAX = 30;
 
 /** Raised when beds are laid out by other rules, so that those found before are not taken again. */
-const RULES = 3;
+const RULES = 4;
 
 type AskedPrinter = FillRequest['printers'][number];
 

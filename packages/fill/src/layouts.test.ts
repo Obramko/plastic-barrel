@@ -154,6 +154,15 @@ describe('layouts', () => {
       expect(turns.map((turn) => most(turned(chevron, turn)))).toEqual(turns.map(() => 10));
     });
 
+    it('fits the same number of times after a quarter turn', () => {
+      const wedge = polygon([
+        [0, 0],
+        [42, 0],
+        [0, 28],
+      ]);
+      expect([0, 90, 180, 270].map((turn) => most(turned(wedge, turn)))).toEqual([12, 12, 12, 12]);
+    });
+
     it('stays as it lies where that fits more', () => {
       const triangle = polygon([
         [0, 0],
