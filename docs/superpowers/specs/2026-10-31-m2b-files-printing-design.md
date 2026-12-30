@@ -519,6 +519,8 @@ run records the change: the slot, the time, the new spool and filament.
 - A pause change (6.1) is a change of slot: the spool picked for the next slot is that slot's spool.
 - On several tools (6.2), the spools of the start dialog are recorded per tool, and a change of the
   active spool counts for the tool that `toolhead.extruder` names at that moment.
+- A spool changed while the start is under way, such as while the bed heats, is a change too. The run
+  records it once it prints.
 
 When the run's parts land (4.3), each role's filament is the filament of the slot that prints that role:
 one id, or several when the slot changed filament during the print (M2a decision 6).
