@@ -23,6 +23,8 @@ const FARM = {
   timeZone: 'UTC',
   notificationGroupS: 30,
   closedMessages: 'mark',
+  spoolRunoutNotice: 'visit',
+  spoolRunoutAway: 'farewell',
   notifyNowTelegram: 'ring',
   notifyVisitTelegram: 'off',
   notifyDispatcherTelegram: 'ring',

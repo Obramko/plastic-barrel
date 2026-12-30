@@ -26,6 +26,7 @@ import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { CameraAccessField } from '../settings/CameraAccessField.tsx';
 import { GroupPickField } from '../settings/GroupPickField.tsx';
 import { SettingLevels } from '../settings/SettingLevels.tsx';
+import { SpoolRunoutFields, type SpoolRunoutValues } from '../settings/SpoolRunoutFields.tsx';
 import { bounds, useSettingTexts } from '../settings/texts.ts';
 
 /** The id the power source select uses for "no source". */
@@ -61,6 +62,10 @@ function LocationForm({
   const [togetherMin, setTogetherMin] = useState<number | null | undefined>(undefined);
   const picks = levels?.groupPick;
   const [pick, setPick] = useState<GroupPick | null | undefined>(undefined);
+  // How people hear of a spool that will run out (spool runout warning design).
+  const notice = levels?.spoolRunoutNotice;
+  const away = levels?.spoolRunoutAway;
+  const [runout, setRunout] = useState<Partial<SpoolRunoutValues>>({});
   const texts = useSettingTexts();
   const value = together === undefined ? '' : texts.minutes(together.farm);
   const [pending, setPending] = useState(false);
@@ -104,6 +109,12 @@ function LocationForm({
           : {}),
         ...(picks !== undefined && pick !== undefined && pick !== picks.location
           ? { groupPick: pick }
+          : {}),
+        ...(runout.spoolRunoutNotice !== undefined && runout.spoolRunoutNotice !== notice?.location
+          ? { spoolRunoutNotice: runout.spoolRunoutNotice }
+          : {}),
+        ...(runout.spoolRunoutAway !== undefined && runout.spoolRunoutAway !== away?.location
+          ? { spoolRunoutAway: runout.spoolRunoutAway }
           : {}),
       };
       if (editing !== null && Object.keys(changes).length > 0) {
@@ -215,6 +226,19 @@ function LocationForm({
           value={pick === undefined ? picks.location : pick}
           inherited={{ value: picks.farm, from: 'farm' }}
           onChange={setPick}
+        />
+      )}
+      {editing !== null && notice !== undefined && away !== undefined && (
+        <SpoolRunoutFields
+          editing="location"
+          values={{
+            spoolRunoutNotice: notice.location,
+            spoolRunoutAway: away.location,
+            ...runout,
+          }}
+          farm={{ spoolRunoutNotice: notice.farm, spoolRunoutAway: away.farm }}
+          onNotice={(value) => setRunout({ ...runout, spoolRunoutNotice: value })}
+          onAway={(value) => setRunout({ ...runout, spoolRunoutAway: value })}
         />
       )}
       {editing !== null && own !== undefined && (

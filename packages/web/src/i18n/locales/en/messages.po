@@ -39,6 +39,10 @@ msgstr "“For printers” is the original with one line added that tells the pr
 msgid "“Into the report” sends nothing at night and puts the event into the morning report."
 msgstr "“Into the report” sends nothing at night and puts the event into the morning report."
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "“Luna: change the spool now” goes to those who are there, while they can still change it."
+msgstr "“Luna: change the spool now” goes to those who are there, while they can still change it."
+
 #: src/app/api.ts
 msgid "“Maybe until” must come after the end of the hours, within a day of their start."
 msgstr "“Maybe until” must come after the end of the hours, within a day of their start."
@@ -62,6 +66,10 @@ msgstr "“Spool replaced” was not recorded: Spoolman has no new spool of this
 #: src/features/notifications/kinds.tsx
 msgid "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
 msgstr "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "“Visit around 14:20: Luna (1 printer)”, also when no plate waits."
+msgstr "“Visit around 14:20: Luna (1 printer)”, also when no plate waits."
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "«{title}» already stands in front of «{target}»."
@@ -3521,6 +3529,14 @@ msgstr "A spiral vase prints one part at a time."
 msgid "A spool for each tool"
 msgstr "A spool for each tool"
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "A spool that will run out before its print ends"
+msgstr "A spool that will run out before its print ends"
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "A spool that will run out when nobody is there"
+msgstr "A spool that will run out when nobody is there"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
 msgstr "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
@@ -4650,6 +4666,7 @@ msgid "As by day"
 msgstr "As by day"
 
 #: src/features/settings/GroupPickField.tsx
+#: src/features/settings/SpoolRunoutFields.tsx
 msgid "As in the location"
 msgstr "As in the location"
 
@@ -4670,6 +4687,7 @@ msgid "As many as fit"
 msgstr "As many as fit"
 
 #: src/features/settings/GroupPickField.tsx
+#: src/features/settings/SpoolRunoutFields.tsx
 msgid "As on the farm"
 msgstr "As on the farm"
 
@@ -4792,6 +4810,10 @@ msgstr "At least, min"
 #: src/features/printer/SpoolCard.tsx
 msgid "At most {MAX_TEXT} characters."
 msgstr "At most {MAX_TEXT} characters."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "At once, with a sound"
+msgstr "At once, with a sound"
 
 #: src/features/schedule/PersonPresence.tsx
 msgctxt "another person"
@@ -9128,6 +9150,10 @@ msgstr "Farm-wide. Who may change them: people who manage settings."
 msgid "Farm: {0}"
 msgstr "Farm: {0}"
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "Farm: {label}. A location may have its own."
+msgstr "Farm: {label}. A location may have its own."
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Farm: {text}"
 msgstr "Farm: {text}"
@@ -9690,6 +9716,10 @@ msgstr "For <0>{username}</0>. Saving it signs you out everywhere."
 #: src/features/files/LinkFileDialog.tsx
 msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 msgstr "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "For a printer that would then wait longer than “Runout advice for idle printers up to” in the scheduler settings."
+msgstr "For a printer that would then wait longer than “Runout advice for idle printers up to” in the scheduler settings."
 
 #: src/features/settings/AiConnections.tsx
 msgid "for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim."
@@ -10898,6 +10928,10 @@ msgstr "How often each printer’s configuration files are checked for changes. 
 #: src/features/production/FilamentsView.tsx
 msgid "How swatches draw this colour. Optional."
 msgstr "How swatches draw this colour. Optional."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "How the message about the next visit tells of it. The phone rings only once the print has stopped."
+msgstr "How the message about the next visit tells of it. The phone rings only once the print has stopped."
 
 #: src/features/settings/Personalisation.tsx
 msgid "How the search shows what it found: printers, orders, plates and the rest each under a heading, or everything together with the best match first."
@@ -13792,6 +13826,10 @@ msgstr "Name each new part and the new plate."
 #: src/features/production/FilamentsView.tsx
 msgid "Name it"
 msgstr "Name it"
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "Name it with the plates"
+msgstr "Name it with the plates"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Name it: {name}"
@@ -17425,6 +17463,10 @@ msgstr "Places as furniture, a photo, the full state and the file"
 msgid "Places as headings, a large camera picture per printer"
 msgstr "Places as headings, a large camera picture per printer"
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "Plan a visit for it"
+msgstr "Plan a visit for it"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Planned power cut"
 msgstr "Planned power cut"
@@ -18649,6 +18691,10 @@ msgstr "Quiet hours take at most one window a day."
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Quiet now, until {until}."
 msgstr "Quiet now, until {until}."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "Quietly, in the farewell"
+msgstr "Quietly, in the farewell"
 
 #: src/features/models/EditTabs.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
@@ -22339,6 +22385,10 @@ msgstr "The end must be in the future."
 msgid "The end must differ from the start."
 msgstr "The end must differ from the start."
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "The evening message says which printer will wait for a spool and until when."
+msgstr "The evening message says which printer will wait for a spool and until when."
+
 #: src/app/api.ts
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
@@ -25065,6 +25115,10 @@ msgstr "The visit after <0>{afterClock}</0>"
 msgid "The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before."
 msgstr "The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before."
 
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "The visit stays at the time of the plates, and a line says “The spool runs out before that: Luna around 14:20”."
+msgstr "The visit stays at the time of the plates, and a line says “The spool runs out before that: Luna around 14:20”."
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The visits, people and printers the group hears about."
 msgstr "The visits, people and printers the group hears about."
@@ -25164,6 +25218,10 @@ msgstr "There is nothing to save to the printer's config."
 #: src/features/aiClients/AuthorizeView.tsx
 msgid "There is nothing you could let it see."
 msgstr "There is nothing you could let it see."
+
+#: src/features/settings/SpoolRunoutFields.tsx
+msgid "There now: {label}."
+msgstr "There now: {label}."
 
 #: src/features/settings/GroupPickField.tsx
 msgid "There now: less idle time, as on the farm."

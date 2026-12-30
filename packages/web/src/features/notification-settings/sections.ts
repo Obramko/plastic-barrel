@@ -32,6 +32,8 @@ export const NOTIFICATION_GENERAL_KEYS = [
   'deliveryLogDays',
   'shiftEndAskLeadMin',
   'visitNoticeDelayMin',
+  'spoolRunoutNotice',
+  'spoolRunoutAway',
   'visitCallGatherMin',
   'visitNextNearMin',
   'visitCallTurnMin',

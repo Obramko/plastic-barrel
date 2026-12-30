@@ -33,6 +33,7 @@ import {
   type SpaceSettings,
   SpaceSettingsDialog,
 } from '../settings/SpaceSettingsDialog.tsx';
+import { SpoolRunoutFields } from '../settings/SpoolRunoutFields.tsx';
 import { bounds, useSettingTexts } from '../settings/texts.ts';
 import { CHANNEL_NAMES, useRunningChannels } from './channels.ts';
 import { QuietModesList, QuietWeek, ReportSwitches } from './QuietSettings.tsx';
@@ -93,7 +94,11 @@ const GENERAL_KEYS = NOTIFICATION_GENERAL_KEYS;
 
 type MinuteKey = Exclude<
   (typeof GENERAL_KEYS)[number],
-  'closedMessages' | 'notificationGroupS' | 'deliveryLogDays'
+  | 'closedMessages'
+  | 'notificationGroupS'
+  | 'deliveryLogDays'
+  | 'spoolRunoutNotice'
+  | 'spoolRunoutAway'
 >;
 
 /** Farm > General: when notifications go and how long they are kept. */
@@ -159,6 +164,13 @@ export function FarmGeneral({ farm }: { farm: FarmSettings }) {
       />
       {minutes('shiftEndAskLeadMin', texts.shiftEndLabel, texts.shiftEndHelp)}
       {minutes('visitNoticeDelayMin', texts.noticeLabel, texts.noticeHelp)}
+      <SpoolRunoutFields
+        editing="farm"
+        values={draft}
+        farm={null}
+        onNotice={(value) => value !== null && set('spoolRunoutNotice', value)}
+        onAway={(value) => value !== null && set('spoolRunoutAway', value)}
+      />
       {minutes('visitCallGatherMin', texts.gatherLabel, texts.gatherHelp)}
       {minutes('visitNextNearMin', texts.nearLabel, texts.nearHelp)}
       {minutes('visitCallTurnMin', texts.turnLabel, texts.turnHelp)}
