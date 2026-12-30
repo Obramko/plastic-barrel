@@ -456,6 +456,13 @@ export type NotificationKind =
    */
   | 'spool_replaced_refused'
   /**
+   * The spool of a running print will likely run out while nobody is at the location, and the
+   * printer would then wait long (spool runout warning design): change it before leaving. For the
+   * people on site who asked to hear of it at once (`spoolRunoutAway`). `detail` holds the likely
+   * time and the next arrival (`spoolChangeDetail`).
+   */
+  | 'spool_change_now'
+  /**
    * A printer the farm switched to manual because a person acted on it has sat without a job and
    * without another action for `manualReminderMin` (printer control spec 3.4): "Tiger is still in
    * manual since 14:10. Return it to auto?". `reason` is when the switch happened, as an ISO time.

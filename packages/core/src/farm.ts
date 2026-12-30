@@ -2210,6 +2210,7 @@ export class FarmRuntime {
         recorded = await this.#recordAction(entry, 'spool_replaced', actor);
         entry.spoolReplacedAt = this.#deps.clock.now();
         await this.#publish(entry);
+        await this.#settlePrinterNotifications(printerId);
         await this.#pauseHadSpool(entry);
         return null;
       }),
@@ -5049,10 +5050,11 @@ export class FarmRuntime {
       toGroupChats: true,
     },
     actorId: string | null = null,
+    detail: string | null = null,
   ): Promise<boolean> {
     const open = this.#openNotifications.get(printer.id) ?? [];
     if (open.some((notification) => notification.kind === kind)) return false;
-    await this.announce(kind, reason, audience, { printer, actorId });
+    await this.announce(kind, reason, audience, { printer, actorId, detail });
     return true;
   }
 

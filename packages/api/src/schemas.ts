@@ -1608,7 +1608,9 @@ export const Notification = Type.Object({
           '`ai_key_rejected` the day a check first found it rejected, "YYYY-MM-DD", then a space ' +
           'and the uses that pick the connection joined by commas, when any do, as ' +
           '`2027-03-21 colour_suggestions`; for `spool_replaced_question` the tool it asks about, ' +
-          'as `T1`, on a printer that keeps a spool per tool; null otherwise.',
+          'as `T1`, on a printer that keeps a spool per tool; for `spool_change_now` about when the ' +
+          'spool runs out, then a space and when the next person comes, both ISO times, the ' +
+          'second left out when nobody is expected; null otherwise.',
       }),
     ),
   ),

@@ -205,7 +205,7 @@ export function isForPerson(
 
 /**
  * How a chat or a person with `routing` gets a notification (release spec 5.2): off, silent or with a sound.
- * One whose raiser picked the people goes as raised. A shelf with sound keeps a quiet route quiet,
+ * One whose raiser picked the people goes as raised, but for one that keeps to its shelf (`byShelf`). A shelf with sound keeps a quiet route quiet,
  * as the dispatcher's message about a printer offline while idle.
  */
 export function notificationDelivery(
@@ -214,7 +214,7 @@ export function notificationDelivery(
 ): Delivery {
   const { kind, reason = null, shelf } = notification;
   const route = routeOf(kind, reason, { printing: shelf === 'now' });
-  if (route.ownAudience) return 'ring';
+  if (route.ownAudience && route.byShelf !== true) return 'ring';
   return chatDelivery(
     routing,
     { kind, shelf: shelf ?? null },

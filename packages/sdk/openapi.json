@@ -310193,7 +310193,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "Klipper's own words for a failure, a cancel or a check its stop caused; for a check after a restart of the server, what the printer told of a change meanwhile (`job`, `config`, `klipper`, or `unknown` when it could not say); the note of the reason `other`, for `sent_to_repair`; for `ai_key_expiring` the key’s last valid day and for `ai_key_rejected` the day a check first found it rejected, \"YYYY-MM-DD\", then a space and the uses that pick the connection joined by commas, when any do, as `2027-03-21 colour_suggestions`; for `spool_replaced_question` the tool it asks about, as `T1`, on a printer that keeps a spool per tool; null otherwise."
+                            "description": "Klipper's own words for a failure, a cancel or a check its stop caused; for a check after a restart of the server, what the printer told of a change meanwhile (`job`, `config`, `klipper`, or `unknown` when it could not say); the note of the reason `other`, for `sent_to_repair`; for `ai_key_expiring` the key’s last valid day and for `ai_key_rejected` the day a check first found it rejected, \"YYYY-MM-DD\", then a space and the uses that pick the connection joined by commas, when any do, as `2027-03-21 colour_suggestions`; for `spool_replaced_question` the tool it asks about, as `T1`, on a printer that keeps a spool per tool; for `spool_change_now` about when the spool runs out, then a space and when the next person comes, both ISO times, the second left out when nobody is expected; null otherwise."
                           },
                           {
                             "type": "null"
@@ -310243,6 +310243,7 @@
                               "resumed",
                               "spool_replaced_resumed",
                               "print_ended",
+                              "print_paused",
                               "printer_removed",
                               "printer_archived",
                               "details_entered",

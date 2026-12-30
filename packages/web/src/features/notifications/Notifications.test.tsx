@@ -209,6 +209,7 @@ const CLOSED_REASONS = [
   ['block_ended', 'Pumpkin', 'the print block ended', 'блокування друку закінчилося'],
   ['resumed', 'Pumpkin', 'the print resumed', 'друк продовжено'],
   ['print_ended', 'Biscuit', 'the print ended', 'друк закінчився'],
+  ['print_paused', 'Nala', 'the print paused', 'друк на паузі'],
   ['printer_removed', 'Tiger', 'the printer was removed', 'принтер вилучено'],
   ['printer_archived', 'Patches', 'the printer was archived', 'принтер в архіві'],
   ['out_of_service', 'Socks', 'the printer is out of service', 'принтер не працює'],
@@ -498,6 +499,33 @@ describe('notifications', () => {
       expect(await within(list).findByText(expected)).toBeVisible();
     },
   );
+
+  it.each([
+    [
+      '2026-10-27T00:40:00.000Z 2026-10-27T08:00:00.000Z',
+      'Change the spool now. It runs out around 00:40, and the printer waits until 08:00.',
+    ],
+    [
+      '2026-10-27T00:40:00.000Z',
+      'Change the spool now. It runs out around 00:40, and the printer waits for a person.',
+    ],
+    [null, 'Change the spool now'],
+  ])('tells of a spool to change now: %s', async (detail, expected) => {
+    activateLocale('en');
+    renderNotifications(
+      serve([
+        notification({
+          id: idFor(9, 4),
+          kind: 'spool_change_now',
+          printerName: 'Luna',
+          reason: null,
+          detail,
+        }),
+      ]),
+    );
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    expect(await within(list).findByText(expected)).toBeVisible();
+  });
 
   it.each([
     [

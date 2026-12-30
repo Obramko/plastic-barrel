@@ -13,6 +13,8 @@ export const CLOSE_REASONS = [
   /** The paused print runs again on a spool that was replaced during the pause or right after it. */
   'spool_replaced_resumed',
   'print_ended',
+  /** The print stopped, which a notice of its own tells. */
+  'print_paused',
   'printer_removed',
   'printer_archived',
   'details_entered',
@@ -66,7 +68,7 @@ const BLOCK_KINDS: ReadonlySet<NotificationKind> = new Set([
  * (`retried`). "Spool replaced?" closes on a spool change (`spool_replaced`) or on "No"
  * (`spool_kept`), never by printer state; a "spool replaced" the farm refused closes once the printer
  * holds another spool (`spool_replaced`) or is refused for another reason (`reminded_again`). An AI key notice closes when the server's watch of the
- * keys says so.
+ * keys says so. "Change the spool now" closes once the spool is replaced or the print stops.
  */
 export const CLOSING_KINDS: readonly NotificationKind[] = [
   ...PRINT_KINDS,
@@ -88,6 +90,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'distribution_failed',
   'spool_replaced_question',
   'spool_replaced_refused',
+  'spool_change_now',
   'manual_left',
   'scheduler_mode_changed',
   'sent_to_repair',
@@ -240,6 +243,12 @@ function ended(
       return printer.spoolReplacedAt !== null && printer.spoolReplacedAt >= notification.createdAt
         ? 'spool_replaced_resumed'
         : 'resumed';
+    case 'spool_change_now':
+      if (printer.spoolReplacedAt !== null && printer.spoolReplacedAt >= notification.createdAt) {
+        return 'spool_replaced';
+      }
+      if (!printer.printing) return 'print_ended';
+      return printer.paused ? 'print_paused' : null;
     case 'repeats_go_on':
       return printer.printing ? null : 'print_ended';
     case 'needs_check':

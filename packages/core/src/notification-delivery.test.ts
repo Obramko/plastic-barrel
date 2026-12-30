@@ -119,6 +119,13 @@ describe('notificationDelivery', () => {
       notificationDelivery(off, { kind: 'clearing_hold_set', shelf: 'now', reason: null }),
     ).toBe('ring');
   });
+
+  it('keeps “Change the spool now” to the shelf although its people are picked', () => {
+    const said = { kind: 'spool_change_now', shelf: 'now', reason: null };
+    expect(notificationDelivery(routing, said)).toBe('ring');
+    const off = personRouting('push', { notifyNowPush: 'off' }, {});
+    expect(notificationDelivery(off, said)).toBe('off');
+  });
 });
 
 describe('chatDelivery', () => {

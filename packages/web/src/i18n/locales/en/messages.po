@@ -5791,10 +5791,22 @@ msgstr "Change the printer profile?"
 msgid "Change the spool"
 msgstr "Change the spool"
 
+#: src/features/notifications/kinds.tsx
+msgid "Change the spool now"
+msgstr "Change the spool now"
+
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Change the spool now."
 msgstr "Change the spool now."
+
+#: src/features/notifications/kinds.tsx
+msgid "Change the spool now. It runs out around {at}, and the printer waits for a person."
+msgstr "Change the spool now. It runs out around {at}, and the printer waits for a person."
+
+#: src/features/notifications/kinds.tsx
+msgid "Change the spool now. It runs out around {at}, and the printer waits until {waits}."
+msgstr "Change the spool now. It runs out around {at}, and the printer waits until {waits}."
 
 #: src/features/calendar/TeamsSection.tsx
 msgid "Change the team {name}"
@@ -23624,6 +23636,10 @@ msgstr "the print is paused"
 #: src/app/api.ts
 msgid "The print no longer waits for this filament change. Reload the page."
 msgstr "The print no longer waits for this filament change. Reload the page."
+
+#: src/features/notifications/kinds.tsx
+msgid "the print paused"
+msgstr "the print paused"
 
 #: src/features/notifications/kinds.tsx
 msgid "the print resumed"
