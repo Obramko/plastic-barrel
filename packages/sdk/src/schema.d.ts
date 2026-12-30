@@ -37525,6 +37525,16 @@ export interface paths {
                                 smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
+                                /**
+                                 * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutNotice: "visit" | "line";
+                                /**
+                                 * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutAway: "farewell" | "at_once";
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                                 visitCallGatherMin: number;
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -38045,6 +38055,16 @@ export interface paths {
                                 closedMessages?: "leave" | "mark" | "remove";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin?: number;
+                                /**
+                                 * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutNotice?: "visit" | "line";
+                                /**
+                                 * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutAway?: "farewell" | "at_once";
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                                 visitCallGatherMin?: number;
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -38292,6 +38312,16 @@ export interface paths {
                                 smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
+                                /**
+                                 * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutNotice: "visit" | "line";
+                                /**
+                                 * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutAway: "farewell" | "at_once";
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                                 visitCallGatherMin: number;
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -38971,6 +39001,16 @@ export interface paths {
                         smartCommandsPerFarmDay?: number | null;
                         /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                         visitNoticeDelayMin?: number | null;
+                        /**
+                         * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                         * @enum {string|null}
+                         */
+                        spoolRunoutNotice?: "visit" | "line" | null;
+                        /**
+                         * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                         * @enum {string|null}
+                         */
+                        spoolRunoutAway?: "farewell" | "at_once" | null;
                         /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                         visitCallGatherMin?: number | null;
                         /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -39527,6 +39567,16 @@ export interface paths {
                                 smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
+                                /**
+                                 * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutNotice: "visit" | "line";
+                                /**
+                                 * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutAway: "farewell" | "at_once";
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                                 visitCallGatherMin: number;
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -40047,6 +40097,16 @@ export interface paths {
                                 closedMessages?: "leave" | "mark" | "remove";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin?: number;
+                                /**
+                                 * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutNotice?: "visit" | "line";
+                                /**
+                                 * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutAway?: "farewell" | "at_once";
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                                 visitCallGatherMin?: number;
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -40294,6 +40354,16 @@ export interface paths {
                                 smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
+                                /**
+                                 * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutNotice: "visit" | "line";
+                                /**
+                                 * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutAway: "farewell" | "at_once";
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                                 visitCallGatherMin: number;
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -40914,6 +40984,16 @@ export interface paths {
                         closedMessages?: "leave" | "mark" | "remove" | null;
                         /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                         visitNoticeDelayMin?: number | null;
+                        /**
+                         * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                         * @enum {string|null}
+                         */
+                        spoolRunoutNotice?: "visit" | "line" | null;
+                        /**
+                         * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                         * @enum {string|null}
+                         */
+                        spoolRunoutAway?: "farewell" | "at_once" | null;
                         /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                         visitCallGatherMin?: number | null;
                         /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -41161,6 +41241,16 @@ export interface paths {
                                 smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
+                                /**
+                                 * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutNotice: "visit" | "line";
+                                /**
+                                 * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutAway: "farewell" | "at_once";
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                                 visitCallGatherMin: number;
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -41681,6 +41771,16 @@ export interface paths {
                                 closedMessages?: "leave" | "mark" | "remove";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin?: number;
+                                /**
+                                 * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutNotice?: "visit" | "line";
+                                /**
+                                 * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutAway?: "farewell" | "at_once";
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                                 visitCallGatherMin?: number;
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -41928,6 +42028,16 @@ export interface paths {
                                 smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
+                                /**
+                                 * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutNotice: "visit" | "line";
+                                /**
+                                 * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.
+                                 * @enum {string}
+                                 */
+                                spoolRunoutAway: "farewell" | "at_once";
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
                                 visitCallGatherMin: number;
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
@@ -49462,6 +49572,38 @@ export interface paths {
                                 farm: "missing_part" | "least_idle";
                                 location: ("missing_part" | "least_idle") | null;
                             };
+                            /** @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm. */
+                            spoolRunoutNotice: {
+                                /**
+                                 * @description What applies to the location.
+                                 * @enum {string}
+                                 */
+                                value: "visit" | "line";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "visit" | "line";
+                                location: ("visit" | "line") | null;
+                            };
+                            /** @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`. */
+                            spoolRunoutAway: {
+                                /**
+                                 * @description What applies to the location.
+                                 * @enum {string}
+                                 */
+                                value: "farewell" | "at_once";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "farewell" | "at_once";
+                                location: ("farewell" | "at_once") | null;
+                            };
                             /** @description How a browser loads a printer’s camera pictures (spec 4.9.6): `server` through the manager, so a browser that cannot reach the printers still sees them, or `direct` from the printer’s own addresses. Set for the farm, a location, a model, a profile or a printer. */
                             cameraAccess: {
                                 /**
@@ -49521,6 +49663,16 @@ export interface paths {
                          */
                         groupPick?: "missing_part" | "least_idle" | null;
                         /**
+                         * @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        spoolRunoutNotice?: "visit" | "line" | null;
+                        /**
+                         * @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        spoolRunoutAway?: "farewell" | "at_once" | null;
+                        /**
                          * @description How a browser loads a printer’s camera pictures (spec 4.9.6): `server` through the manager, so a browser that cannot reach the printers still sees them, or `direct` from the printer’s own addresses. Set for the farm, a location, a model, a profile or a printer. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
@@ -49561,6 +49713,38 @@ export interface paths {
                                  */
                                 farm: "missing_part" | "least_idle";
                                 location: ("missing_part" | "least_idle") | null;
+                            };
+                            /** @description What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm. */
+                            spoolRunoutNotice: {
+                                /**
+                                 * @description What applies to the location.
+                                 * @enum {string}
+                                 */
+                                value: "visit" | "line";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "visit" | "line";
+                                location: ("visit" | "line") | null;
+                            };
+                            /** @description How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`. */
+                            spoolRunoutAway: {
+                                /**
+                                 * @description What applies to the location.
+                                 * @enum {string}
+                                 */
+                                value: "farewell" | "at_once";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "farewell" | "at_once";
+                                location: ("farewell" | "at_once") | null;
                             };
                             /** @description How a browser loads a printer’s camera pictures (spec 4.9.6): `server` through the manager, so a browser that cannot reach the printers still sees them, or `direct` from the printer’s own addresses. Set for the farm, a location, a model, a profile or a printer. */
                             cameraAccess: {

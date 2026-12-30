@@ -695,6 +695,8 @@ describe('location and place values', () => {
         location: null,
       },
       cameraAccess: { value: 'server', from: 'farm', farm: 'server', location: null },
+      spoolRunoutNotice: { value: 'visit', from: 'farm', farm: 'visit', location: null },
+      spoolRunoutAway: { value: 'farewell', from: 'farm', farm: 'farewell', location: null },
     });
     const place = await request(viewer, 'GET', `/api/settings/place/${placeId}`);
     expect(place.statusCode).toBe(200);

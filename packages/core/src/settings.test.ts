@@ -162,6 +162,8 @@ describe('settings registry', () => {
       commandsMode: 'simple',
       smartCommandsPerFarmDay: 50,
       visitNoticeDelayMin: 15,
+      spoolRunoutNotice: 'visit',
+      spoolRunoutAway: 'farewell',
       visitCallGatherMin: 5,
       visitNextNearMin: 15,
       visitCallTurnMin: 10,
@@ -681,6 +683,8 @@ describe('settings registry', () => {
       'notificationGroupS',
       'closedMessages',
       'visitNoticeDelayMin',
+      'spoolRunoutNotice',
+      'spoolRunoutAway',
       'visitCallGatherMin',
       'visitNextNearMin',
       'notifyNowTelegram',
@@ -794,6 +798,27 @@ describe('settings registry', () => {
     expect(isValidSetting('tabBadge', null)).toBe(false);
   });
 
+  it('says of a spool that will run out as the farm, a location or a person chose', () => {
+    for (const [key, other] of [
+      ['spoolRunoutNotice', 'line'],
+      ['spoolRunoutAway', 'at_once'],
+    ] as const) {
+      expect(SETTINGS[key].scopes).toEqual(['farm', 'location', 'user']);
+      expect(isValidSetting(key, other)).toBe(true);
+      expect(isValidSetting(key, 'meow')).toBe(false);
+    }
+    const values: SettingValues = {
+      farm: { [FARM_TARGET]: { spoolRunoutNotice: 'line' } },
+      location: { cattery: { spoolRunoutNotice: 'visit' } },
+      user: { ann: { spoolRunoutNotice: 'line' } },
+    };
+    const at = (context: SettingContext) =>
+      resolveSetting(settingDefinition('spoolRunoutNotice'), values, context);
+    expect(at({ location: 'attic' })).toEqual({ value: 'line', from: 'farm' });
+    expect(at({ location: 'cattery', user: 'bob' })).toEqual({ value: 'visit', from: 'location' });
+    expect(at({ location: 'cattery', user: 'ann' })).toEqual({ value: 'line', from: 'user' });
+  });
+
   it('shows search results by section or in one list, for the farm and for each person', () => {
     expect(SETTINGS.searchResults.scopes).toEqual(['farm', 'user']);
     expect(DEFAULT_SETTINGS.searchResults).toBe('sections');
@@ -805,6 +830,8 @@ describe('settings registry', () => {
     expect(PRINTER_SETTING_KEYS).toEqual([
       'chooseTogetherMin',
       'groupPick',
+      'spoolRunoutNotice',
+      'spoolRunoutAway',
       'hostTemperatureLimitC',
       'mcuTemperatureLimitC',
       'coolingMin',

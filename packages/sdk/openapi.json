@@ -324704,6 +324704,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -324992,6 +324994,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -326163,6 +326181,22 @@
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
                         },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
                         "visitCallGatherMin": {
                           "type": "integer",
                           "minimum": 0,
@@ -326622,6 +326656,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -326922,6 +326958,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -328455,6 +328507,30 @@
                     "minimum": 0,
                     "maximum": 120,
                     "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                  },
+                  "spoolRunoutNotice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                    "enum": [
+                      "visit",
+                      "line",
+                      null
+                    ]
+                  },
+                  "spoolRunoutAway": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                    "enum": [
+                      "farewell",
+                      "at_once",
+                      null
+                    ]
                   },
                   "visitCallGatherMin": {
                     "type": [
@@ -330029,6 +330105,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -330317,6 +330395,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -331488,6 +331582,22 @@
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
                         },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
                         "visitCallGatherMin": {
                           "type": "integer",
                           "minimum": 0,
@@ -331947,6 +332057,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -332247,6 +332359,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -334021,6 +334149,30 @@
                     "maximum": 120,
                     "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
                   },
+                  "spoolRunoutNotice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                    "enum": [
+                      "visit",
+                      "line",
+                      null
+                    ]
+                  },
+                  "spoolRunoutAway": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                    "enum": [
+                      "farewell",
+                      "at_once",
+                      null
+                    ]
+                  },
                   "visitCallGatherMin": {
                     "type": [
                       "integer",
@@ -334636,6 +334788,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -334924,6 +335078,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -336095,6 +336265,22 @@
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
                         },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
                         "visitCallGatherMin": {
                           "type": "integer",
                           "minimum": 0,
@@ -336554,6 +336740,8 @@
                         "commandsMode",
                         "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
+                        "spoolRunoutNotice",
+                        "spoolRunoutAway",
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
@@ -336854,6 +337042,22 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing."
+                        },
+                        "spoolRunoutNotice": {
+                          "type": "string",
+                          "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "spoolRunoutAway": {
+                          "type": "string",
+                          "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
                         },
                         "visitCallGatherMin": {
                           "type": "integer",
@@ -377357,6 +377561,8 @@
                   "required": [
                     "chooseTogetherMin",
                     "groupPick",
+                    "spoolRunoutNotice",
+                    "spoolRunoutAway",
                     "cameraAccess"
                   ],
                   "properties": {
@@ -377467,6 +377673,126 @@
                         }
                       },
                       "description": "What a queue takes first when a group has several rows of one order: `missing_part` is the part the order lacks for its nearest date, `least_idle` the plate that leaves the printer idle least. Other orders and the order of groups are not affected. Set for the farm, a location or a queue."
+                    },
+                    "spoolRunoutNotice": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the location.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The location’s own value; null when it has none.",
+                              "enum": [
+                                "visit",
+                                "line"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm."
+                    },
+                    "spoolRunoutAway": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the location.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The location’s own value; null when it has none.",
+                              "enum": [
+                                "farewell",
+                                "at_once"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`."
                     },
                     "cameraAccess": {
                       "type": "object",
@@ -377960,6 +378286,30 @@
                       null
                     ]
                   },
+                  "spoolRunoutNotice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "visit",
+                      "line",
+                      null
+                    ]
+                  },
+                  "spoolRunoutAway": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "farewell",
+                      "at_once",
+                      null
+                    ]
+                  },
                   "cameraAccess": {
                     "type": [
                       "string",
@@ -377998,6 +378348,8 @@
                   "required": [
                     "chooseTogetherMin",
                     "groupPick",
+                    "spoolRunoutNotice",
+                    "spoolRunoutAway",
                     "cameraAccess"
                   ],
                   "properties": {
@@ -378108,6 +378460,126 @@
                         }
                       },
                       "description": "What a queue takes first when a group has several rows of one order: `missing_part` is the part the order lacks for its nearest date, `least_idle` the plate that leaves the printer idle least. Other orders and the order of groups are not affected. Set for the farm, a location or a queue."
+                    },
+                    "spoolRunoutNotice": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the location.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "visit",
+                            "line"
+                          ]
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The location’s own value; null when it has none.",
+                              "enum": [
+                                "visit",
+                                "line"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the message about the planned visit says of a spool that will likely run out in a running print: `visit` counts the change as a reason for a visit, as a finished plate is, and `line` keeps the visit to the plates and names the spool in a line. A group chat follows the location, else the farm."
+                    },
+                    "spoolRunoutAway": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the location.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "farewell",
+                            "at_once"
+                          ]
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The location’s own value; null when it has none.",
+                              "enum": [
+                                "farewell",
+                                "at_once"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How people hear of a spool that will likely run out while nobody is at the location: `farewell` says it in the farewell, without a sound; `at_once` also raises `spool_change_now` for the people on site, with a sound, when the printer would then stand longer than `runoutIdleMaxMin`."
                     },
                     "cameraAccess": {
                       "type": "object",
