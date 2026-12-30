@@ -117,6 +117,17 @@ the list of its head; otherwise `not_on_list`. A plate for several heads follows
 and its list, an empty head shows "Empty". Picking a spool for such a head puts the spool on the head when
 the print starts, which brings tracking back. A run records no spool for a head without tracking.
 
+{5.4} Added on 30 December 2026, the owner's decision: a spool picked for a head that holds another one goes
+on that head too, by the rule of 2.6, before the print starts. Until then only the run named it, so Moonraker
+charged the old spool and the head kept showing it. Example: T1 has orange, a person starts "Two-colour mice"
+with green for T1, and T1's macro names green from then on.
+
+- A spool the head holds already is not written again.
+- When the printer does not take the spool, nothing starts and the answer says why.
+- A macro that cannot keep a spool (3.1) does not stop the start: the run alone names the spool, as before.
+- A spool named for two heads goes on neither, because putting it on one takes it off the other. The run
+  records it for both.
+
 ## 6. The scheduler
 
 {6.1} A one-slot plate is matched against its head: the spool, or the list of a head without tracking by
@@ -241,6 +252,16 @@ Links already saved stay.
 {10.9} A print started at the printer, from a file the farm knows, records the spool of each head its slots
 use, as a start from the farm does. A file the farm does not know keeps the active spool alone, since
 nothing says which heads it uses.
+
+{10.10} Added on 30 December 2026. A printer's `T<n>` macros can switch the active spool at every tool change.
+A run therefore records a spool change by the head the active spool is on, for the slot that head prints. The
+news of the spool and of the head may come in either order.
+
+- A head that comes back with the spool its slot has already is a tool change and records nothing.
+- A spool changed on T1 while T0 prints is recorded once, for T1's slot, when T1 starts to print with it.
+- With the same spool on both heads the active head counts.
+- A file the farm does not know has one slot. It follows the head that was active when the run began, so a
+  spool changed on the other head is not recorded.
 
 ## 11. Which head a filament sensor watches
 

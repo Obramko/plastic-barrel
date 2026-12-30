@@ -438,6 +438,36 @@ export function notifiedReasons(
   });
 }
 
+/** A spool a start puts on a tool; `marked` as `spoolsToPut` tells it. */
+export interface SpoolToPut {
+  tool: number;
+  spoolId: string;
+  marked: boolean;
+}
+
+/**
+ * The spools a start puts on tools before the print: those a person picked for a tool the file prints
+ * with that holds another one or none (untracked filament per head design 5.4). `marked` tells a
+ * tool that is empty or without tracking, whose mark only a spool on it ends. Any other keeps what it
+ * holds when the spool is named for several tools: putting it on one takes it off the other.
+ */
+export function spoolsToPut(
+  view: PrinterView,
+  version: Pick<PlateVersion, 'slots'>,
+  asked: ReadonlyArray<{ slot: number; spoolId: string | null }>,
+): SpoolToPut[] {
+  if ((view.tools ?? []).length === 0) return [];
+  const used = new Set(toolsOfSlots(version.slots).map(({ tool }) => tool));
+  return asked.flatMap(({ slot: tool, spoolId }): SpoolToPut[] => {
+    if (spoolId === null) return [];
+    const { spool, untracked, empty } = loadedOn(view, tool);
+    const marked = untracked !== null || empty !== null;
+    if (marked) return [{ tool, spoolId, marked }];
+    const once = asked.filter((other) => other.spoolId === spoolId).length === 1;
+    return used.has(tool) && once && spool?.id !== spoolId ? [{ tool, spoolId, marked }] : [];
+  });
+}
+
 /**
  * The spools a run of a print started at the printer records (untracked filament per head design
  * 10.9): each head's own for the slot it begins with, the others unknown.
