@@ -5,13 +5,16 @@ import {
   type FarmRuntime,
   LANGUAGES,
   type Language,
+  likelyRunoutOf,
   readyEntriesOf,
+  runoutAhead,
   type ShiftResolver,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import { comesBackToday, farewellDue, nextArrival, overnightOf, stayingOn } from '../farewells.ts';
 import { stretchAt } from '../greetings.ts';
+import { aboutTime } from '../planned-visits.ts';
 import type { PresenceInputs } from '../presence-inputs.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { DateTime } from '../schemas.ts';
@@ -46,6 +49,13 @@ const FarewellSchema = Type.Object({
         format: 'date-time',
         description: 'When it needs a person; in the past for a printer that already waits.',
       }),
+      runout: Type.Boolean({
+        description:
+          'It needs a person because its spool will likely run out then, before its print ends ' +
+          '(spool runout warning design): `readyAt` is about when, rounded to five minutes. ' +
+          '`anyMoment` says that time has passed and the print goes on.',
+      }),
+      anyMoment: Type.Boolean(),
       until: Type.Union([DateTime, Type.Null()], {
         description: 'When the next person comes; null when nobody is expected.',
       }),
@@ -99,6 +109,10 @@ interface LocationState {
   workAt: Date | null;
   ready: Array<{ id: string; readyAt: Date }>;
   names: Map<string, string>;
+  /** The likely runouts of running prints, by printer id. */
+  runouts: Map<string, Date>;
+  /** Who is on site at any of those still ahead. */
+  onShiftAtRunout: Set<string>;
 }
 
 /**
@@ -120,6 +134,12 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
       blocks: deps.blocks.inForce(),
       blockedPrintsCall: farmSettings.blockedPrintsCall === 'on',
     });
+    const onShiftAtRunout = new Set<string>();
+    for (const view of views) {
+      const at = runoutAhead(view, now);
+      if (at === null) continue;
+      for (const userId of await deps.onSite(location.id, at)) onShiftAtRunout.add(userId);
+    }
     states.set(location.id, {
       onSite: await deps.onSite(location.id, now),
       visitAt,
@@ -128,6 +148,13 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
       workAt: deps.farm.lastWorkAt(location.id),
       ready: ready.map((entry) => ({ id: entry.id, readyAt: entry.readyAt })),
       names: new Map(views.map((view) => [view.id, view.name])),
+      runouts: new Map(
+        views.flatMap((view) => {
+          const at = likelyRunoutOf(view);
+          return at === null ? [] : [[view.id, at] as const];
+        }),
+      ),
+      onShiftAtRunout,
     });
   }
   const out: FarewellOut[] = [];
@@ -161,6 +188,7 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
         now,
         visitAt: state.visitAt,
         onShiftAtVisit: state.onShiftAtVisit.includes(link.userId),
+        onShiftAtRunout: state.onShiftAtRunout.has(link.userId),
         callLive: state.callLive,
       });
       if (!due) continue;
@@ -174,7 +202,7 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
       const overnight =
         staying.length > 0
           ? { waits: [], printing: [] }
-          : overnightOf(state.ready, state.names, next?.at ?? null);
+          : overnightOf(state.ready, state.names, next?.at ?? null, state.runouts);
       const nextUser = next === null ? null : await deps.accounts.getUser(next.userId);
       out.push({
         channel: link.channel,
@@ -187,7 +215,8 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
         until: new Date(stretch.to.getTime() + settings.visitToleranceMin * 60_000).toISOString(),
         waits: overnight.waits.map((wait) => ({
           ...wait,
-          readyAt: wait.readyAt.toISOString(),
+          readyAt: (wait.runout ? aboutTime(wait.readyAt) : wait.readyAt).toISOString(),
+          anyMoment: wait.runout && wait.readyAt <= now,
           until: wait.until,
         })),
         printing: overnight.printing,
@@ -215,7 +244,8 @@ export function farewellRoutes(app: FastifyInstance, deps: FarewellsDeps): void 
           '`visitNoticeDelayMin` after the last work at the location during their stretch of ' +
           'presence, with no call live there, when the next visit falls after they leave (their ' +
           'own tolerance counted) or none is planned, and only for the person’s last stretch of the ' +
-          'local day: none before a break. It says what waits for a person until the next one ' +
+          'local day: none before a break. It waits while a spool will likely run out during ' +
+          'their shift. It says what waits for a person until the next one ' +
           'comes, what prints on, who comes next and who stays on. One per person, location and ' +
           'stretch (`stretchFrom`); a channel sends it once and edits it while it is listed. ' +
           'Group chats get none.',

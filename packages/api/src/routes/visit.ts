@@ -332,13 +332,17 @@ export type PlannedFarm = Pick<
   'views' | 'lastVisitAt' | 'hold' | 'onMyWay' | 'locations'
 >;
 
-/** The next visits of one location: its own printers, counted from its own last visit (H4). */
+/**
+ * The next visits of one location: its own printers, counted from its own last visit (H4). With
+ * `runouts` the changes of spools that will likely run out count too (`VisitOptions.runouts`).
+ */
 export function planFor(
   farm: PlannedFarm,
   now: Date,
   settings: VisitSettings,
   locationId: string,
   blocks: VisitBlocks,
+  runouts = false,
 ) {
   const views = farm.views().filter((printer) => printer.location.id === locationId);
   return nextVisits(views, now, {
@@ -350,6 +354,7 @@ export function planFor(
     clearMinS: settings.clearMinS,
     blocks,
     blockedPrintsCall: settings.blockedPrintsCall === 'on',
+    runouts,
   });
 }
 
