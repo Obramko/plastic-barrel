@@ -16,7 +16,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { createTestApp, type TestApp } from '../test-app.ts';
 import type { ServerTask } from './child-messages.ts';
 import type { ChildFault, ChildOptions, FillChild } from './child-process.ts';
-import { FillJobs, type FillJobView, type FillRequest } from './fill-jobs.ts';
+import { entriesOf, FillJobs, type FillJobView, type FillRequest } from './fill-jobs.ts';
 
 let t: TestApp;
 let repository: FillJobRepository;
@@ -264,6 +264,42 @@ describe('FillJobs', () => {
     expect(more.state).toBe('waiting');
     await searching(whiskers, id);
     expect(child().last.task).toMatchObject({ counts: [7], upTo: 0, known: { sets: 9 } });
+  });
+
+  describe('beds that were found by earlier rules', () => {
+    /** An ended job whose beds were found by these rules. */
+    async function foundBy(rules?: number) {
+      const { id } = await ask(whiskers);
+      await searching(whiskers, id);
+      child().finds(1, 5, 9);
+      child().ends();
+      await until(whiskers, id, ({ state }) => state === 'ended');
+      const [entry] = entriesOf(wand.version, asks(), rules);
+      const { results } = (await repository.get(id)) as { results: object[] };
+      await repository.save(id, { results: results.map((one) => ({ ...one, key: entry?.key })) });
+      return id;
+    }
+
+    it('are not taken again', async () => {
+      const id = await foundBy(2);
+      expect((await ask(whiskers)).state).toBe('waiting');
+      await searching(whiskers, id);
+      expect(child().last.task).toMatchObject({ counts: [1, 5], known: null });
+    });
+
+    it('are not what "Search more" goes on from', async () => {
+      const id = await foundBy(2);
+      expect((await jobs.more(whiskers, id)).state).toBe('waiting');
+      await searching(whiskers, id);
+      expect(child().last.task).toMatchObject({ counts: [1, 5], known: null });
+    });
+
+    it('are taken again when the rules are still the same', async () => {
+      await foundBy();
+      const again = await ask(whiskers);
+      expect(again.state).toBe('ended');
+      expect(beds(again)).toEqual([1, 5, 9]);
+    });
   });
 
   it('a part that is left out for a while is not searched for anew', async () => {
