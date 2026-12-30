@@ -16,6 +16,8 @@ import {
   madeLines,
   PassWatch,
   type PauseChangeNotice,
+  type PauseChangePlan,
+  type PlateVersion,
   type PrinterView,
   type PrintRun,
   passesLeft,
@@ -58,6 +60,29 @@ type SettleTransaction = Parameters<NextPass['settle']>[1];
 
 function isToolRun(version: { slots: Array<{ feed: string }> }): boolean {
   return version.slots.filter((slot) => slot.feed === 'tool').length > 1;
+}
+
+/**
+ * The head the active spool is on: the one printing when it holds the spool, else the only head that
+ * does, for the printer may say which spool is active before it says which head prints. Null when no
+ * head holds it, or several do and none of them prints: the news of the head is still to come.
+ */
+function headOfSpool({ spool, tools = [], snapshot }: PrinterView): number | null {
+  if (spool === null || spool.id === null) return null;
+  const heads = tools.filter((head) => head.spool?.id === spool.id).map(({ tool }) => tool);
+  const active = snapshot.activeTool ?? 0;
+  if (heads.includes(active)) return active;
+  return heads.length === 1 ? (heads[0] ?? null) : null;
+}
+
+/** The active spool as last seen in a run, and the head it was on. */
+interface SeenSpool {
+  runId: string;
+  spoolId: string;
+  /** Null on a printer without heads. */
+  head: number | null;
+  /** The head whose spool the one slot of a file unknown follows; see `RunTracker.#ownHead`. */
+  ownHead?: number;
 }
 
 /** The states a start passes before the printer has it; a restart ends these (M2b plan R10). */
@@ -111,6 +136,7 @@ function runSignals(view: PrinterView): string {
     job.state,
     job.filename,
     view.spool?.id,
+    headOfSpool(view),
     job.excludedObjects,
   ]);
 }
@@ -139,7 +165,7 @@ export class RunTracker {
   readonly #chains = new Map<string, Promise<void>>();
   readonly #signals = new Map<string, string>();
   /** The active spool last seen during a printer's run, its start included. */
-  readonly #activeSpools = new Map<string, { runId: string; spoolId: string }>();
+  readonly #activeSpools = new Map<string, SeenSpool>();
   /** A version a print announced before the printer showed the print, by printer. */
   readonly #heard = new Map<string, string>();
   /** Whether each printer was last seen reachable, to tell when one comes back. */
@@ -637,6 +663,7 @@ export class RunTracker {
       }
       const run = made.at(-1);
       if (run === undefined) return null;
+      if (job.ended === undefined) this.#noteFirstSpool(run, view);
       // The file went on by itself after each pass but the last, so nobody clears those.
       for (const pass of made.slice(0, -1)) await this.settleRecovered(pass);
       await callSafely(
@@ -875,58 +902,93 @@ export class RunTracker {
   }
 
   /**
-   * Keeps the spool that is active as a start begins, for `#recordSpool` to tell a change from. The
-   * bed may heat for minutes before the print, and the printer may print for a moment before its run
-   * is followed: a spool changed by then is a change, not the spool the print began with.
+   * Keeps the spool that is active as a run begins, for `#recordSpool` to tell a change from. The bed
+   * may heat for minutes before the print, and the printer may print for a moment before its run is
+   * followed: a spool changed by then is a change, not the spool the print began with.
    */
-  #noteFirstSpool(run: PrintRun, { id, spool }: PrinterView): void {
+  #noteFirstSpool(run: PrintRun, view: PrinterView): void {
+    const { id, spool } = view;
     if (this.#activeSpools.get(id)?.runId === run.id) return;
     if (spool === null || spool.source !== 'spoolman' || spool.id === null) return;
-    this.#activeSpools.set(id, { runId: run.id, spoolId: spool.id });
+    const head = headOfSpool(view);
+    const ownHead = head === null ? {} : { ownHead: head };
+    this.#activeSpools.set(id, { runId: run.id, spoolId: spool.id, head, ...ownHead });
   }
 
   /**
-   * The active spool changing during the print is a change of the slot printing (spec 4.2). A spool
-   * some slot has already is a tool change, which a macro may follow with the active spool. On
-   * several tools the spools a person confirmed need not include the active one, so only a change
-   * from the spool first seen, as the start began, counts. The spool of a head the print does not use
-   * is none either, nor is one that no head of the printer has (untracked filament per head design
-   * 2.5a).
+   * The active spool changing during the print is a change of the slot its head prints (spec 4.2). A
+   * head coming back with the spool its slot has already is a tool change, which a macro may follow
+   * with the active spool. On several tools the spools a person confirmed need not include the active
+   * one, so only a change from the spool first seen, as the start began, counts. The spool of a head
+   * the print does not use is none either, nor is one that no head of the printer has (untracked
+   * filament per head design 2.5a).
    */
   async #recordSpool(run: PrintRun, view: PrinterView): Promise<void> {
     const { spool } = view;
     if (spool === null || spool.source !== 'spoolman' || run.slots.length === 0) return;
     if (spool.id === null) return;
-    const holder = view.tools?.find((head) => head.spool?.id === spool.id)?.tool;
+    const head = headOfSpool(view);
     // A spool no head has is the old one a macro still names, made active by a tool change.
-    if (holder === undefined && (view.tools ?? []).length > 0) return;
-    const stored =
-      run.versionId === null || (run.slots.length < 2 && holder === undefined)
-        ? null
-        : await this.#deps.plates.version(run.versionId);
-    const upload =
-      holder === undefined || run.versionId !== null || run.uploadId == null
-        ? null
-        : await this.#deps.uploads.get(run.uploadId);
-    const read = upload === null ? stored : await oneOffReading(this.#deps, upload);
-    const heads = holder === undefined || read === null ? [] : headsForSlots(view, read.slots);
-    if (heads.length > 0 && !heads.some(({ tool }) => tool === holder)) return;
-    const version = run.slots.length < 2 ? null : stored;
+    if (head === null && (view.tools ?? []).length > 0) return;
+    const read = head === null && run.slots.length < 2 ? null : await this.#readingOf(run);
+    const heads = head === null || read === null ? [] : headsForSlots(view, read.slots);
+    const own = heads.find(({ tool }) => tool === head);
+    if (heads.length > 0 && own === undefined) return;
     const printerId = view.id;
     const last = this.#activeSpools.get(printerId);
-    const seen = last?.runId === run.id ? last.spoolId : undefined;
-    this.#activeSpools.set(printerId, { runId: run.id, spoolId: spool.id });
-    if (version !== null && isToolRun(version) && (seen === undefined || seen === spool.id)) return;
-    if (currentSpools(run).includes(spool.id)) return;
+    const seen = last?.runId === run.id ? last : undefined;
+    const ownHead = head === null || read !== null ? undefined : this.#ownHead(run, view, seen);
+    this.#activeSpools.set(printerId, {
+      runId: run.id,
+      spoolId: spool.id,
+      head,
+      ...(ownHead === undefined ? {} : { ownHead }),
+    });
+    if (ownHead !== undefined && ownHead !== head) return;
+    const same = seen === undefined || (seen.spoolId === spool.id && seen.head === head);
+    if (read !== null && isToolRun(read) && same) return;
+    // Without heads nothing says whose spool is active, so one that any slot has is a tool change.
+    const printed = own?.slots.map((one) => one.slot) ?? run.slots.map((one) => one.slot);
+    const slots = run.slots.filter((one) => printed.includes(one.slot));
+    if (currentSpools({ ...run, slots }).includes(spool.id)) return;
     if (run.overrides.replacedSpools?.includes(spool.id) === true) return;
+    const [only = 0, ...more] = printed;
     await this.#deps.runs.recordSpoolChange(run.id, {
-      slot: version === null ? 0 : printingSlot(run, version, view.snapshot.activeTool),
+      slot:
+        read === null || more.length === 0
+          ? only
+          : printingSlot(run, read, view.snapshot.activeTool),
       at: this.#deps.clock.now(),
       spoolId: spool.id,
       filamentId: spool.filamentId,
       manual: null,
     });
     await this.#raise(run.id, view.id);
+  }
+
+  /**
+   * What the farm knows of the run's file: its version, or a one-off file's reading, which follows
+   * no filament changes; null for a file unknown.
+   */
+  async #readingOf(
+    run: PrintRun,
+  ): Promise<(PlateVersion & Pick<PauseChangePlan, 'pauseChanges'>) | null> {
+    if (run.versionId !== null) return this.#deps.plates.version(run.versionId);
+    const upload = run.uploadId == null ? null : await this.#deps.uploads.get(run.uploadId);
+    if (upload === null) return null;
+    return { ...(await oneOffReading(this.#deps, upload)), pauseChanges: [] };
+  }
+
+  /**
+   * The head whose spool the one slot of a file unknown stands for: the one the print began on. The
+   * other heads may print too, but the run has no slot for them. After a restart of the manager it is
+   * the head that holds the slot's spool, or, when none does, the one the active spool is on.
+   */
+  #ownHead(run: PrintRun, view: PrinterView, seen: SeenSpool | undefined): number | undefined {
+    if (seen?.ownHead !== undefined) return seen.ownHead;
+    const [current] = currentSpools(run);
+    const holder = view.tools?.find(({ spool }) => current !== undefined && spool?.id === current);
+    return holder?.tool ?? headOfSpool(view) ?? undefined;
   }
 
   /**
