@@ -9,59 +9,119 @@ description: Що нового в кожній версії Plastic Barrel і щ
 [Оновлення](running-the-server/docker-compose.md#оновлення). Повний список змін і файли кожної версії лежать
 на [сторінці релізів](https://github.com/Obramko/plastic-barrel/releases) на GitHub.
 
-## 0.2.0 (2026-12-30)
+## 0.2.0 (2026-12-31)
 
-<!-- no text was written -->
+Ферма тепер може сама заповнити стіл копіями деталі, а замовлення може мати кілька дат. Бот попереджає, поки котушка ще не закінчилася під час друку, і приймає в Telegram команди звичайними словами.
 
-Список змін англійською.
+### 🗓️ Черга і старти
 
-- show an idle head's colours, name, maker and comment ([#213](https://github.com/Obramko/plastic-barrel/pull/213))
-- warn before the spool of a running print runs out ([#212](https://github.com/Obramko/plastic-barrel/pull/212))
-- keep the spools of a print on several heads right when the printer switches them ([#211](https://github.com/Obramko/plastic-barrel/pull/211))
-- ring once about a spool and count every replacement ([#210](https://github.com/Obramko/plastic-barrel/pull/210))
-- count a spool changed before a print on several tools begins ([#209](https://github.com/Obramko/plastic-barrel/pull/209))
-- turn parts with platenest 0.5.0 instead of our own code ([#208](https://github.com/Obramko/plastic-barrel/pull/208))
-- search anew for beds that were found by the rules before #206 ([#207](https://github.com/Obramko/plastic-barrel/pull/207))
-- find more copies of a part that lies at an angle ([#206](https://github.com/Obramko/plastic-barrel/pull/206))
-- beds without a project, and a choice of parts ([#205](https://github.com/Obramko/plastic-barrel/pull/205))
-- find the farm address of a printer profile again ([#204](https://github.com/Obramko/plastic-barrel/pull/204))
-- six faults of filling a bed ([#203](https://github.com/Obramko/plastic-barrel/pull/203))
-- let only the plate with an unknown filament wait ([#202](https://github.com/Obramko/plastic-barrel/pull/202))
-- say which filament profile holds a plate up and where to link it ([#201](https://github.com/Obramko/plastic-barrel/pull/201))
-- merge parts of the catalog that are the same thing ([#200](https://github.com/Obramko/plastic-barrel/pull/200))
-- show every printer profile when filling a bed ([#199](https://github.com/Obramko/plastic-barrel/pull/199))
-- fill the bed from the page of a part ([#198](https://github.com/Obramko/plastic-barrel/pull/198))
-- forecast sooner and animate the logo cheaply ([#196](https://github.com/Obramko/plastic-barrel/pull/196))
-- fill beds on the server while the page is closed ([#194](https://github.com/Obramko/plastic-barrel/pull/194))
-- give every filled bed a plate that knows its file ([#193](https://github.com/Obramko/plastic-barrel/pull/193))
-- fill the bed with copies of a plate's part ([#192](https://github.com/Obramko/plastic-barrel/pull/192))
-- keep a spool set in Fluidd on the head it was set for ([#190](https://github.com/Obramko/plastic-barrel/pull/190))
-- change a spool, load and unload filament from the bot ([#189](https://github.com/Obramko/plastic-barrel/pull/189))
-- show every tab of a page on a computer ([#186](https://github.com/Obramko/plastic-barrel/pull/186))
-- answer questions in the bot sooner ([#188](https://github.com/Obramko/plastic-barrel/pull/188))
-- name the models checked for commands in the bot ([#185](https://github.com/Obramko/plastic-barrel/pull/185))
-- tell the farm what to do in plain words, stage 1 ([#184](https://github.com/Obramko/plastic-barrel/pull/184))
-- forecast every order from what is known of its parts ([#183](https://github.com/Obramko/plastic-barrel/pull/183))
-- print the part an order lacks for its nearest date first ([#182](https://github.com/Obramko/plastic-barrel/pull/182))
-- an order with several dates ([#181](https://github.com/Obramko/plastic-barrel/pull/181))
-- count a file that repeats its plate pass by pass ([#174](https://github.com/Obramko/plastic-barrel/pull/174))
-- spool grams corrected for the printer ([#180](https://github.com/Obramko/plastic-barrel/pull/180))
-- a menu that does not fit the screen scrolls ([#177](https://github.com/Obramko/plastic-barrel/pull/177))
-- restore an archive whose encryption key is lost ([#176](https://github.com/Obramko/plastic-barrel/pull/176))
-- replace a farm that holds data with an archive ([#175](https://github.com/Obramko/plastic-barrel/pull/175))
-- let people's AI clients read the farm over MCP ([#173](https://github.com/Obramko/plastic-barrel/pull/173))
-- find anything on the farm by name ([#172](https://github.com/Obramko/plastic-barrel/pull/172))
-- teams in the queue condition on who is on shift ([#171](https://github.com/Obramko/plastic-barrel/pull/171))
-- a stop no longer waits for a connection it has answered ([#170](https://github.com/Obramko/plastic-barrel/pull/170))
-- start a print after a long wait on a prepared printer ([#168](https://github.com/Obramko/plastic-barrel/pull/168))
-- a printer without a choice of plates starts once cleared ([#167](https://github.com/Obramko/plastic-barrel/pull/167))
-- move a printer with its camera in view ([#166](https://github.com/Obramko/plastic-barrel/pull/166))
-- a spool beside a printer's name shows its filament sensor ([#163](https://github.com/Obramko/plastic-barrel/pull/163))
-- show what a printer's camera sees in the AI's answers ([#165](https://github.com/Obramko/plastic-barrel/pull/165))
-- lead a person through a filament change ([#160](https://github.com/Obramko/plastic-barrel/pull/160))
-- give the AI's answers paragraphs, steps, links and pictures ([#157](https://github.com/Obramko/plastic-barrel/pull/157))
-- answer work at a printer from the documentation first ([#156](https://github.com/Obramko/plastic-barrel/pull/156))
-- lists on a kiosk are large enough to tap and stand out ([#161](https://github.com/Obramko/plastic-barrel/pull/161))
+#### ✨ Нове
+
+- **Спершу те, чого бракує.** Вільний принтер тепер насамперед бере деталь, якої замовленню ще бракує на найближчу дату. Після оновлення це увімкнено в усіх чергах, крім черг «Ніч». Можна повернути «Менший простій» для ферми, локації чи черги. ([#182](https://github.com/Obramko/plastic-barrel/pull/182))
+- **Файли з повторами.** Якщо файл повторює свою плиту, ферма тепер рахує кожен прохід і може завершити друк, коли в черзі вже досить або настав час іншої плити. Щоб це запрацювало для старих файлів, завантажте їх ще раз. Це перевіряли лише на симуляторі, тож вмикайте «Код сам очищає плиту», тільки якщо ваш код справді надійно це робить. ([#174](https://github.com/Obramko/plastic-barrel/pull/174))
+- Плита з невідомим філаментом тепер чекає сама, а принтери тим часом друкують інші плити. Сторінка ферми показує такі плити в «Потребують вас», щоб ви могли прив’язати філамент. ([#202](https://github.com/Obramko/plastic-barrel/pull/202))
+
+#### 🔧 Виправлено
+
+- Принтер, стіл якого вже очистили, більше не чекає на інші, коли вибирати плиту по суті нема з чого. Так само він не чекає на принтер у ручному режимі чи в ремонті. Чекає лише тоді, коли це може змінити вибір плити. ([#167](https://github.com/Obramko/plastic-barrel/pull/167))
+
+### 🖨️ Принтери й камери
+
+#### ✨ Нове
+
+- **Рух під камерою.** На вкладці «Керування» тепер можна бачити камеру поруч із кнопками руху. Тож ви можете рухати принтер, біля якого не стоїте. Рухи тепер виконуються по одному: наступний чекає, доки голова доїде. ([#166](https://github.com/Obramko/plastic-barrel/pull/166))
+- **Позначка датчика філаменту.** Маленька котушка біля назви принтера тепер показує, що бачить його датчик філаменту, зокрема в кіоску. Вона виділяється, коли для друку або автоматичного старту потрібен філамент. ([#163](https://github.com/Obramko/plastic-barrel/pull/163))
+
+#### 🔧 Виправлено
+
+- Принтер, який підготували з його власного екрана, більше не застрягає нагрітим в очікуванні старту. Якщо старт затримує нагрів, який увімкнула людина, ферма тепер про це каже. ([#168](https://github.com/Obramko/plastic-barrel/pull/168))
+
+### 🧵 Філамент і котушки
+
+#### ✨ Нове
+
+- **Заміна філаменту по кроках.** «Замінити філамент» на сторінці принтера чи в кіоску веде вас крок за кроком: вивантажити, завантажити й записати нову котушку. Принтеру потрібні макроси завантаження та вивантаження, і поки заміну не завершено, друк на ньому не стартує. ([#160](https://github.com/Obramko/plastic-barrel/pull/160))
+- **Точніші залишки на котушках.** Залишок грамів на котушці тепер коригується з урахуванням того, скільки насправді витрачає кожен принтер, щойно ферма це вивчить. Такі числа позначені значком ваг. Нове налаштування, типово вимкнене, записує скориговану вагу в Spoolman. ([#180](https://github.com/Obramko/plastic-barrel/pull/180))
+- Ферма тепер називає профіль філаменту, який затримує плиту, і показує, де його прив’язати. А крапка в меню показує, що сторінка всередині згорнутої групи потребує уваги. ([#201](https://github.com/Obramko/plastic-barrel/pull/201))
+
+#### 🔧 Виправлено
+
+- На принтерах із кількома головками заміни котушок записуються на правильну головку, навіть якщо міняти під час нагріву. Котушка, вибрана у вікні старту, тепер призначається своїй головці ще до друку. ([#209](https://github.com/Obramko/plastic-barrel/pull/209), [#211](https://github.com/Obramko/plastic-barrel/pull/211))
+- Котушка, задана у Fluidd або Mainsail, тепер лишається на своїй голові. Вільні від друку голови показують кольори, назву, виробника й коментар. Якщо після оновлення голова вже показує не ту котушку, один раз виберіть правильну на фермі. ([#190](https://github.com/Obramko/plastic-barrel/pull/190), [#213](https://github.com/Obramko/plastic-barrel/pull/213))
+
+### 📐 Плити, файли і слайсери
+
+#### ✨ Нове
+
+- **Заповнення столу.** На сторінці плити чи деталі виберіть кількість, деталі та профілі принтерів. Ви отримаєте проєкти для OrcaSlicer із уже розкладеними копіями, навіть якщо деталі лежать під кутом. Деталі можна перейменовувати, а для профілю без власного проєкту ви вибираєте принтер, філамент і процес в OrcaSlicer. ([#192](https://github.com/Obramko/plastic-barrel/pull/192), [#198](https://github.com/Obramko/plastic-barrel/pull/198), [#199](https://github.com/Obramko/plastic-barrel/pull/199), [#203](https://github.com/Obramko/plastic-barrel/pull/203), [#205](https://github.com/Obramko/plastic-barrel/pull/205), [#206](https://github.com/Obramko/plastic-barrel/pull/206), [#207](https://github.com/Obramko/plastic-barrel/pull/207), [#208](https://github.com/Obramko/plastic-barrel/pull/208))
+- **Заповнення на сервері.** Заповнювати стіл тепер можна на сервері: закрийте сторінку, а готові столи знайдете пізніше з будь-якого пристрою. Це вибирають у «Де рахувати» або задають для всіх у налаштуваннях ферми. ([#194](https://github.com/Obramko/plastic-barrel/pull/194), [#203](https://github.com/Obramko/plastic-barrel/pull/203))
+- **Плити для заповнених столів.** Ферма може створити плиту для кожного заповненого столу. Вона впізнає нарізаний файл, коли ви надсилаєте його з OrcaSlicer через плагін ферми. До того часу проєкт можна завантажити зі сторінки плити, і там же можна додати нарізаний файл вручну. ([#193](https://github.com/Obramko/plastic-barrel/pull/193), [#203](https://github.com/Obramko/plastic-barrel/pull/203))
+- **Об’єднання деталей.** Якщо та сама деталь є в каталозі двічі, тепер можна об’єднати ці записи й лишити один. Спочатку ви побачите, що зміниться. Скасувати об’єднання не можна. ([#200](https://github.com/Obramko/plastic-barrel/pull/200))
+
+#### 🔧 Виправлено
+
+- З плагіном 1.4.3 OrcaSlicer знову знаходить адресу ферми й ключ, збережені у вашому профілі принтера, тож надсилання працює. ([#204](https://github.com/Obramko/plastic-barrel/pull/204))
+
+### 📦 Замовлення й деталі
+
+#### ✨ Нове
+
+- **Кілька дат у замовленні.** Одне замовлення тепер може мати кілька дат, кожну зі своєю кількістю: наприклад, 100 до понеділка, а решту пізніше. Ферма показує, скільки ще бракує на кожну дату і чи буде запізнення. ([#181](https://github.com/Obramko/plastic-barrel/pull/181))
+
+#### 🔧 Виправлено
+
+- Прогнози замовлень тепер враховують поточні друки та замалі ліміти черг, тому деякі замовлення можуть уперше показатися як запізнілі. Якщо дня немає, позначка запізнення пояснює чому. Прогнози також оновлюються одразу після того, як ви щось призупинили чи відновили. А сторінка «Черги» більше не каже, що планувальник вимкнений, коли він увімкнений. ([#183](https://github.com/Obramko/plastic-barrel/pull/183))
+
+### 💬 Чати й сповіщення
+
+#### ✨ Нове
+
+- **Попередження про закінчення філаменту.** Повідомлення про наступний обхід тепер називає котушки, які навряд чи дотягнуть до кінця друку, і каже, що взяти з собою. Є також налаштування, з яким людям на місці приходить сповіщення зі звуком, щоб замінити котушку одразу. ([#212](https://github.com/Obramko/plastic-barrel/pull/212))
+- **Команди звичайними словами.** Напишіть Telegram-боту, щоб поставити деталь у чергу, призупинити чи скасувати друк або виправити кількість у замовленні. Перш ніж ви натиснете кнопку, він покаже, як зрозумів прохання. Для режиму «Простий» перевірено Claude Haiku 5.5, для режиму «Розумний» Claude Sonnet 5.6. Хто може давати команди, визначає новий дозвіл. ([#184](https://github.com/Obramko/plastic-barrel/pull/184), [#185](https://github.com/Obramko/plastic-barrel/pull/185))
+- **Котушки через бота.** Можна сказати боту, яку котушку ви поставили на принтер, або попросити завантажити чи вивантажити філамент. Тоді після натискання кнопки нагріється сопло. Коли команди увімкнені, назви ваших філаментів теж передаються ШІ. ([#189](https://github.com/Obramko/plastic-barrel/pull/189))
+
+#### 🔧 Виправлено
+
+- Одна порожня котушка більше не смикає вас кілька разів, а тим, хто відгукнувся на обхід, не приходить повтор про той самий принтер. Заміни котушок, які записали із запізненням, тепер враховуються в повідомленні про обхід. ([#210](https://github.com/Obramko/plastic-barrel/pull/210))
+
+### 🤖 Допомога ШІ
+
+#### ✨ Нове
+
+- **Знімки з камери.** Попросіть у «Довідці» або в Telegram показати принтер, і ви отримаєте свіжий знімок з камери. ШІ цей знімок не отримує, але в груповому чаті його бачать усі учасники. ([#165](https://github.com/Obramko/plastic-barrel/pull/165))
+- Відповіді ШІ тепер мають кроки, посилання й картинки. На запитання про роботу біля принтера, наприклад про заміну філаменту, він спершу відповідає за документацією ферми. ([#156](https://github.com/Obramko/plastic-barrel/pull/156), [#157](https://github.com/Obramko/plastic-barrel/pull/157))
+- **Ваш власний ШІ-клієнт.** Можна під’єднати Claude або інший ШІ-клієнт, щоб він читав дані ферми й відповідав на запитання про неї. Змінювати він нічого не може. Це вимкнено, доки ви не увімкнете «ШІ-клієнти» в налаштуваннях ферми. ([#173](https://github.com/Obramko/plastic-barrel/pull/173))
+
+#### 🔧 Виправлено
+
+- Бот швидше відповідає на запитання. ([#188](https://github.com/Obramko/plastic-barrel/pull/188))
+
+### 👥 Люди й доступ
+
+#### ✨ Нове
+
+- **Команди.** Людей можна згрупувати в команду й використовувати її в умовах черги про те, хто на зміні. Змініть склад команди один раз, і це врахує кожна черга, де вона вказана. ([#171](https://github.com/Obramko/plastic-barrel/pull/171))
+
+### 📱 Застосунок, телефон і кіоск
+
+#### ✨ Нове
+
+- **Швидкий пошук.** Натисніть Ctrl+K, на Mac Cmd+K, або торкніться «Пошук», щоб знайти за назвою принтер, замовлення, деталь, плиту, замовника чи сторінку. ([#172](https://github.com/Obramko/plastic-barrel/pull/172))
+
+#### 🔧 Виправлено
+
+- Вкладки на комп’ютері більше не обрізаються, довгі меню прокручуються на телефоні, а списки в кіоску стали більшими, і в них легше влучати пальцем. ([#161](https://github.com/Obramko/plastic-barrel/pull/161), [#177](https://github.com/Obramko/plastic-barrel/pull/177), [#186](https://github.com/Obramko/plastic-barrel/pull/186))
+
+### 🛠️ Сервер і налаштування
+
+#### ✨ Нове
+
+- **Заміна з резервної копії.** Тепер архівом можна замінити ферму, у якій уже є дані. Для цього є команда, яка спершу зберігає копію поточної ферми. Після будь-якого відновлення кожен принтер треба перевірити, а після заміни автостарти вимкнені. ([#175](https://github.com/Obramko/plastic-barrel/pull/175))
+- **Відновлення без ключа.** Тепер архів можна відновити, навіть якщо його `PB_SECRET_KEY` втрачено. Ферма покаже, які паролі й ключі треба ввести знову. ([#176](https://github.com/Obramko/plastic-barrel/pull/176))
+
+#### 🔧 Виправлено
+
+- Прогнози рахуються швидше, рухомий логотип менше навантажує ваш пристрій, а сервер більше не зависає під час зупинки через запит, на який уже відповіли. ([#170](https://github.com/Obramko/plastic-barrel/pull/170), [#196](https://github.com/Obramko/plastic-barrel/pull/196))
 
 ## 0.1.0 (2026-12-22)
 
